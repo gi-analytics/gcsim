@@ -8,6 +8,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/combat"
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/info"
+	"github.com/genshinsim/gcsim/pkg/core/keys"
 	"github.com/genshinsim/gcsim/pkg/core/player/character"
 	"github.com/genshinsim/gcsim/pkg/modifier"
 )
@@ -64,6 +65,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		}
 	}, 40)
 
+	c.varesaFull = p["varesa_full"] == 1
 	c.c2OnBurst()
 	c.c4OnBurst()
 
@@ -88,16 +90,24 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 
 func (c *char) burstInit() {
 	c.burstBuff = make([]float64, attributes.EndStatType)
+	c.varesaFullBuff = make([]float64, attributes.EndStatType)
 
 	for _, char := range c.Core.Player.Chars() {
+		varesa := char.Base.Key == keys.Varesa
 		char.AddStatMod(character.StatMod{
 			Base:  modifier.NewBaseWithHitlag(burstBuffStatus, -1),
 			Extra: true,
 			Amount: func() []float64 {
-				if !c.StatusIsActive(burstStatus) {
+				if c.Core.Player.Active() != char.Index() {
 					return nil
 				}
-				if c.Core.Player.Active() != char.Index() {
+				// burst[varesa_full=1]: active Varesa gets the high-point rate of Iansan's current non-converted ATK,
+				// capped, with or without the Burst.
+				if varesa && c.varesaFull {
+					c.varesaFullBuff[attributes.ATK] = min(c.nonExtraAtk()*highATK, maxATK[c.TalentLvlBurst()])
+					return c.varesaFullBuff
+				}
+				if !c.StatusIsActive(burstStatus) {
 					return nil
 				}
 				return c.burstBuff
@@ -151,11 +161,14 @@ func (c *char) updateATKBuff(src int) func() {
 			rate = lowATK * c.nightsoulState.Points()
 		}
 
-		nonExtraAtk := c.SelectStat(true, attributes.BaseATK, attributes.ATKP, attributes.ATK).TotalATK()
-		c.burstBuff[attributes.ATK] = min(nonExtraAtk*rate, maxATK[c.TalentLvlBurst()])
+		c.burstBuff[attributes.ATK] = min(c.nonExtraAtk()*rate, maxATK[c.TalentLvlBurst()])
 
 		c.QueueCharTask(c.updateATKBuff(src), 0.3*60)
 	}
+}
+
+func (c *char) nonExtraAtk() float64 {
+	return c.SelectStat(true, attributes.BaseATK, attributes.ATKP, attributes.ATK).TotalATK()
 }
 
 func (c *char) burstMovementRestore(args ...any) {

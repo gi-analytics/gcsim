@@ -41,25 +41,29 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 	})
 
 	// TODO: how does this work with multiple holders that are different refine levels?
-	for _, ch := range c.Player.Chars() {
-		ch.AddReactBonusMod(character.ReactBonusMod{
-			Base: modifier.NewBase(viperKey, -1),
-			Amount: func(ai info.AttackInfo) float64 {
-				if !char.StatusIsActive(viperKey) {
-					return 0
-				}
-				switch ai.AttackTag {
-				case
-					attacks.AttackTagDirectStellarConduct,
-					attacks.AttackTagDirectStellarSwirl,
-					attacks.AttackTagReactionStellarSwirl:
-					return stellarBuff
-				default:
-					return 0
-				}
-			},
-		})
-	}
+	// Registered on OnInitialize: in NewWeapon, party members after the wielder are not in Player.Chars() yet, so
+	// they never got the bonus (Odette after Anastasya lost the 24% on every Stellar hit).
+	c.Events.Subscribe(event.OnInitialize, func(args ...any) {
+		for _, ch := range c.Player.Chars() {
+			ch.AddReactBonusMod(character.ReactBonusMod{
+				Base: modifier.NewBase(viperKey, -1),
+				Amount: func(ai info.AttackInfo) float64 {
+					if !char.StatusIsActive(viperKey) {
+						return 0
+					}
+					switch ai.AttackTag {
+					case
+						attacks.AttackTagDirectStellarConduct,
+						attacks.AttackTagDirectStellarSwirl,
+						attacks.AttackTagReactionStellarSwirl:
+						return stellarBuff
+					default:
+						return 0
+					}
+				},
+			})
+		}
+	}, "breezeborne-refrain-party-"+char.Base.Key.String())
 
 	onSkillOrBurstHit := func(args ...any) {
 		atk, ok := args[1].(*info.AttackEvent)

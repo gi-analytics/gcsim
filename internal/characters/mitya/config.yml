@@ -1,0 +1,33 @@
+use: pipeline
+kind: character
+name: mitya
+
+combat:
+    icd_tags:
+        - MityaPartner
+
+abilities:
+    - name: attack
+    - name: charge
+    - name: skill
+      params:
+          hold: 0 for Tap (Steady State Core; within 6s of a Core cast it switches the Core state), 1 for Hold (Overloaded Core).
+    - name: burst
+
+talents:
+    - attack:
+          - attack(1-Hit DMG)
+          - attack(2-Hit DMG)
+          - attack(3-Hit DMG)
+    - charge: attack(Charged Attack DMG)
+    - gradientPre: attack(Gradient Detonation DMG)
+    - gradientSSC: attack(Gradient Detonation Stellar-Conduct DMG)
+
+    - skillTap: skill(Tap Skill DMG)
+    - skillHold: skill(Hold Skill DMG)
+    - coreDmg: skill(Steady State Core DMG)
+    - coreConsume: skill(Steady State Core Gradient Beacon Consumption DMG)
+    - coreDetonate: skill(Steady State Core Detonation DMG)
+
+    - burstAtk: burst(Skill DMG)
+    - burstEM: burst(Skill DMG|1)

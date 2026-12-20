@@ -1,0 +1,43 @@
+{
+  "key": "nahida",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E All Schemes to Know press CD 5 s, Seeds of Skandha 25 s; Q Illusory Heart 50 energy, 15 s, CD 13.5 s",
+    "gcsim internal/characters/nahida (skill.go skillPressCD 300; burst.go SetCD 810)"
+  ],
+  "build": {
+    "weapon": "sacrificialfragments",
+    "refine": 5,
+    "sets": {
+      "deepwoodmemories": 4
+    },
+    "main": [
+      "em",
+      "dendro%",
+      "cr"
+    ],
+    "liquid": {
+      "em": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "support": {
+    "gate": ".nahida.skill.ready",
+    "turns": [
+      {
+        "if": ".nahida.skill.ready && .nahida.burst.ready",
+        "acts": "skill, burst"
+      },
+      {
+        "if": ".nahida.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".nahida.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

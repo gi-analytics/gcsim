@@ -1,0 +1,44 @@
+{
+  "key": "yelan",
+  "version": "live",
+  "written": "2026-12-06",
+  "sources": [
+    "kit text (Gachabase/Nanoka): E Lingering Lifeline CD 10 s; Q Depth-Clarion Dice 70 energy, CD 18 s, 15 s, coordinated hits on the active character's Normal Attacks",
+    "gcsim internal/characters/yelan (burst.go status 15*60, CD 18*60; skill.go CD 600)"
+  ],
+  "build": {
+    "weapon": "favoniuswarbow",
+    "refine": 3,
+    "sets": {
+      "emblemofseveredfate": 4
+    },
+    "main": [
+      "hp%",
+      "hydro%",
+      "cr"
+    ],
+    "liquid": {
+      "er": 4,
+      "hp%": 4,
+      "cr": 6,
+      "cd": 6
+    }
+  },
+  "support": {
+    "gate": ".yelan.burst.ready",
+    "turns": [
+      {
+        "if": ".yelan.burst.ready && .yelan.skill.ready",
+        "acts": "burst, skill"
+      },
+      {
+        "if": ".yelan.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".yelan.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

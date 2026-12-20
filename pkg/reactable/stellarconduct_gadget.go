@@ -1,6 +1,7 @@
 package reactable
 
 import (
+	"github.com/genshinsim/gcsim/pkg/core"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/combat"
 	"github.com/genshinsim/gcsim/pkg/core/event"
@@ -20,6 +21,15 @@ const (
 	sscMaxStacks           = 12
 	sscThinkInterval       = 4 * 60
 	sscBuffDur             = sscThinkInterval + 1 // one frame higher so it isn't constantly expiring and then reapplying on the same frame
+
+	// Kit callbacks (Core.Flags.Custom), set by a character that changes how the field grants its buff (Anastasya A4
+	// Lament for the Lost). Zero / unset keeps the default behaviour above.
+	// PolestarInitStacksKey: stacks granted at once when a reaction creates the field (instead of the stored count).
+	// PolestarExtraStacksKey: added to the stored count at every later grant (cap 12).
+	// PolestarBuffDurKey: buff duration in frames (instead of sscBuffDur).
+	PolestarInitStacksKey  = PolestarFieldKey + "-init-stacks"
+	PolestarExtraStacksKey = PolestarFieldKey + "-extra-stacks"
+	PolestarBuffDurKey     = PolestarFieldKey + "-buff-dur"
 )
 
 var stellarConductBuff = []float64{
@@ -45,16 +55,18 @@ type PolestarField struct {
 	fieldArea info.AttackPattern
 }
 
-func (r *Reactable) newPolestarField() *PolestarField {
+func newPolestarField(c *core.Core) *PolestarField {
 	p := &PolestarField{}
 
-	p.Gadget = gadget.New(r.core, r.core.Combat.Player().Pos(), 1, info.GadgetTypPolestarField)
+	p.Gadget = gadget.New(c, c.Combat.Player().Pos(), 1, info.GadgetTypPolestarField)
 	p.ThinkInterval = sscThinkInterval
 	p.Duration = sscFieldDur
 	p.mCryo = make([]float64, attributes.EndStatType)
 	p.mElectro = make([]float64, attributes.EndStatType)
-	p.OnThinkInterval = p.refreshBuffs
+	p.OnThinkInterval = func() { p.refreshBuffs(false) }
 	p.OnKill = p.unsub
+	// A field that times out stops counting hits too (the counting listener exists only while the field is in star mode).
+	p.OnExpiry = p.unsub
 	p.fieldArea = combat.NewCircleHitOnTarget(p, nil, 15) // R15 shape for the field
 	p.Core.Events.Subscribe(event.OnElementApplied, func(args ...any) {
 		target := args[0].(info.Target)
@@ -90,9 +102,9 @@ func (r *Reactable) newPolestarField() *PolestarField {
 		p.Core.Log.NewEvent("Adding polestar field stored stacks", glog.LogElementEvent, -1).Write("new_stacks", int(p.Core.Flags.Custom[sscRecordKey]))
 	}, p.subscriptionKey())
 
-	p.refreshBuffs()
+	p.refreshBuffs(true)
 
-	r.core.Combat.AddGadget(p)
+	c.Combat.AddGadget(p)
 	return p
 }
 
@@ -110,16 +122,27 @@ func (p *PolestarField) unsub() {
 	p.Core.Events.Unsubscribe(event.OnElementApplied, p.subscriptionKey())
 }
 
-func (p *PolestarField) refreshBuffs() {
+func (p *PolestarField) refreshBuffs(created bool) {
 	oldStacks := int(p.Core.Flags.Custom[PolestarFieldStacksKey])
 	newStacks := int(p.Core.Flags.Custom[sscRecordKey])
+	if initStacks := int(p.Core.Flags.Custom[PolestarInitStacksKey]); initStacks > 0 {
+		if created {
+			newStacks = initStacks
+		} else {
+			newStacks = min(newStacks+int(p.Core.Flags.Custom[PolestarExtraStacksKey]), sscMaxStacks)
+		}
+	}
+	buffDur := sscBuffDur
+	if d := int(p.Core.Flags.Custom[PolestarBuffDurKey]); d > 0 {
+		buffDur = d
+	}
 	p.Core.Flags.Custom[PolestarFieldStacksKey] = float64(newStacks)
 	p.Core.Flags.Custom[sscRecordKey] = 0
 	p.Core.Log.NewEvent("Updating polestar field buff stacks", glog.LogElementEvent, -1).Write("old_stacks", oldStacks).Write("new_stacks", newStacks)
 
 	for _, e := range p.Core.Combat.EnemiesWithinArea(p.fieldArea, nil) {
 		e.AddResistMod(info.ResistMod{
-			Base:  modifier.NewBaseWithHitlag(StellarConductShredKey, sscBuffDur),
+			Base:  modifier.NewBaseWithHitlag(StellarConductShredKey, buffDur),
 			Ele:   attributes.Physical,
 			Value: -0.40,
 		})
@@ -130,7 +153,7 @@ func (p *PolestarField) refreshBuffs() {
 	}
 	for _, char := range p.Core.Player.Chars() {
 		char.AddStatMod(character.StatMod{
-			Base:         modifier.NewBaseWithHitlag(PolestarFieldKey+"-cryo", sscBuffDur),
+			Base:         modifier.NewBaseWithHitlag(PolestarFieldKey+"-cryo", buffDur),
 			AffectedStat: attributes.CryoP,
 			Amount: func() []float64 {
 				if !char.StatusIsActive(PolestarFieldKey) {
@@ -144,7 +167,7 @@ func (p *PolestarField) refreshBuffs() {
 		})
 
 		char.AddStatMod(character.StatMod{
-			Base:         modifier.NewBaseWithHitlag(PolestarFieldKey+"-electro", sscBuffDur),
+			Base:         modifier.NewBaseWithHitlag(PolestarFieldKey+"-electro", buffDur),
 			AffectedStat: attributes.ElectroP,
 			Amount: func() []float64 {
 				if !char.StatusIsActive(PolestarFieldKey) {
@@ -157,7 +180,7 @@ func (p *PolestarField) refreshBuffs() {
 			},
 		})
 
-		char.AddStatus(PolestarFieldKey, sscBuffDur, true)
+		char.AddStatus(PolestarFieldKey, buffDur, true)
 		char.SetTag(PolestarFieldStacksKey, newStacks)
 	}
 }

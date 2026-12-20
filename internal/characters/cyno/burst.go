@@ -26,6 +26,7 @@ func init() {
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {
 	c.burstExtension = 0 // resets the number of possible extensions to the burst each time
+	c.a1Extended = false // one dash extension per Burst (flag reset at the cast only)
 	c.c4Counter = 0      // reset c4 stacks
 	c.c6Stacks = 0       // same as above
 

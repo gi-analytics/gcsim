@@ -39,7 +39,7 @@ func init() {
 
 func (c *char) Attack(p map[string]int) (action.Info, error) {
 	if c.StatusIsActive(burstKey) {
-		return c.attackB() // go to burst mode attacks
+		return c.attackB(p) // go to burst mode attacks
 	}
 	c2CB := c.makeC2CB()
 	c6CB := c.makeC6CB()
@@ -55,7 +55,7 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 			Element:            attributes.Physical,
 			Durability:         25,
 			HitlagFactor:       0.01,
-			HitlagHaltFrames:   attackHitlagHaltFrame[c.NormalCounter][i],
+			HitlagHaltFrames:   attackHitlagHaltFrame[c.NormalCounter][i] * 60,
 			CanBeDefenseHalted: attackDefHalt[c.NormalCounter][i],
 		}
 		if c.NormalCounter == 2 {
@@ -99,6 +99,7 @@ const burstHitNum = 5
 
 var (
 	attackBFrames          [][]int
+	attackBFirstHitFrames  []int
 	attackBHitmarks        = [][]int{{12}, {14}, {18}, {5, 14}, {40}}
 	attackBHitlagHaltFrame = [][]float64{{0.01}, {0.01}, {0.03}, {0.01, 0.03}, {0.05}}
 	attackBDefHalt         = [][]bool{{false}, {false}, {false}, {false, false}, {true}}
@@ -121,15 +122,28 @@ func init() {
 	attackBFrames[3] = frames.InitNormalCancelSlice(attackBHitmarks[3][1], 36) // N4 -> CA
 	attackBFrames[3][action.ActionAttack] = 27
 
+	// kodie analytics fork: attack[hits=1] on N4 leaves after hit A only (E / Q / swap open from frame 0).
+	// Dash / Jump keep the wait for hit B, N4 -> N5 stays 27f.
+	attackBFirstHitFrames = frames.InitNormalCancelSlice(attackBHitmarks[3][0], 36)
+	attackBFirstHitFrames[action.ActionAttack] = 27
+	attackBFirstHitFrames[action.ActionDash] = attackBHitmarks[3][1]
+	attackBFirstHitFrames[action.ActionJump] = attackBHitmarks[3][1]
+
 	attackBFrames[4] = frames.InitNormalCancelSlice(attackBHitmarks[4][0], 62) // N5 -> N1
 }
 
-func (c *char) attackB() (action.Info, error) {
-	c.tryBurstPPSlide(attackBHitmarks[c.normalBCounter][len(attackBHitmarks[c.normalBCounter])-1])
+func (c *char) attackB(p map[string]int) (action.Info, error) {
+	hits := len(attackBHitmarks[c.normalBCounter])
+	frameTable := attackBFrames[c.normalBCounter]
+	if p["hits"] == 1 && c.normalBCounter == 3 {
+		hits = 1
+		frameTable = attackBFirstHitFrames
+	}
+	c.tryBurstPPSlide(attackBHitmarks[c.normalBCounter][hits-1])
 
 	c2CB := c.makeC2CB()
 	c6CB := c.makeC6CB()
-	for i, mult := range attackB[c.normalBCounter] {
+	for i, mult := range attackB[c.normalBCounter][:hits] {
 		ai := info.AttackInfo{
 			ActorIndex:         c.Index(),
 			Abil:               fmt.Sprintf("Pactsworn Pathclearer %v", c.normalBCounter),
@@ -140,7 +154,7 @@ func (c *char) attackB() (action.Info, error) {
 			Element:            attributes.Electro,
 			Durability:         25,
 			HitlagFactor:       0.01,
-			HitlagHaltFrames:   attackBHitlagHaltFrame[c.normalBCounter][i],
+			HitlagHaltFrames:   attackBHitlagHaltFrame[c.normalBCounter][i] * 60,
 			CanBeDefenseHalted: attackBDefHalt[c.normalBCounter][i],
 			Mult:               mult[c.TalentLvlBurst()],
 			FlatDmg:            c.a4NormalAttack(),
@@ -173,15 +187,14 @@ func (c *char) attackB() (action.Info, error) {
 	}
 
 	defer c.AdvanceNormalIndex()
-	n := c.normalBCounter
 	atkspd := c.Stat(attributes.AtkSpd)
 
 	return action.Info{
 		Frames: func(next action.Action) int {
-			return frames.AtkSpdAdjust(attackBFrames[n][next], atkspd)
+			return frames.AtkSpdAdjust(frameTable[next], atkspd)
 		},
-		AnimationLength: attackBFrames[c.normalBCounter][action.InvalidAction],
-		CanQueueAfter:   attackBHitmarks[c.normalBCounter][len(attackBHitmarks[c.normalBCounter])-1],
+		AnimationLength: frameTable[action.InvalidAction],
+		CanQueueAfter:   attackBHitmarks[c.normalBCounter][hits-1],
 		State:           action.NormalAttackState,
 	}, nil
 }

@@ -10,19 +10,19 @@ import (
 )
 
 var (
-	burstFrames   []int
-	burstHitmarks = []int{123, 123 + 12, 123 + 12 + 12}
-	rayHitmark    = 123 + 12 + 12 + 30
+	burstFrames []int
+	// Attacker at 117.6f (92f clip x 0.92 + 0.55s delay); bombs every 0.2s from it, the Ray 0.85s after it (was 123f / +12f / ray 177f)
+	burstHitmarks = []int{118, 118 + 12, 118 + 12 + 12}
+	rayHitmark    = 118 + 51
 )
 
 func init() {
-	burstFrames = frames.InitAbilSlice(128) // Q -> CA
-	burstFrames[action.ActionAttack] = 101  // Q -> N1
-	burstFrames[action.ActionSkill] = 100   // Q -> E
-	burstFrames[action.ActionDash] = 103    // Q -> D
-	burstFrames[action.ActionJump] = 103    // Q -> J
-	burstFrames[action.ActionWalk] = 105    // Q -> W
-	burstFrames[action.ActionSwap] = 102    // Q -> Swap
+	// 92f with no skill flags; N1 / E / Q / CA / Run open at 92f (a CA then waits its own hold threshold).
+	// Dash / jump / swap keep the fork values.
+	burstFrames = frames.InitAbilSlice(92)
+	burstFrames[action.ActionDash] = 103 // Q -> D
+	burstFrames[action.ActionJump] = 103 // Q -> J
+	burstFrames[action.ActionSwap] = 102 // Q -> Swap
 }
 
 // In line with established ladylike behavior, Sandrone summons a large number of Prismatic
@@ -88,7 +88,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 
 	return action.Info{
 		Frames:          frames.NewAbilFunc(burstFrames),
-		AnimationLength: burstFrames[action.InvalidAction],
+		AnimationLength: burstFrames[action.ActionDash],
 		CanQueueAfter:   burstFrames[action.ActionSkill], // earliest cancel
 		State:           action.BurstState,
 	}, nil

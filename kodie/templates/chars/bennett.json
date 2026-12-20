@@ -1,0 +1,42 @@
+{
+  "key": "bennett",
+  "version": "live",
+  "written": "2026-12-06",
+  "sources": [
+    "kit text (Gachabase/Nanoka): E Passion Overload press CD 5 s (A1 -20%); Q Fantastic Voyage 60 energy, CD 15 s, field 12 s, ATK bonus from base ATK",
+    "gcsim internal/characters/bennett (burst.go CD 900; skill.go press CD 5*60 via a1/a4)"
+  ],
+  "build": {
+    "weapon": "sapwoodblade",
+    "refine": 5,
+    "sets": {
+      "noblesseoblige": 4
+    },
+    "main": [
+      "er",
+      "hp%",
+      "heal"
+    ],
+    "liquid": {
+      "er": 10,
+      "hp%": 10
+    }
+  },
+  "support": {
+    "gate": ".bennett.burst.ready",
+    "turns": [
+      {
+        "if": ".bennett.burst.ready && .bennett.skill.ready",
+        "acts": "burst, skill"
+      },
+      {
+        "if": ".bennett.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".bennett.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

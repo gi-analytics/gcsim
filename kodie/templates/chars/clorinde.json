@@ -1,0 +1,69 @@
+{
+  "key": "clorinde",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Hunter's Vigil Night Vigil 7.5 s, CD 16 s; Q Last Lightfall 60 energy CD 15 s, Bond of Life 120% Max HP",
+    "gcsim internal/characters/clorinde (skill.go skillCD 16*60, skillStateDuration 7.5; attack.go skillAttack in clorinde-night-watch; skill in state = skillDash; burst.go burstCD 15*60)",
+    "gcsim clorinde.go ActionReady: Skill is 'ready' while Night Vigil is active (in-state dash), so the loop gate also checks the state is over (2026-12-07: she otherwise waited 13.6 s per 90 s on the 16 s cooldown instead of playing filler/supports)",
+    "Filler \"Q else N1\" (2026-12-07): her Burst is cast while the Skill cools down so the next E comes as soon as it is ready"
+  ],
+  "build": {
+    "weapon": "finaleofthedeep",
+    "refine": 5,
+    "sets": {
+      "fragmentofharmonicwhimsy": 4
+    },
+    "main": [
+      "atk%",
+      "electro%",
+      "cr"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".clorinde.skill.ready && .clorinde.status.clorinde-night-watch == 0",
+    "window": [
+      {
+        "id": "Q E (N1 E)..",
+        "lines": [
+          "if .clorinde.burst.ready { clorinde burst; }",
+          "clorinde skill;",
+          "while .clorinde.status.clorinde-night-watch > 30 { clorinde attack, skill; }"
+        ]
+      },
+      {
+        "id": "E Q (N2 E)..",
+        "lines": [
+          "clorinde skill;",
+          "if .clorinde.burst.ready { clorinde burst; }",
+          "while .clorinde.status.clorinde-night-watch > 40 { clorinde attack:2, skill; }"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "N1",
+        "lines": [
+          "clorinde attack;"
+        ]
+      },
+      {
+        "id": "N4",
+        "lines": [
+          "clorinde attack:4;"
+        ]
+      },
+      {
+        "id": "Q else N1",
+        "lines": [
+          "if .clorinde.burst.ready { clorinde burst; } else { clorinde attack; }"
+        ]
+      }
+    ]
+  }
+}

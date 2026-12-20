@@ -1,0 +1,46 @@
+{
+  "key": "shenhe",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Spring Spirit Summoning press/hold 10/15 s quills, CD 10/15 s; Q Divine Maiden's Deliverance 80 energy, 12 s, CD 20 s",
+    "gcsim internal/characters/shenhe (skill.go SetCD 10*60 / 15*60 hold; burst.go SetCD 20*60)"
+  ],
+  "build": {
+    "weapon": "favoniuslance",
+    "refine": 5,
+    "sets": {
+      "noblesseoblige": 4
+    },
+    "main": [
+      "atk%",
+      "atk%",
+      "atk%"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "er": 10
+    },
+    "fill": [
+      "cr",
+      "cd"
+    ]
+  },
+  "support": {
+    "gate": ".shenhe.skill.ready",
+    "turns": [
+      {
+        "if": ".shenhe.skill.ready && .shenhe.burst.ready",
+        "acts": "burst, skill[hold=1]"
+      },
+      {
+        "if": ".shenhe.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".shenhe.skill.ready",
+        "acts": "skill[hold=1]"
+      }
+    ]
+  }
+}

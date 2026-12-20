@@ -1,0 +1,46 @@
+{
+  "key": "iansan",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Thunderbolt Rush Nightsoul limit 54, CD 16 s; Q The Three Principles of Power 70 energy, ATK bonus 12 s, CD 18 s",
+    "gcsim internal/characters/iansan (skill.go SetCD 16*60; burst.go SetCD 18*60; Nightsoul points come only from movement (gcsim known issue), so the low-points ATK conversion applies)"
+  ],
+  "build": {
+    "weapon": "favoniuslance",
+    "refine": 5,
+    "sets": {
+      "noblesseoblige": 4
+    },
+    "main": [
+      "atk%",
+      "atk%",
+      "atk%"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "er": 10
+    },
+    "fill": [
+      "cr",
+      "cd"
+    ]
+  },
+  "support": {
+    "gate": ".iansan.burst.ready",
+    "turns": [
+      {
+        "if": ".iansan.skill.ready && .iansan.burst.ready",
+        "acts": "skill, burst"
+      },
+      {
+        "if": ".iansan.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".iansan.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

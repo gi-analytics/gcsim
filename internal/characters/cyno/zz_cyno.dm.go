@@ -15,6 +15,7 @@ import (
 func init() {
 	core.RegisterCharFunc(keys.Cyno, NewChar)
 	paramsFor := map[action.Action][]string{
+		action.ActionAttack:     {"hits"},
 		action.ActionLowPlunge:  {"collision"},
 		action.ActionHighPlunge: {"collision"},
 	}

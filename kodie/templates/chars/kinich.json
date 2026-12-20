@@ -1,0 +1,61 @@
+{
+  "key": "kinich",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Canopy Hunter: Riding High, Nightsoul limit 20 (Scalespiker Cannon at max), CD 18 s; Q Hail to the Almighty Dragonlord 70 energy, Ajaw 15 s, CD 18 s",
+    "gcsim internal/characters/kinich (skill.go skillCD 18*60, skill in Nightsoul at max points = ScalespikerCannon; attack.go attack in Nightsoul = loop shots; burst.go ajawDuration 15*60)"
+  ],
+  "build": {
+    "weapon": "earthshaker",
+    "refine": 5,
+    "sets": {
+      "obsidiancodex": 4
+    },
+    "main": [
+      "atk%",
+      "dendro%",
+      "cr"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".kinich.skill.ready",
+    "window": [
+      {
+        "id": "Q E (shots, cannon)..",
+        "lines": [
+          "if .kinich.burst.ready { kinich burst; }",
+          "kinich skill;",
+          "while .kinich.nightsoul.state { if .kinich.nightsoul.points >= 20 { kinich skill; } else { kinich attack; } }"
+        ]
+      },
+      {
+        "id": "E Q (shots, cannon)..",
+        "lines": [
+          "kinich skill;",
+          "if .kinich.burst.ready { kinich burst; }",
+          "while .kinich.nightsoul.state { if .kinich.nightsoul.points >= 20 { kinich skill; } else { kinich attack; } }"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "N1",
+        "lines": [
+          "kinich attack;"
+        ]
+      },
+      {
+        "id": "N3",
+        "lines": [
+          "kinich attack:3;"
+        ]
+      }
+    ]
+  }
+}

@@ -56,6 +56,7 @@ const (
 	Aloy                          // aloy
 	Alyosha                       // alyosha
 	Amber                         // amber
+	Anastasya                     // anastasya
 	AratakiItto                   // aratakiitto
 	Arlecchino                    // arlecchino
 	Baizhu                        // baizhu
@@ -74,6 +75,7 @@ const (
 	Columbina                     // columbina
 	Cyno                          // cyno
 	Dahlia                        // dahlia
+	Danica                        // danica
 	Dehya                         // dehya
 	Diluc                         // diluc
 	Diona                         // diona
@@ -123,6 +125,7 @@ const (
 	Lyney                         // lyney
 	Mavuika                       // mavuika
 	Mika                          // mika
+	Mitya                         // mitya
 	Mona                          // mona
 	Mualani                       // mualani
 	Nahida                        // nahida
@@ -151,9 +154,12 @@ const (
 	Tartaglia                     // tartaglia
 	Thoma                         // thoma
 	Tighnari                      // tighnari
+	Valeriy                       // valeriy
 	Varesa                        // varesa
 	Varka                         // varka
 	Venti                         // venti
+	Vesna                         // vesna
+	Vodyanitsa                    // vodyanitsa
 	Wanderer                      // wanderer
 	Wriothesley                   // wriothesley
 	Xiangling                     // xiangling
@@ -189,6 +195,7 @@ var _CharNames = [...]string{
 	"aloy",
 	"alyosha",
 	"amber",
+	"anastasya",
 	"aratakiitto",
 	"arlecchino",
 	"baizhu",
@@ -207,6 +214,7 @@ var _CharNames = [...]string{
 	"columbina",
 	"cyno",
 	"dahlia",
+	"danica",
 	"dehya",
 	"diluc",
 	"diona",
@@ -256,6 +264,7 @@ var _CharNames = [...]string{
 	"lyney",
 	"mavuika",
 	"mika",
+	"mitya",
 	"mona",
 	"mualani",
 	"nahida",
@@ -284,9 +293,12 @@ var _CharNames = [...]string{
 	"tartaglia",
 	"thoma",
 	"tighnari",
+	"valeriy",
 	"varesa",
 	"varka",
 	"venti",
+	"vesna",
+	"vodyanitsa",
 	"wanderer",
 	"wriothesley",
 	"xiangling",
@@ -322,6 +334,7 @@ var _CharValues = [...]Char{
 	Aloy,
 	Alyosha,
 	Amber,
+	Anastasya,
 	AratakiItto,
 	Arlecchino,
 	Baizhu,
@@ -340,6 +353,7 @@ var _CharValues = [...]Char{
 	Columbina,
 	Cyno,
 	Dahlia,
+	Danica,
 	Dehya,
 	Diluc,
 	Diona,
@@ -389,6 +403,7 @@ var _CharValues = [...]Char{
 	Lyney,
 	Mavuika,
 	Mika,
+	Mitya,
 	Mona,
 	Mualani,
 	Nahida,
@@ -417,9 +432,12 @@ var _CharValues = [...]Char{
 	Tartaglia,
 	Thoma,
 	Tighnari,
+	Valeriy,
 	Varesa,
 	Varka,
 	Venti,
+	Vesna,
+	Vodyanitsa,
 	Wanderer,
 	Wriothesley,
 	Xiangling,

@@ -1,0 +1,59 @@
+{
+  "key": "mavuika",
+  "version": "live",
+  "written": "2026-12-06",
+  "sources": [
+    "kit text (Gachabase/Nanoka): E The Named Moment (Nightsoul, CD 15 s); Q Hour of Burning Skies needs 100 Fighting Spirit (party Nightsoul points / Normal Attacks), CD 18 s, Flamestrider state ~7 s",
+    "gcsim internal/characters/mavuika (burst.go CD 18*60, burstDuration 7*60, status \"mavuika-burst\"; attack.go/charge.go bike branches)"
+  ],
+  "build": {
+    "weapon": "earthshaker",
+    "refine": 5,
+    "sets": {
+      "obsidiancodex": 4
+    },
+    "main": [
+      "atk%",
+      "pyro%",
+      "cr"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".mavuika.burst.ready",
+    "window": [
+      {
+        "id": "E Q bike NA",
+        "lines": [
+          "mavuika skill, burst;",
+          "while .mavuika.status.mavuika-burst > 30 { mavuika attack; }"
+        ]
+      },
+      {
+        "id": "E Q bike CA",
+        "lines": [
+          "mavuika skill, burst;",
+          "while .mavuika.status.mavuika-burst > 60 { mavuika charge; }"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "N1",
+        "lines": [
+          "mavuika attack;"
+        ]
+      },
+      {
+        "id": "N3",
+        "lines": [
+          "mavuika attack:3;"
+        ]
+      }
+    ]
+  }
+}

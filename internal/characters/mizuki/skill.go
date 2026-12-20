@@ -32,7 +32,7 @@ const (
 	cloudExplosionRadius          = 4
 	cloudTravelTime               = 30
 	cloudFirstHit                 = 18
-	cloudHitInterval              = 44
+	cloudHitInterval              = 45 // 45f (0.75s); upstream uses 44f
 	cloudThinkInterval            = 15
 	dreamDrifterStateKey          = "dreamdrifter-state"
 	dreamDrifterBaseDuration      = 5 * 60
@@ -225,6 +225,7 @@ func (c *char) particleCB(a info.AttackCB) {
 
 func (c *char) cancelDreamDrifterState() {
 	c.DeleteStatus(dreamDrifterStateKey)
+	c.driftCancelF = c.Core.F
 	c.cloudSrc = -1
 
 	c.Core.Log.NewEvent("DreamDrifter effect cancelled", glog.LogCharacterEvent, c.Index())

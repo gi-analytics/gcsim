@@ -1,0 +1,63 @@
+{
+  "key": "wanderer",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Hanega: Song of the Wind, Windfavored, 100 Kuugoryoku points, CD 6 s; Q Kyougen 60 energy CD 15 s",
+    "gcsim internal/characters/wanderer (skill.go SetCD 360; burst.go SetCD 15*60; field .wanderer.skydweller-points)"
+  ],
+  "build": {
+    "weapon": "thewidsith",
+    "refine": 5,
+    "sets": {
+      "desertpavilionchronicle": 4
+    },
+    "main": [
+      "atk%",
+      "anemo%",
+      "cr"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".wanderer.skill.ready",
+    "window": [
+      {
+        "id": "E N3.. Q",
+        "lines": [
+          "wanderer skill;",
+          "while .wanderer.skydweller-points > 25 { wanderer attack:3; }",
+          "if .wanderer.burst.ready { wanderer burst; }",
+          "while .wanderer.skydweller-points > 0 { wanderer attack; }"
+        ]
+      },
+      {
+        "id": "E N2C.. Q",
+        "lines": [
+          "wanderer skill;",
+          "while .wanderer.skydweller-points > 30 { wanderer attack:2, charge; }",
+          "if .wanderer.burst.ready { wanderer burst; }",
+          "while .wanderer.skydweller-points > 0 { wanderer attack; }"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "N1",
+        "lines": [
+          "wanderer attack;"
+        ]
+      },
+      {
+        "id": "N3",
+        "lines": [
+          "wanderer attack:3;"
+        ]
+      }
+    ]
+  }
+}

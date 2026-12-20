@@ -1,0 +1,43 @@
+{
+  "key": "emilie",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Fragrance Extraction Lumidouce Case 22 s, CD 14 s; Q Aromatic Explication 50 energy CD 13.5 s",
+    "gcsim internal/characters/emilie (skill.go SetCD skillCD*60; burst.go SetCD burstCD*60)"
+  ],
+  "build": {
+    "weapon": "missivewindspear",
+    "refine": 5,
+    "sets": {
+      "unfinishedreverie": 4
+    },
+    "main": [
+      "atk%",
+      "dendro%",
+      "cr"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "support": {
+    "gate": ".emilie.skill.ready",
+    "turns": [
+      {
+        "if": ".emilie.skill.ready && .emilie.burst.ready",
+        "acts": "skill, burst"
+      },
+      {
+        "if": ".emilie.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".emilie.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

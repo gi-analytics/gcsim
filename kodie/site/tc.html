@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Calc</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/fonts.css">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="tcpage.css">
+</head>
+<body>
+<main class="shell-main tc">
+  <h1 class="page-title">Team Calc</h1>
+  <div class="toolbar">
+    <label>Precomputed <select id="pick"><option value="">—</option></select></label>
+    <span class="muted">or</span>
+    <button id="toggle">Run your own config</button>
+  </div>
+  <div id="runner" hidden>
+    <textarea id="cfg" spellcheck="false" placeholder="Paste a gcsim config"></textarea>
+    <div class="toolbar">
+      <label>Iterations <input id="iters" type="number" min="1" placeholder="from config"></label>
+      <button id="run">Run</button>
+      <span id="status" class="muted"></span>
+    </div>
+  </div>
+  <div id="page"><p class="muted">Pick a precomputed team or run a config.</p></div>
+</main>
+<script type="module">
+import { shell } from "./shell.js";
+import { fetchData, loadData } from "./config.js";
+import { render } from "./render.js";
+import { runConfig, defaultWorkers } from "./run.js";
+
+const params = new URLSearchParams(location.search);
+shell(params.has("run") ? "run" : "calc", "Team calc");
+const $ = (id) => document.getElementById(id);
+const [index, names] = await Promise.all([loadData("summary.json", []), loadData("names.json", {})]);
+for (const r of index) $("pick").add(new Option(r.title, r.file));
+
+async function show(file) {
+  const r = await (await fetchData(file)).json();
+  render(r, $("page"), names, index.find((e) => e.file === file) ?? null);
+  history.replaceState(null, "", `?result=${encodeURIComponent(file)}${location.hash}`);
+  if (location.hash === "#config") {
+    const box = document.querySelector("#config details");
+    if (box) box.open = true;
+    document.getElementById("config")?.scrollIntoView();
+  }
+}
+$("pick").onchange = () => $("pick").value && show($("pick").value);
+const want = params.get("result");
+if (want) { $("pick").value = want; show(want); }
+
+$("toggle").onclick = () => ($("runner").hidden = !$("runner").hidden);
+if (params.has("run")) $("runner").hidden = false;
+$("run").onclick = async () => {
+  $("run").disabled = true;
+  const workers = defaultWorkers();
+  const t0 = performance.now();
+  try {
+    const iterations = $("iters").value ? Number($("iters").value) : undefined;
+    const r = await runConfig($("cfg").value, {
+      iterations, workers,
+      onProgress: (n, total) => ($("status").textContent = `${n} / ${total} on ${workers} workers`),
+    });
+    $("status").textContent = `Done: ${r.statistics.iterations} iterations in ${((performance.now() - t0) / 1000).toFixed(1)} s on ${workers} workers.`;
+    render(r, $("page"), names);
+  } catch (e) {
+    $("status").textContent = `Error: ${e.message}`;
+  } finally {
+    $("run").disabled = false;
+  }
+};
+</script>
+</body>
+</html>

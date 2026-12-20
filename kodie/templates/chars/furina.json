@@ -1,0 +1,44 @@
+{
+  "key": "furina",
+  "version": "live",
+  "written": "2026-12-06",
+  "sources": [
+    "kit text (Gachabase/Nanoka): E Salon Solitaire 30 s, CD 20 s; Q Let the People Rejoice 60 energy, CD 15 s, Fanfare from party HP changes, ~18 s",
+    "gcsim internal/characters/furina (burst.go CD 15*60, burstDur 18.2*60)"
+  ],
+  "build": {
+    "weapon": "fleuvecendreferryman",
+    "refine": 5,
+    "sets": {
+      "goldentroupe": 4
+    },
+    "main": [
+      "hp%",
+      "hp%",
+      "cr"
+    ],
+    "liquid": {
+      "er": 4,
+      "hp%": 6,
+      "cr": 5,
+      "cd": 5
+    }
+  },
+  "support": {
+    "gate": ".furina.burst.ready",
+    "turns": [
+      {
+        "if": ".furina.skill.ready && .furina.burst.ready",
+        "acts": "skill, burst"
+      },
+      {
+        "if": ".furina.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".furina.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

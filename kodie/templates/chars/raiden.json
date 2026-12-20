@@ -1,0 +1,65 @@
+{
+  "key": "raiden",
+  "version": "live",
+  "written": "2026-12-06",
+  "sources": [
+    "kit text (Gachabase/Nanoka): E Eye of Stormy Judgement 25 s, CD 10 s; Q Musou Isshin, 90 energy, CD 18 s, ~7 s state",
+    "gcsim internal/characters/raiden (burst.go CD 18*60, status 420+hitmark; skill.go CD 600)"
+  ],
+  "build": {
+    "weapon": "thecatch",
+    "refine": 5,
+    "sets": {
+      "emblemofseveredfate": 4
+    },
+    "main": [
+      "er",
+      "electro%",
+      "cr"
+    ],
+    "liquid": {
+      "er": 4,
+      "cr": 6,
+      "cd": 10
+    }
+  },
+  "support": {
+    "turns": [
+      {
+        "if": ".raiden.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  },
+  "driver": {
+    "gate": ".raiden.burst.ready",
+    "window": [
+      {
+        "id": "E Q N3C x3",
+        "lines": [
+          "raiden skill, burst, attack:3, charge, attack:3, charge, attack:3, charge;"
+        ]
+      },
+      {
+        "id": "E Q N4C x2",
+        "lines": [
+          "raiden skill, burst, attack:4, charge, attack:4, charge;"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "N4",
+        "lines": [
+          "raiden attack:4;"
+        ]
+      },
+      {
+        "id": "N3C",
+        "lines": [
+          "raiden attack:3, charge;"
+        ]
+      }
+    ]
+  }
+}

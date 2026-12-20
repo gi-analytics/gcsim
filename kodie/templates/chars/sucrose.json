@@ -1,0 +1,46 @@
+{
+  "key": "sucrose",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Astable Anemohypostasis CD 15 s; Q Forbidden Creation 80 energy, 6 s, CD 20 s",
+    "gcsim internal/characters/sucrose (skill.go SetCD 900; burst.go SetCD 1200)"
+  ],
+  "build": {
+    "weapon": "sacrificialfragments",
+    "refine": 5,
+    "sets": {
+      "viridescentvenerer": 4
+    },
+    "main": [
+      "em",
+      "em",
+      "em"
+    ],
+    "liquid": {
+      "em": 4,
+      "er": 10
+    },
+    "fill": [
+      "atk%",
+      "cr"
+    ]
+  },
+  "support": {
+    "gate": ".sucrose.skill.ready",
+    "turns": [
+      {
+        "if": ".sucrose.skill.ready && .sucrose.burst.ready",
+        "acts": "skill, burst"
+      },
+      {
+        "if": ".sucrose.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".sucrose.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

@@ -107,7 +107,7 @@ func (c *char) skillB() (action.Info, error) {
 	} else {
 		// apply the extra damage on skill
 		c.a1Buff()
-		if c.Base.Cons >= 1 && c.StatusIsActive(c1Key) {
+		if c.Base.Cons >= 1 {
 			c.c1()
 		}
 		c.c6OnA1Skill()

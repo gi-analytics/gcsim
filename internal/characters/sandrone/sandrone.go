@@ -33,6 +33,7 @@ type char struct {
 	caMaxBeams           int
 	caBeamsRemaining     int
 	caSrc                int
+	skillSrc             int
 	decodeReduceSrc      int
 	currFagio            fagioState
 	// decode values are stored as 10x the actual value to avoid floating point errors

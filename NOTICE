@@ -1,0 +1,5 @@
+This repository is a modified fork of genshinsim/gcsim, licensed under the GNU Affero General Public
+License v3.0 (see LICENSE; LICENSE-MIT covers the files that carry it). Modified 2026-12.
+
+It is not affiliated with or supported by the gcsim team. Results may differ from gcsim.app.
+Report bugs in this fork to this repository, not to the upstream project.

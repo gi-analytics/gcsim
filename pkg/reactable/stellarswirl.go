@@ -21,6 +21,21 @@ const (
 	sswContributionKey = "stellar-swirl-contribution"
 	sswOwnerKey        = "stellar-swirl-owner"
 	RadianceSwirlKey   = "radiance-stellar-swirl"
+
+	// Kit callbacks (Core.Flags.Custom), set by a character that changes Stellar Swirl (Anastasya A4 Lament for the
+	// Lost). Zero / unset keeps the default behaviour.
+	// StellarSwirlMultDeltaKey: added to every contribution multiplier (the reaction's 0.75 and the vortex's 2 / 3).
+	// StellarVortexInitStacksKey: stacks a newly created vortex starts at, at most once per StellarVortexInitCDKey frames.
+	StellarSwirlMultDeltaKey   = StellarSwirlKey + "-mult-delta"
+	StellarVortexInitStacksKey = StellarSwirlKey + "-vortex-init-stacks"
+	StellarVortexInitCDKey     = StellarSwirlKey + "-vortex-init-cd"
+	sswVortexInitReadyKey      = StellarSwirlKey + "-vortex-init-ready"
+	// StellarSwirlRadianceExtraKey: frames added to the 8s Radiance while F < StellarSwirlRadianceExtraUntilKey
+	// (Vodyanitsa A1 during the Song).
+	StellarSwirlRadianceExtraKey      = StellarSwirlKey + "-radiance-extra"
+	StellarSwirlRadianceExtraUntilKey = StellarSwirlKey + "-radiance-extra-until"
+	// StellarSwirlOwnerKey: the member who made the last Stellar Swirl (the vortex owner).
+	StellarSwirlOwnerKey = sswOwnerKey
 )
 
 type sswContribution = struct {
@@ -31,8 +46,15 @@ type sswContribution = struct {
 }
 
 func (r *Reactable) queueStellarSwirl(charIndex int, mod info.ReactionModKey) {
+	radiance := 8 * 60
+	if float64(r.core.F) < r.core.Flags.Custom[StellarSwirlRadianceExtraUntilKey] {
+		radiance += int(r.core.Flags.Custom[StellarSwirlRadianceExtraKey])
+	}
 	for _, c := range r.core.Player.Chars() {
-		c.AddStatus(RadianceSwirlKey, 8*60, false)
+		// keep the longer of the remaining and the new Radiance
+		if c.StatusDuration(RadianceSwirlKey) < radiance {
+			c.AddStatus(RadianceSwirlKey, radiance, false)
+		}
 	}
 
 	// stellar swirl triggers an aoe attack
@@ -76,11 +98,23 @@ func (r *Reactable) queueStellarSwirl(charIndex int, mod info.ReactionModKey) {
 	vortex := r.nearbySSwVortex()
 	if vortex == nil {
 		vortex = r.newStellarVortex()
+		r.applyVortexInitStacks()
 	}
 
 	if r.sswStacks() >= sswMaxStacks {
 		vortex.Kill()
 	}
+}
+
+// applyVortexInitStacks raises a newly created vortex to the kit's starting stacks (StellarVortexInitStacksKey), once per
+// StellarVortexInitCDKey frames.
+func (r *Reactable) applyVortexInitStacks() {
+	initStacks := r.core.Flags.Custom[StellarVortexInitStacksKey]
+	if initStacks <= 0 || float64(r.core.F) < r.core.Flags.Custom[sswVortexInitReadyKey] {
+		return
+	}
+	r.core.Flags.Custom[sswVortexInitReadyKey] = float64(r.core.F) + r.core.Flags.Custom[StellarVortexInitCDKey]
+	r.core.Flags.Custom[sswStackKey] = min(max(r.core.Flags.Custom[sswStackKey], initStacks), sswMaxStacks)
 }
 
 func (r *Reactable) nearbySSwVortex() info.Gadget {
@@ -93,6 +127,7 @@ func (r *Reactable) nearbySSwVortex() info.Gadget {
 }
 
 func (r *Reactable) calcStellarSwirlDmg(target info.Target, ai info.AttackInfo, ap info.AttackPattern, contribMap [info.MaxChars]bool, mult float64) (info.AttackInfo, info.Snapshot) {
+	mult += r.core.Flags.Custom[StellarSwirlMultDeltaKey]
 	contributions := []sswContribution{}
 	for charInd, char := range r.core.Player.Chars() {
 		if !contribMap[charInd] {

@@ -1,0 +1,42 @@
+{
+  "key": "citlali",
+  "version": "live",
+  "written": "2026-12-06",
+  "sources": [
+    "kit text (Gachabase/Nanoka): E Dawnfrost Darkstar (Opal Shield, Itzpapa, Nightsoul) CD 16 s; Q Edict of Entwined Splendor 60 energy, CD 15 s; A1/A4 Pyro and Hydro RES shred after Frozen/Melt",
+    "gcsim internal/characters/citlali (skill.go CD 16*60; burst.go CD 15*60)"
+  ],
+  "build": {
+    "weapon": "prototypeamber",
+    "refine": 5,
+    "sets": {
+      "scrolloftheheroofcindercity": 4
+    },
+    "main": [
+      "em",
+      "em",
+      "em"
+    ],
+    "liquid": {
+      "er": 10,
+      "em": 10
+    }
+  },
+  "support": {
+    "gate": ".citlali.burst.ready",
+    "turns": [
+      {
+        "if": ".citlali.skill.ready && .citlali.burst.ready",
+        "acts": "skill, burst"
+      },
+      {
+        "if": ".citlali.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".citlali.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

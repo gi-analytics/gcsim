@@ -1,0 +1,60 @@
+{
+  "key": "neuvillette",
+  "version": "live",
+  "written": "2026-12-06",
+  "sources": [
+    "kit text (Gachabase/Nanoka): E O Tides CD 12 s, Q O Tides I Have Returned 70 energy CD 18 s, both leave Sourcewater Droplets; Charged Attack Equitable Judgment consumes droplets for Draconic Majesty stacks",
+    "gcsim internal/characters/neuvillette (skill.go CD 12*60; burst.go CD 18*60; charge.go p[\"short\"])"
+  ],
+  "build": {
+    "weapon": "prototypeamber",
+    "refine": 5,
+    "sets": {
+      "marechausseehunter": 4
+    },
+    "main": [
+      "hp%",
+      "hydro%",
+      "cd"
+    ],
+    "liquid": {
+      "hp%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".neuvillette.skill.ready",
+    "window": [
+      {
+        "id": "Q E CA CA",
+        "lines": [
+          "if .neuvillette.burst.ready { neuvillette burst; }",
+          "neuvillette skill, charge, charge;"
+        ]
+      },
+      {
+        "id": "E Q CA CA CA",
+        "lines": [
+          "neuvillette skill;",
+          "if .neuvillette.burst.ready { neuvillette burst; }",
+          "neuvillette charge, charge, charge;"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "CA",
+        "lines": [
+          "neuvillette charge;"
+        ]
+      },
+      {
+        "id": "N1 CA",
+        "lines": [
+          "neuvillette attack, charge;"
+        ]
+      }
+    ]
+  }
+}

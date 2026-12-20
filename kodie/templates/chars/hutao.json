@@ -1,0 +1,62 @@
+{
+  "key": "hutao",
+  "version": "live",
+  "written": "2026-12-06",
+  "sources": [
+    "kit text (Gachabase/Nanoka): E Paramita Papilio 9 s, costs 30% current HP, ATK from max HP, CD 16 s; Q Spirit Soother 60 energy, CD 15 s, stronger below 50% HP",
+    "gcsim internal/characters/hutao (skill.go status \"paramita\", CD 960; burst.go CD 900)"
+  ],
+  "build": {
+    "weapon": "dragonsbane",
+    "refine": 5,
+    "sets": {
+      "crimsonwitchofflames": 4
+    },
+    "main": [
+      "hp%",
+      "pyro%",
+      "cd"
+    ],
+    "liquid": {
+      "hp%": 2,
+      "em": 4,
+      "cr": 6,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".hutao.skill.ready",
+    "window": [
+      {
+        "id": "E N1C.. Q",
+        "lines": [
+          "hutao skill;",
+          "while .hutao.status.paramita > 75 { hutao attack, charge; }",
+          "if .hutao.burst.ready { hutao burst; }"
+        ]
+      },
+      {
+        "id": "E N2CJ.. Q",
+        "lines": [
+          "hutao skill;",
+          "while .hutao.status.paramita > 100 { hutao attack:2, charge, jump; }",
+          "if .hutao.burst.ready { hutao burst; }"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "N1",
+        "lines": [
+          "hutao attack;"
+        ]
+      },
+      {
+        "id": "N1C",
+        "lines": [
+          "hutao attack, charge;"
+        ]
+      }
+    ]
+  }
+}

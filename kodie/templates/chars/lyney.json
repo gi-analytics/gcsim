@@ -1,0 +1,60 @@
+{
+  "key": "lyney",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Bewildering Lights CD 15 s, consumes Prop Surplus; Prop Arrow (fully charged aim) costs 20% HP, Grin-Malkin Hat 4 s; Q Wondrous Trick 60 energy, 3 s, CD 15 s",
+    "gcsim internal/characters/lyney (aimed.go hold 2 = PropAimed, propSurplusStacks; skill.go skillCD 15*60; burst.go burstCD 15*60, burstDuration 182)"
+  ],
+  "build": {
+    "weapon": "prototypecrescent",
+    "refine": 5,
+    "sets": {
+      "marechausseehunter": 4
+    },
+    "main": [
+      "atk%",
+      "pyro%",
+      "cr"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".lyney.skill.ready",
+    "window": [
+      {
+        "id": "Q aim2 x3 E",
+        "lines": [
+          "if .lyney.burst.ready { lyney burst; }",
+          "lyney aim[hold=2], aim[hold=2], aim[hold=2], skill;"
+        ]
+      },
+      {
+        "id": "aim2 x2 Q E",
+        "lines": [
+          "lyney aim[hold=2], aim[hold=2];",
+          "if .lyney.burst.ready { lyney burst; }",
+          "lyney skill;"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "aim2",
+        "lines": [
+          "lyney aim[hold=2];"
+        ]
+      },
+      {
+        "id": "N1",
+        "lines": [
+          "lyney attack;"
+        ]
+      }
+    ]
+  }
+}

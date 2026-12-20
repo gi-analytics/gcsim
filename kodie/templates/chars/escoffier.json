@@ -1,0 +1,43 @@
+{
+  "key": "escoffier",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Low-Temperature Cooking, Cold Storage 20 s, press CD 15 s; Q Scoring Cuts 60 energy CD 15 s",
+    "gcsim internal/characters/escoffier (skill.go skillCD 15*60, skillDur 20; burst.go burstCD 15)"
+  ],
+  "build": {
+    "weapon": "kitaincrossspear",
+    "refine": 5,
+    "sets": {
+      "goldentroupe": 4
+    },
+    "main": [
+      "atk%",
+      "cryo%",
+      "cr"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "support": {
+    "gate": ".escoffier.skill.ready",
+    "turns": [
+      {
+        "if": ".escoffier.skill.ready && .escoffier.burst.ready",
+        "acts": "skill, burst"
+      },
+      {
+        "if": ".escoffier.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".escoffier.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

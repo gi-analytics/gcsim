@@ -1,0 +1,15 @@
+{
+  // Static-assets Worker for gi.analytics.moe. Built by Cloudflare Workers Builds from this repo (see DEPLOY.md).
+  "name": "gi-analytics",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    // Output of `node kodie/tools/build-site.mjs`: the pages plus the wasm. Data and icons are NOT in here; they
+    // are served from R2 at gi-assets.analytics.moe (kodie/site/config.js).
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+  // Left for the account owner:
+  // "routes": [{ "pattern": "gi.analytics.moe", "custom_domain": true }],
+  // "workers_dev": true   // PR previews use *.workers.dev URLs
+}

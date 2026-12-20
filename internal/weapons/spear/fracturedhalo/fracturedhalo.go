@@ -54,23 +54,27 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 	c.Events.Subscribe(event.OnSkill, atkBuffHook, fmt.Sprintf("fracturedhalo-skill-%v", char.Base.Key.String()))
 
 	// TODO: How does buff from a different refine fractured halo work?
-	for _, ch := range c.Player.Chars() {
-		ch.AddReactBonusMod(character.ReactBonusMod{
-			Base: modifier.NewBase("fracturedhalo-lc-dmg", -1),
-			Amount: func(ai info.AttackInfo) float64 {
-				switch ai.AttackTag {
-				case attacks.AttackTagDirectLunarCharged:
-				case attacks.AttackTagReactionLunarCharge:
-				default:
-					return 0
-				}
-				if !char.StatusIsActive(LcBuff) {
-					return 0
-				}
-				return lcBonus
-			},
-		})
-	}
+	// Registered on OnInitialize: in NewWeapon, party members after the wielder are not in Player.Chars() yet, so
+	// they never got the Lunar-Charged bonus (same fix as Breezeborne Refrain).
+	c.Events.Subscribe(event.OnInitialize, func(args ...any) {
+		for _, ch := range c.Player.Chars() {
+			ch.AddReactBonusMod(character.ReactBonusMod{
+				Base: modifier.NewBase("fracturedhalo-lc-dmg", -1),
+				Amount: func(ai info.AttackInfo) float64 {
+					switch ai.AttackTag {
+					case attacks.AttackTagDirectLunarCharged:
+					case attacks.AttackTagReactionLunarCharge:
+					default:
+						return 0
+					}
+					if !char.StatusIsActive(LcBuff) {
+						return 0
+					}
+					return lcBonus
+				},
+			})
+		}
+	}, "fracturedhalo-party-"+char.Base.Key.String())
 
 	c.Events.Subscribe(event.OnShielded, func(args ...any) {
 		shd := args[0].(shield.Shield)

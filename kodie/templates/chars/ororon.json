@@ -1,0 +1,44 @@
+{
+  "key": "ororon",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Night's Sling CD 15 s; Q Dark Voices Echo 60 energy, 9 s, CD 15 s",
+    "gcsim internal/characters/ororon (skill.go SetCD 15*60; burst.go SetCD 15*60)"
+  ],
+  "build": {
+    "weapon": "favoniuswarbow",
+    "refine": 3,
+    "sets": {
+      "scrolloftheheroofcindercity": 4
+    },
+    "main": [
+      "atk%",
+      "electro%",
+      "cr"
+    ],
+    "liquid": {
+      "er": 6,
+      "atk%": 2,
+      "cr": 6,
+      "cd": 6
+    }
+  },
+  "support": {
+    "gate": ".ororon.skill.ready",
+    "turns": [
+      {
+        "if": ".ororon.skill.ready && .ororon.burst.ready",
+        "acts": "burst, skill"
+      },
+      {
+        "if": ".ororon.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".ororon.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

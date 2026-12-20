@@ -33,6 +33,8 @@ const (
 	IneffaSkill
 	ColumbinaC1
 	NicoleSkill
+	DanicaSkill
+	ValeriySkill
 	EndType
 )
 

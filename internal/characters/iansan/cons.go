@@ -4,6 +4,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/info"
+	"github.com/genshinsim/gcsim/pkg/core/keys"
 	"github.com/genshinsim/gcsim/pkg/core/player/character"
 	"github.com/genshinsim/gcsim/pkg/modifier"
 )
@@ -12,6 +13,8 @@ const (
 	c1ICDKey = "iansan-c1-icd"
 	c2Key    = "iansan-c2"
 	c6Key    = "iansan-c6"
+
+	c6StatusKey = "iansan-c6-overflow"
 )
 
 func (c *char) c1(points float64) {
@@ -46,11 +49,20 @@ func (c *char) c2Init() {
 		if char.Index() == c.Index() {
 			continue
 		}
+		varesa := char.Base.Key == keys.Varesa
 		char.AddStatMod(character.StatMod{
 			Base:         modifier.NewBase(c2Key, -1),
 			AffectedStat: attributes.ATKP,
 			Amount: func() []float64 {
+				// burst[varesa_full=1]: Varesa keeps it once Precise Movement has been seen.
+				if varesa && c.varesaFull && c.preciseSeen {
+					return m
+				}
 				if !c.StatModIsActive(a1Key) {
+					return nil
+				}
+				// C2 text: the current active character's ATK, while Iansan is off-field in Precise Movement.
+				if c.Core.Player.Active() != char.Index() {
 					return nil
 				}
 				return m
@@ -114,6 +126,24 @@ func (c *char) c6Init() {
 
 	c.c6Buff = make([]float64, attributes.EndStatType)
 	c.c6Buff[attributes.DmgP] = 0.25
+
+	// C6 text: after an overflow, the current active character's DMG +25% for 3s, so it follows swaps.
+	for _, char := range c.Core.Player.Chars() {
+		varesa := char.Base.Key == keys.Varesa
+		char.AddAttackMod(character.AttackMod{
+			Base: modifier.NewBase(c6Key, -1),
+			Amount: func(atk *info.AttackEvent, t info.Target) []float64 {
+				// burst[varesa_full=1]: Varesa keeps it.
+				if varesa && c.varesaFull {
+					return c.c6Buff
+				}
+				if !c.StatusIsActive(c6StatusKey) || c.Core.Player.Active() != char.Index() {
+					return nil
+				}
+				return c.c6Buff
+			},
+		})
+	}
 }
 
 func (c *char) c6BurstBonusDur() int {
@@ -129,11 +159,5 @@ func (c *char) c6OnOverflow() {
 		return
 	}
 
-	active := c.Core.Player.ActiveChar()
-	active.AddAttackMod(character.AttackMod{
-		Base: modifier.NewBaseWithHitlag(c6Key, 3*60),
-		Amount: func(atk *info.AttackEvent, t info.Target) []float64 {
-			return c.c6Buff
-		},
-	})
+	c.AddStatus(c6StatusKey, 3*60, true)
 }

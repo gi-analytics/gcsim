@@ -1,0 +1,46 @@
+{
+  "key": "chevreuse",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Short-Range Rapid Interdiction Fire CD 15 s (hold: Overcharged Ball), heal 12 s; Q Ring of Bursting Grenades 60 energy CD 15 s",
+    "gcsim internal/characters/chevreuse (skill.go SetCD 15*60, hold param; burst.go SetCD 15*60)"
+  ],
+  "build": {
+    "weapon": "favoniuslance",
+    "refine": 5,
+    "sets": {
+      "noblesseoblige": 4
+    },
+    "main": [
+      "hp%",
+      "hp%",
+      "hp%"
+    ],
+    "liquid": {
+      "hp%": 4,
+      "er": 10
+    },
+    "fill": [
+      "cr",
+      "cd"
+    ]
+  },
+  "support": {
+    "gate": ".chevreuse.skill.ready",
+    "turns": [
+      {
+        "if": ".chevreuse.skill.ready && .chevreuse.burst.ready",
+        "acts": "skill[hold=1], burst"
+      },
+      {
+        "if": ".chevreuse.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".chevreuse.skill.ready",
+        "acts": "skill[hold=1]"
+      }
+    ]
+  }
+}

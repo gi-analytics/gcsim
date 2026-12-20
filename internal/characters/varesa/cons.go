@@ -96,7 +96,7 @@ func (c *char) c6() {
 		Amount: func(atk *info.AttackEvent, t info.Target) []float64 {
 			switch {
 			case atk.Info.AttackTag == attacks.AttackTagElementalBurst:
-			case atk.Info.AttackTag == attacks.AttackTagPlunge && atk.Info.Durability > 0: // TODO: collision?
+			case atk.Info.AttackTag == attacks.AttackTagPlunge: // C6 covers every Plunging Attack hit, collision included
 			default:
 				return nil
 			}

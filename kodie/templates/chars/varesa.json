@@ -1,0 +1,62 @@
+{
+  "key": "varesa",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Riding the Night-Rainbow CD 9 s, Follow-Up Strike 5 s, Nightsoul limit 40 (Fiery Passion); Q Guardian Vent! 70 energy CD 18 s, Volcano Kablam 30 energy",
+    "gcsim internal/characters/varesa (skill.go SetCD 9*60, follow-up status 5*60, +20 nightsoul; plunge.go apex-drive 140f after the CA plunge; burst.go kablamCost 30)"
+  ],
+  "build": {
+    "weapon": "flowingpurity",
+    "refine": 1,
+    "sets": {
+      "longnightsoath": 4
+    },
+    "main": [
+      "atk%",
+      "electro%",
+      "cr"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".varesa.skill.ready",
+    "window": [
+      {
+        "id": "E CAP Q E CAP Q",
+        "lines": [
+          "varesa skill, charge, high_plunge;",
+          "if .varesa.burst.ready { varesa burst; }",
+          "if .varesa.skill.ready { varesa skill, charge, high_plunge; }",
+          "if .varesa.burst.ready { varesa burst; }"
+        ]
+      },
+      {
+        "id": "E CAP (N1 CAP) in Fiery",
+        "lines": [
+          "varesa skill, charge, high_plunge;",
+          "if .varesa.burst.ready { varesa burst; }",
+          "while .varesa.nightsoul.state { varesa attack, charge, high_plunge; }"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "N2 CAP",
+        "lines": [
+          "varesa attack:2, charge, high_plunge;"
+        ]
+      },
+      {
+        "id": "N3",
+        "lines": [
+          "varesa attack:3;"
+        ]
+      }
+    ]
+  }
+}

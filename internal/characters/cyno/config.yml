@@ -56,6 +56,8 @@ docs:
       video_credit: jwalk511
 abilities:
   - name: attack
+    params:
+      hits: 1 on Pathclearer N4 leaves after the first hit only (kodie analytics fork). Default 0 = both hits.
     hitbox:
       - name: N1
         shape: Circle

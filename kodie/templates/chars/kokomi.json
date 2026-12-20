@@ -1,0 +1,46 @@
+{
+  "key": "kokomi",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Kurage's Oath 12 s, CD 20 s; Q Nereid's Ascension 70 energy, 10 s, CD 18 s",
+    "gcsim internal/characters/kokomi (skill.go SetCD 20*60; burst.go SetCD 18*60)"
+  ],
+  "build": {
+    "weapon": "prototypeamber",
+    "refine": 5,
+    "sets": {
+      "tenacityofthemillelith": 4
+    },
+    "main": [
+      "hp%",
+      "hydro%",
+      "heal"
+    ],
+    "liquid": {
+      "hp%": 8,
+      "er": 10
+    },
+    "fill": [
+      "hp%",
+      "atk%"
+    ]
+  },
+  "support": {
+    "gate": ".kokomi.skill.ready",
+    "turns": [
+      {
+        "if": ".kokomi.skill.ready && .kokomi.burst.ready",
+        "acts": "skill, burst"
+      },
+      {
+        "if": ".kokomi.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".kokomi.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

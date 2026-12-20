@@ -1,0 +1,43 @@
+use: pipeline
+kind: character
+name: vesna
+
+combat:
+  icd_tags:
+    - VesnaMagicSword
+    - VesnaTranspose
+  icd_groups:
+    - VesnaMagicSword
+
+abilities:
+  - name: attack
+    params:
+      n: 1-6 plays that hit of the Normal Attack string.
+  - name: charge
+  - name: skill
+  - name: burst
+
+talents:
+  - attack:
+      - attack(1-Hit DMG)
+      - attack(2-Hit DMG)
+      - - attack(3-Hit DMG)
+        - attack(3-Hit DMG)
+      - attack(4-Hit DMG)
+      - attack(5-Hit DMG)
+      - attack(6-Hit DMG)
+  - charge: attack(Charged Attack DMG)
+
+  - skillDmg: skill(Skill DMG)
+  - lv1: skill(Windborne Sword Lv. 1 DMG)
+  - lv2: skill(Windborne Sword Lv. 2 DMG)
+  - lv2Blade: skill(Windborne Sword Lv. 2 Spirit Blade DMG)
+  - lv2BladeSSw: skill(Windborne Sword Lv. 2 Spirit Blade Stellar Swirl DMG)
+  - lv3Blade: skill(Windborne Sword Lv. 3 Spirit Blade DMG)
+  - lv3BladeSSw: skill(Windborne Sword Lv. 3 Spirit Blade Stellar Swirl DMG)
+  - lv3Final: skill(Windborne Sword Lv. 3 Spirit Blade Final Hit DMG)
+  - lv3FinalSSw: skill(Windborne Sword Lv. 3 Spirit Blade Final Hit Stellar Swirl DMG)
+  - pinion: skill(Wind Pinion DMG)
+
+  - burstBlade: burst(Spirit Blade DMG)
+  - burstBladeSSw: burst(Spirit Blade Stellar Swirl DMG)

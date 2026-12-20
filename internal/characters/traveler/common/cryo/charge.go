@@ -42,7 +42,31 @@ func init() {
 	chargeFrames[1][action.ActionSwap] = chargeHitmarks[1][len(chargeHitmarks[1])-1] // CA -> Swap
 }
 
+// ChargeAttack: after N1-N4 the CA starts at once. From neutral (NormalCounter == 0) the hold plays as Attack01
+// first, so a neutral CA is N1 (its hit lands at its hit mark) followed by the CA after the N1 -> CA cancel.
+// N1 -> CA delay: gcsim's attackFrames[gender][0][ActionCharge] (Lumine 32f). The N1 hit (16f) lands whatever
+// the hold threshold. E -> charge uses E -> N1 (skill.go), since the hold starts as Attack01.
 func (c *Traveler) ChargeAttack(p map[string]int) (action.Info, error) {
+	if c.NormalCounter != 0 {
+		c.chargeAttack()
+		return c.chargeInfo(0), nil
+	}
+	c.queueNormalHit()
+	delay := frames.AtkSpdAdjust(attackFrames[c.gender][0][action.ActionCharge], c.Stat(attributes.AtkSpd))
+	c.QueueCharTask(c.chargeAttack, delay)
+	return c.chargeInfo(delay), nil
+}
+
+func (c *Traveler) chargeInfo(offset int) action.Info {
+	return action.Info{
+		Frames:          frames.NewAbilFuncWithOffset(chargeFrames[c.gender], offset),
+		AnimationLength: offset + chargeFrames[c.gender][action.InvalidAction],
+		CanQueueAfter:   offset + chargeHitmarks[c.gender][len(chargeHitmarks[c.gender])-1],
+		State:           action.ChargeAttackState,
+	}
+}
+
+func (c *Traveler) chargeAttack() {
 	ai := info.AttackInfo{
 		ActorIndex: c.Index(),
 		AttackTag:  attacks.AttackTagExtra,
@@ -72,13 +96,6 @@ func (c *Traveler) ChargeAttack(p map[string]int) (action.Info, error) {
 			c.naCaPlungeCB,
 		)
 	}
-
-	return action.Info{
-		Frames:          frames.NewAbilFunc(chargeFrames[c.gender]),
-		AnimationLength: chargeFrames[c.gender][action.InvalidAction],
-		CanQueueAfter:   chargeHitmarks[c.gender][len(chargeHitmarks[c.gender])-1],
-		State:           action.ChargeAttackState,
-	}, nil
 }
 
 // Charged Attack: Freezing Ice
@@ -98,9 +115,7 @@ func (c *Traveler) chargeAttackTruemoon() func(*info.AttackInfo, *info.AttackPat
 		return nil
 	}
 
-	if !c.StatusIsActive(skillKey) {
-		return nil
-	}
+	// No Frostpierce Star condition: the Foreign Permafrost text readies Freezing Ice on 3 Icepoint alone.
 
 	if c.StatusIsActive(chargeTrueMoonICDKey) {
 		return nil

@@ -9,8 +9,10 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/glog"
 	"github.com/genshinsim/gcsim/pkg/core/info"
+	"github.com/genshinsim/gcsim/pkg/core/player/character"
 	"github.com/genshinsim/gcsim/pkg/core/player/shield"
 	"github.com/genshinsim/gcsim/pkg/modifier"
+	"github.com/genshinsim/gcsim/pkg/reactable"
 )
 
 var burstFrames []int
@@ -19,6 +21,9 @@ const (
 	burstHitmark = 28
 	burstKey     = "beidouburst"
 	burstICDKey  = "beidou-burst-icd"
+
+	c6RadianceDebuff = 90 // 1.5s
+	c6RadianceEM     = 42 // 0.7s
 )
 
 func init() {
@@ -88,14 +93,33 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 
 	// apply after hitmark
 	if c.Base.Cons >= 6 {
+		c6EM := make([]float64, attributes.EndStatType)
+		c6EM[attributes.EM] = 200
 		for i := 30; i <= dur; i += 30 {
 			c.Core.Tasks.Add(func() {
+				// Radiance: Stellar-Conduct (Beidou in the Polestar Field) at the pulse: also Cryo RES -15% on nearby opponents and
+				// +200 EM for the active character (kit text; pulse lengths 1.5s / 0.7s).
+				rad := c.StatusIsActive(reactable.PolestarFieldKey)
 				enemies := c.Core.Combat.EnemiesWithinArea(combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 5), nil)
 				for _, v := range enemies {
 					v.AddResistMod(info.ResistMod{
 						Base:  modifier.NewBaseWithHitlag("beidouc6", 90),
 						Ele:   attributes.Electro,
 						Value: -0.15,
+					})
+					if rad {
+						v.AddResistMod(info.ResistMod{
+							Base:  modifier.NewBaseWithHitlag("beidouc6-radiance-cryo", c6RadianceDebuff),
+							Ele:   attributes.Cryo,
+							Value: -0.15,
+						})
+					}
+				}
+				if rad {
+					c.Core.Player.ActiveChar().AddStatMod(character.StatMod{
+						Base:         modifier.NewBaseWithHitlag("beidouc6-radiance-em", c6RadianceEM),
+						AffectedStat: attributes.EM,
+						Amount:       func() []float64 { return c6EM },
 					})
 				}
 			}, i)

@@ -32,6 +32,7 @@ func init() {
 	// Male, assuming the same as female for now
 	skillFrames[0] = frames.InitAbilSlice(66) // E -> W
 	skillFrames[0][action.ActionAttack] = 32  // E -> N1
+	skillFrames[0][action.ActionCharge] = 32  // E -> CA: held from neutral, it starts as N1 (charge.go)
 	skillFrames[0][action.ActionSkill] = 33   // E -> E, assumed the same a E -> Q
 	skillFrames[0][action.ActionBurst] = 33   // E -> Q
 	skillFrames[0][action.ActionDash] = 33    // E -> D
@@ -41,6 +42,7 @@ func init() {
 	// Female
 	skillFrames[1] = frames.InitAbilSlice(66) // E -> W
 	skillFrames[1][action.ActionAttack] = 32  // E -> N1
+	skillFrames[1][action.ActionCharge] = 32  // E -> CA: held from neutral, it starts as N1 (charge.go)
 	skillFrames[1][action.ActionSkill] = 33   // E -> E, assumed the same a E -> Q
 	skillFrames[1][action.ActionBurst] = 33   // E -> Q
 	skillFrames[1][action.ActionDash] = 33    // E -> D

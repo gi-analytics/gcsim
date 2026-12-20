@@ -86,8 +86,18 @@ func (c *char) particleCB(a info.AttackCB) {
 
 func (c *char) enterNightsoul(points float64) {
 	c.nightsoulSrc = c.Core.F
-	c.nightsoulState.EnterTimedBlessing(points, 16*60, c.exitNightsoul)
+	c.nightsoulState.EnterTimedBlessing(points, 16*60, c.blessingTimerEnd)
 	c.nightsoulPointReduceTask(c.nightsoulSrc)
+}
+
+// Burst text: while the Kinetic Energy Scale is active, Iansan's Nightsoul's Blessing will not end even if she is not on
+// the field. A 16s Blessing timer that runs out during the Burst lasts until the Burst ends, and the Burst is not cut.
+func (c *char) blessingTimerEnd() {
+	if d := c.StatusDuration(burstStatus); d > 0 {
+		c.nightsoulState.SetNightsoulExitTimer(d, c.blessingTimerEnd)
+		return
+	}
+	c.exitNightsoul()
 }
 
 func (c *char) exitNightsoul() {
@@ -113,6 +123,13 @@ func (c *char) nightsoulPointReduceTask(src int) {
 
 	c.QueueCharTask(func() {
 		if c.nightsoulSrc != src {
+			return
+		}
+
+		// No drain while the Burst is active and Iansan is off-field (so no C1 progress either); on-field, or with no
+		// Burst, she drains as usual.
+		if c.StatusIsActive(burstStatus) && c.Core.Player.Active() != c.Index() {
+			c.nightsoulPointReduceTask(src)
 			return
 		}
 

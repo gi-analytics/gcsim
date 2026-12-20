@@ -1,0 +1,60 @@
+{
+  "key": "mualani",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Surfshark Wavebreaker Nightsoul limit 60, CD 6 s, Sharky's Bite CD 1.8 s, Wave Momentum up to 3; Q Boomsharka-laka 60 energy CD 15 s",
+    "gcsim internal/characters/mualani (skill.go SetCD 6*60, momentum from surfing (0.7 s ICD per enemy), attack in Nightsoul = sharkBite with charges; burst.go SetCD 15*60)"
+  ],
+  "build": {
+    "weapon": "ringofyaxche",
+    "refine": 5,
+    "sets": {
+      "obsidiancodex": 4
+    },
+    "main": [
+      "hp%",
+      "hydro%",
+      "cr"
+    ],
+    "liquid": {
+      "hp%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".mualani.skill.ready",
+    "window": [
+      {
+        "id": "E bite x3 Q",
+        "lines": [
+          "mualani skill;",
+          "while .mualani.nightsoul.state && .mualani.nightsoul.points > 8 { if .mualani.momentum >= 3 { mualani attack; } else { mualani walk[f=12]; } }",
+          "if .mualani.burst.ready { mualani burst; }"
+        ]
+      },
+      {
+        "id": "E bite x3 Q (no wait)",
+        "lines": [
+          "mualani skill, attack, attack, attack;",
+          "if .mualani.burst.ready { mualani burst; }"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "N1",
+        "lines": [
+          "mualani attack;"
+        ]
+      },
+      {
+        "id": "N3",
+        "lines": [
+          "mualani attack:3;"
+        ]
+      }
+    ]
+  }
+}

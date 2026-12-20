@@ -8,7 +8,7 @@ import (
 var dashFrames []int
 
 func init() {
-	dashFrames = frames.InitAbilSlice(24)
+	dashFrames = frames.InitAbilSlice(19) // 19f to the next action
 	dashFrames[action.ActionSkill] = 1
 	dashFrames[action.ActionBurst] = 1
 }

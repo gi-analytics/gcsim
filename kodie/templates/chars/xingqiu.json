@@ -1,0 +1,43 @@
+{
+  "key": "xingqiu",
+  "version": "live",
+  "written": "2026-12-06",
+  "sources": [
+    "kit text (Gachabase/Nanoka): E Fatal Rainscreen CD 21 s; Q Raincutter 80 energy, CD 20 s, 15 s (18 s at C2), rain swords follow the active character's Normal Attacks",
+    "gcsim internal/characters/xingqiu (burst.go CD 20*60; skill.go CD 21*60)"
+  ],
+  "build": {
+    "weapon": "sacrificialsword",
+    "refine": 5,
+    "sets": {
+      "emblemofseveredfate": 4
+    },
+    "main": [
+      "atk%",
+      "hydro%",
+      "cr"
+    ],
+    "liquid": {
+      "er": 8,
+      "cr": 5,
+      "cd": 7
+    }
+  },
+  "support": {
+    "gate": ".xingqiu.burst.ready",
+    "turns": [
+      {
+        "if": ".xingqiu.burst.ready && .xingqiu.skill.ready",
+        "acts": "burst, attack, skill"
+      },
+      {
+        "if": ".xingqiu.burst.ready",
+        "acts": "burst, attack"
+      },
+      {
+        "if": ".xingqiu.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

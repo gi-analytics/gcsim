@@ -1,0 +1,61 @@
+{
+  "key": "wriothesley",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Icefang Rush 10 s, HP cost 4%, CD 16 s; Q Darkgold Wolfbite 60 energy CD 15 s; Gracious Rebuke CA",
+    "gcsim internal/characters/wriothesley (skill.go SetCD 16*60 delay 1, status wriothesley-e; burst.go SetCD 15*60; field .wriothesley.gracious-rebuke)"
+  ],
+  "build": {
+    "weapon": "dodocotales",
+    "refine": 5,
+    "sets": {
+      "marechausseehunter": 4
+    },
+    "main": [
+      "atk%",
+      "cryo%",
+      "cr"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".wriothesley.skill.ready",
+    "window": [
+      {
+        "id": "E Q (N/CA rebuke)..",
+        "lines": [
+          "wriothesley skill;",
+          "if .wriothesley.burst.ready { wriothesley burst; }",
+          "while .wriothesley.status.wriothesley-e > 30 { if .wriothesley.gracious-rebuke { wriothesley attack, charge; } else { wriothesley attack; } }"
+        ]
+      },
+      {
+        "id": "Q E N4C..",
+        "lines": [
+          "if .wriothesley.burst.ready { wriothesley burst; }",
+          "wriothesley skill;",
+          "while .wriothesley.status.wriothesley-e > 60 { wriothesley attack:4, charge; }"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "N1",
+        "lines": [
+          "wriothesley attack;"
+        ]
+      },
+      {
+        "id": "N4",
+        "lines": [
+          "wriothesley attack:4;"
+        ]
+      }
+    ]
+  }
+}

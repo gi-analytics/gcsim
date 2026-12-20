@@ -1,0 +1,46 @@
+{
+  "key": "kuki",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Sanctifying Ring 12 s, CD 15 s; Q Gyoei Narukami Kariyama Rite 60 energy CD 15 s",
+    "gcsim internal/characters/kuki (skill.go SetCD 15*60; burst.go SetCD 900)"
+  ],
+  "build": {
+    "weapon": "ironsting",
+    "refine": 5,
+    "sets": {
+      "flowerofparadiselost": 4
+    },
+    "main": [
+      "em",
+      "em",
+      "em"
+    ],
+    "liquid": {
+      "em": 4,
+      "er": 10
+    },
+    "fill": [
+      "hp%",
+      "atk%"
+    ]
+  },
+  "support": {
+    "gate": ".kuki.skill.ready",
+    "turns": [
+      {
+        "if": ".kuki.skill.ready && .kuki.burst.ready",
+        "acts": "skill, burst"
+      },
+      {
+        "if": ".kuki.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".kuki.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

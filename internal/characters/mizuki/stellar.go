@@ -17,7 +17,9 @@ const (
 	stellarSwirlText       = " (Stellar Swirl)"
 	dreamDrifterBuffKey    = "dreamdrifter-buff"
 	dreamDrifterBuffICDKey = "dreamdrifter-buff-icd"
-	revelationShareEMKey   = "mizuki-revelation-share-em"
+	// The swirl listener that sets the Vast Be the Dream mark outlives the Dreamdrifter state by 0.7s.
+	vastDriverRemover    = 42
+	revelationShareEMKey = "mizuki-revelation-share-em"
 )
 
 func (c *char) isRadianceSSw() bool {
@@ -32,7 +34,9 @@ func (c *char) revelationInit() {
 	onSkillHit := func(args ...any) {
 		atk := args[1].(*info.AttackEvent)
 
-		if atk.Info.AttackTag != attacks.AttackTagElementalArt {
+		// The mark is consumed only on attacks tagged MizukiEArtTickAttack: the cloud ticks, not the press.
+		// The mark itself (no duration) is not removed when the state ends.
+		if atk.Info.AttackTag != attacks.AttackTagElementalArt || atk.Info.Abil != cloudDmgName {
 			return
 		}
 
@@ -72,7 +76,13 @@ func (c *char) revelationInit() {
 			return
 		}
 
-		if c.StatusIsActive(dreamDrifterBuffICDKey) {
+		if !c.vastDriverActive() {
+			return
+		}
+		// The swirl listener adds the mark only when the caster's mark cooldown and mark flag are both 0;
+		// the mark flag stays 1 until the buff is removed (0.25s after the consuming cloud).
+		// A held mark (carried from the previous state or awaiting removal) blocks the swirl and starts no cooldown.
+		if c.StatusIsActive(dreamDrifterBuffICDKey) || c.StatusIsActive(dreamDrifterBuffKey) {
 			return
 		}
 		c.AddStatus(dreamDrifterBuffICDKey, 2.5*60, true)
@@ -104,6 +114,17 @@ func (c *char) revelationInit() {
 			},
 		})
 	}
+}
+
+// vastDriverActive: Dreamdrifter is active or ended (expired or cancelled) less than 0.7s ago.
+func (c *char) vastDriverActive() bool {
+	if c.StatusIsActive(dreamDrifterStateKey) {
+		return true
+	}
+	if e := c.StatusExpiry(dreamDrifterStateKey); e > 0 && c.Core.F < e+vastDriverRemover {
+		return true
+	}
+	return c.Core.F < c.driftCancelF+vastDriverRemover
 }
 
 func (c *char) revelationShareEM(src int) {

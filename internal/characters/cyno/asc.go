@@ -28,9 +28,8 @@ func (c *char) a1(src int) {
 	if src != c.burstSrc {
 		return
 	}
-	c.a1Extended = false
 	c.AddStatus(a1Key, 84, true)
-	c.QueueCharTask(func() { c.a1(src) }, 234)
+	c.QueueCharTask(func() { c.a1(src) }, 240)
 }
 
 func (c *char) a1OnBurst() {

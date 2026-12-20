@@ -58,6 +58,13 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	}, 19)
 
 	// Reduce by 70 on cast and then 10 every 0.1s
+	// The E flow lasts until its 0.1s ticks have moved the remaining Decoding Power into the Frost reduction (the last tick must land).
+	// N1 / E / Q (and the attack press that starts a CA) open at 0f. Dash / swap keep the fork locks.
+	drain := 0
+	if left := c.decode - 700; left > 0 {
+		drain = (left+99)/100*6 + 1
+	}
+	c.skillSrc = c.Core.F
 	c.reduceDecode(700)
 	// only queue up to 3 more times because thats how many ticks is needed to reduce to 0
 	for i := range 3 {
@@ -71,9 +78,15 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	c.SetCD(action.ActionSkill, 4*60)
 
 	return action.Info{
-		Frames:          frames.NewAbilFunc(skillFrames),
+		Frames: func(next action.Action) int {
+			switch next {
+			case action.ActionDash, action.ActionSwap, action.ActionJump:
+				return max(drain, skillFrames[next])
+			}
+			return max(drain, 1)
+		},
 		AnimationLength: skillFrames[action.InvalidAction],
-		CanQueueAfter:   skillFrames[action.ActionBurst], // earliest cancel
+		CanQueueAfter:   1, // earliest cancel
 		State:           action.SkillState,
 	}, nil
 }

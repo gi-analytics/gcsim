@@ -123,6 +123,22 @@ func (c *char) ResetActionCooldown(a action.Action) {
 	}
 }
 
+// Condition: .cyno.endseer is 1 while an Endseer window (A1) is open, .cyno.pathclearer the Pactsworn Pathclearer frames
+// left. Lets a config hold Mortuary Rite for Judication, as an "E!J" press does.
+func (c *char) Condition(fields []string) (any, error) {
+	switch fields[0] {
+	case "endseer":
+		if c.StatusIsActive(a1Key) {
+			return 1, nil
+		}
+		return 0, nil
+	case "pathclearer":
+		return c.StatusDuration(burstKey), nil
+	default:
+		return c.Character.Condition(fields)
+	}
+}
+
 func (c *char) AnimationStartDelay(k info.AnimationDelayKey) int {
 	switch k {
 	case info.AnimationXingqiuN0StartDelay:

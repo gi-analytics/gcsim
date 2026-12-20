@@ -26,10 +26,11 @@ type char struct {
 	c6revelationBuff                []float64
 	revelation                      bool
 	revelationBuff                  []float64
+	driftCancelF                    int
 }
 
 func NewChar(s *core.Core, w *character.CharWrapper, p info.CharacterProfile) error {
-	c := char{}
+	c := char{driftCancelF: -1000}
 	c.Character = tmpl.NewWithWrapper(s, w)
 
 	c.EnergyMax = 60

@@ -2,8 +2,15 @@ use: pipeline
 kind: character
 name: qiqi
 
+override:
+  icd_group:
+    QiqiElementalArt:
+      name: Qiqi_ElementalArt_New
+
 combat:
   icd_tags:
+    - QiqiElementalArt
+  icd_groups:
     - QiqiElementalArt
 
 talents:

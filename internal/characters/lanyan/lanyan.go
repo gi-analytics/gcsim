@@ -6,6 +6,8 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/info"
+	"github.com/genshinsim/gcsim/pkg/core/keys"
+	"github.com/genshinsim/gcsim/pkg/core/player"
 	"github.com/genshinsim/gcsim/pkg/core/player/character"
 )
 
@@ -45,4 +47,13 @@ func (c *char) ActionReady(a action.Action, p map[string]int) (bool, action.Fail
 		return true, action.NoFailure
 	}
 	return c.Character.ActionReady(a, p)
+}
+
+// NextQueueItemIsValid: no charge without an attack before it. Unlike most catalysts, a Lanyan hold from
+// neutral plays N1 first. Same convention as Heizou and Wriothesley.
+func (c *char) NextQueueItemIsValid(k keys.Char, a action.Action, p map[string]int) error {
+	if a == action.ActionCharge && c.NormalCounter == 0 {
+		return player.ErrInvalidChargeAction
+	}
+	return c.Character.NextQueueItemIsValid(k, a, p)
 }

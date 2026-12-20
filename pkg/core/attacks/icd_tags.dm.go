@@ -7,6 +7,8 @@ type ICDTag int
 const (
 	ICDTagNone ICDTag = iota
 	ICDTagAinoBurstMoonHit
+	ICDTagAnastasyaCrown
+	ICDTagAnastasyaHonorNA
 	ICDTagBloomDamage
 	ICDTagBountifulCoreDamage
 	ICDTagBurgeonDamage
@@ -59,6 +61,7 @@ const (
 	ICDTagLyneyEndBoom
 	ICDTagLyneyEndBoomEnhanced
 	ICDTagMavuikaFlamestrider
+	ICDTagMityaPartner
 	ICDTagMonaWaterDamage
 	ICDTagNahidaC6
 	ICDTagNahidaSkill
@@ -87,11 +90,14 @@ const (
 	ICDTagTravelerHoldDMG
 	ICDTagTravelerScorchingThreshold
 	ICDTagTravelerWakeOfEarth
+	ICDTagValeriyShell
 	ICDTagVaresaCombatCycle
 	ICDTagVarkaExtraAttackElem
 	ICDTagVarkaExtraAttackWind
 	ICDTagVarkaNormalAttackElem
 	ICDTagVarkaNormalAttackWind
+	ICDTagVesnaMagicSword
+	ICDTagVesnaTranspose
 	ICDTagWandererA4
 	ICDTagWandererC6
 	ICDTagXilonenSkate

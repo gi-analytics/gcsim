@@ -10,7 +10,12 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/info"
 )
 
-const kitsuneDur = 900
+const (
+	kitsuneDur         = 900
+	kitsuneFirstTarget = 115
+	// Fox tower damage interval 3s = 180f (was 176f)
+	kitsuneTickRate = 180
+)
 
 type kitsune struct {
 	src         int
@@ -26,8 +31,8 @@ func (c *char) makeKitsune() {
 	// spawn kitsune detection area on player pos
 	k.kitsuneArea = combat.NewCircleHitOnTarget(c.Core.Combat.Player().Pos(), nil, c.kitsuneDetectionRadius)
 
-	// start ticking
-	c.Core.Tasks.Add(c.kitsuneTick(k), 120-skillStart)
+	// start ticking: first bolt impact 116f after the cast, so targeting at 115f with the 1f impact delay (was 120f + 1f)
+	c.Core.Tasks.Add(c.kitsuneTick(k), kitsuneFirstTarget-skillStart)
 	// add task to delete this one if times out (and not deleted by anything else)
 	c.Core.Tasks.Add(func() {
 		// i think we can just check for .deleted here
@@ -162,8 +167,7 @@ func (c *char) kitsuneTick(totem *kitsune) func() {
 			}
 		}
 
-		// tick per ~2.9s seconds
-		c.Core.Tasks.Add(c.kitsuneTick(totem), 176)
+		c.Core.Tasks.Add(c.kitsuneTick(totem), kitsuneTickRate)
 	}
 }
 

@@ -51,7 +51,9 @@ func (c *char) a1OnSkillPopKitsune() {
 		ai.Mult = 0.5
 	}
 
-	c.Core.QueueAttack(ai, ap, 64, 64)
+	// the lightning lands 60f after the cast starts, i.e. 26f after the 34f placement
+	// that pops the oldest Sakura (was 64f, 98f from the cast)
+	c.Core.QueueAttack(ai, ap, 60-skillStart, 60-skillStart)
 }
 
 // Every point of Elemental Mastery Yae Miko possesses will increase Sesshou Sakura DMG by 0.15%.

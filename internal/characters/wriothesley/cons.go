@@ -159,6 +159,9 @@ func (c *char) c1StellarCACB(a info.AttackCB) {
 func (c *char) c1SkillExtension() {
 	if !c.c1SkillExtensionProc && c.StatusIsActive(skillKey) {
 		c.ExtendStatus(skillKey, c1SkillExtension)
+		// Prosecution Edict stacks belong to Chilling Penalty: their ATK mod (applyA4, same 10s + 1f as skillKey) must
+		// follow the extension, or the last 4s of an extended state lose every stack's ATK.
+		c.ExtendStatus(a4ModKey, c1SkillExtension)
 		c.c1SkillExtensionProc = true
 		c.Core.Log.NewEvent("c1: skill duration is extended", glog.LogCharacterEvent, c.Index())
 	}

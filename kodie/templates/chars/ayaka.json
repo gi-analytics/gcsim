@@ -1,0 +1,61 @@
+{
+  "key": "ayaka",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Hyouka CD 10 s; Senho dash infusion 5 s; Q Soumetsu 80 energy, 5 s, CD 20 s",
+    "gcsim internal/characters/ayaka (skill.go SetCD 600; burst.go SetCD 20*60; dash applies Cryo infusion)"
+  ],
+  "build": {
+    "weapon": "amenomakageuchi",
+    "refine": 5,
+    "sets": {
+      "blizzardstrayer": 4
+    },
+    "main": [
+      "atk%",
+      "cryo%",
+      "cd"
+    ],
+    "liquid": {
+      "atk%": 6,
+      "cr": 6,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".ayaka.skill.ready",
+    "window": [
+      {
+        "id": "dash E Q N2C",
+        "lines": [
+          "ayaka dash, skill;",
+          "if .ayaka.burst.ready { ayaka burst; }",
+          "ayaka attack:2, charge;"
+        ]
+      },
+      {
+        "id": "dash Q E N2C",
+        "lines": [
+          "ayaka dash;",
+          "if .ayaka.burst.ready { ayaka burst; }",
+          "ayaka skill, attack:2, charge;"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "N2C",
+        "lines": [
+          "ayaka attack:2, charge;"
+        ]
+      },
+      {
+        "id": "N1C dash",
+        "lines": [
+          "ayaka attack, charge, dash;"
+        ]
+      }
+    ]
+  }
+}

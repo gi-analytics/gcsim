@@ -61,6 +61,20 @@ func init() {
 }
 
 func (c *Traveler) Attack(p map[string]int) (action.Info, error) {
+	c.queueNormalHit()
+
+	defer c.AdvanceNormalIndex()
+
+	return action.Info{
+		Frames:          frames.NewAttackFunc(c.Character, attackFrames[c.gender]),
+		AnimationLength: attackFrames[c.gender][c.NormalCounter][action.InvalidAction],
+		CanQueueAfter:   attackHitmarks[c.gender][c.NormalCounter],
+		State:           action.NormalAttackState,
+	}, nil
+}
+
+// queueNormalHit queues the hit of the current Normal Attack (c.NormalCounter) without advancing the chain.
+func (c *Traveler) queueNormalHit() {
 	ai := info.AttackInfo{
 		ActorIndex:         c.Index(),
 		Abil:               fmt.Sprintf("Normal %v", c.NormalCounter),
@@ -102,13 +116,4 @@ func (c *Traveler) Attack(p map[string]int) (action.Info, error) {
 		attackHitmarks[c.gender][c.NormalCounter],
 		c.naCaPlungeCB,
 	)
-
-	defer c.AdvanceNormalIndex()
-
-	return action.Info{
-		Frames:          frames.NewAttackFunc(c.Character, attackFrames[c.gender]),
-		AnimationLength: attackFrames[c.gender][c.NormalCounter][action.InvalidAction],
-		CanQueueAfter:   attackHitmarks[c.gender][c.NormalCounter],
-		State:           action.NormalAttackState,
-	}, nil
 }

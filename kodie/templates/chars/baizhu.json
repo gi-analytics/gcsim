@@ -1,0 +1,46 @@
+{
+  "key": "baizhu",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Universal Diagnosis CD 10 s; Q Holistic Revivification 80 energy, 14 s, CD 20 s",
+    "gcsim internal/characters/baizhu (skill.go SetCD 10*60; burst.go SetCD 20*60)"
+  ],
+  "build": {
+    "weapon": "prototypeamber",
+    "refine": 5,
+    "sets": {
+      "tenacityofthemillelith": 4
+    },
+    "main": [
+      "hp%",
+      "hp%",
+      "heal"
+    ],
+    "liquid": {
+      "hp%": 6,
+      "er": 10
+    },
+    "fill": [
+      "hp%",
+      "atk%"
+    ]
+  },
+  "support": {
+    "gate": ".baizhu.skill.ready",
+    "turns": [
+      {
+        "if": ".baizhu.skill.ready && .baizhu.burst.ready",
+        "acts": "skill, burst"
+      },
+      {
+        "if": ".baizhu.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".baizhu.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

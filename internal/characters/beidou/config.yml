@@ -84,6 +84,7 @@ abilities:
   - name: skill
     params:
       counter: Number of counter hits. Default 0. 2 for perfect counter. Does not affect frames.
+      hold: 1 holds Tidecaller until Polaris reaches stage counter+1 (48f per counter stack) before the release (kodie analytics fork). Default 0.
     hitbox:
       - name: E-Base
         shape: Circle

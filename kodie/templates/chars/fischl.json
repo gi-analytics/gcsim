@@ -1,0 +1,39 @@
+{
+  "key": "fischl",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Nightrider Oz 10 s, CD 25 s; Q Midnight Phantasmagoria Oz 10 s, 60 energy, CD 15 s",
+    "gcsim internal/characters/fischl (skill.go SetCD 25*60; burst.go SetCD 15*60; field .fischl.oz)"
+  ],
+  "build": {
+    "weapon": "thestringless",
+    "refine": 5,
+    "sets": {
+      "goldentroupe": 4
+    },
+    "main": [
+      "atk%",
+      "electro%",
+      "cr"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "support": {
+    "gate": ".fischl.skill.ready",
+    "turns": [
+      {
+        "if": ".fischl.skill.ready && !.fischl.oz",
+        "acts": "skill"
+      },
+      {
+        "if": ".fischl.burst.ready && !.fischl.oz",
+        "acts": "burst"
+      }
+    ]
+  }
+}

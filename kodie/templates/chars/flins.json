@@ -1,0 +1,60 @@
+{
+  "key": "flins",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Ancient Rite: Arcane Light, Manifest Flame 10 s, Northland Spearstorm CD 6 s, Skill CD 16 s; Q Cometh the Night 80 energy CD 20 s, Thunderous Symphony 30 energy",
+    "gcsim internal/characters/flins (skill.go manifest-flame 10*60, spearstorm-cd, thunderous-symphony 6*60; burst.go SetCD 15*60, Thunderous Symphony ConsumeEnergyPartial 30)"
+  ],
+  "build": {
+    "weapon": "deathmatch",
+    "refine": 1,
+    "sets": {
+      "nightoftheskysunveiling": 4
+    },
+    "main": [
+      "atk%",
+      "atk%",
+      "cr"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".flins.skill.ready",
+    "window": [
+      {
+        "id": "E Q (E Q-TS N)..",
+        "lines": [
+          "flins skill;",
+          "if .flins.burst.ready { flins burst; }",
+          "while .flins.status.manifest-flame > 30 { if .flins.skill.ready { flins skill; } else if .flins.status.thunderous-symphony > 0 && .flins.burst.ready { flins burst; } else { flins attack; } }"
+        ]
+      },
+      {
+        "id": "E (E N)..",
+        "lines": [
+          "flins skill;",
+          "while .flins.status.manifest-flame > 30 { if .flins.skill.ready { flins skill; } else if .flins.burst.ready { flins burst; } else { flins attack; } }"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "N1",
+        "lines": [
+          "flins attack;"
+        ]
+      },
+      {
+        "id": "N3",
+        "lines": [
+          "flins attack:3;"
+        ]
+      }
+    ]
+  }
+}

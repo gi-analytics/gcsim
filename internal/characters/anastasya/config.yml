@@ -1,0 +1,28 @@
+# Hand-written: the pipeline reads live Excel, which does not have Anastasya (beta 7.3) yet.
+# zz_anastasya.dm.go keeps the generated format with Nanoka 7.2.54 talent values.
+use: pipeline
+kind: character
+name: anastasya
+
+shortcuts:
+    - tsaritsa
+
+combat:
+    icd_tags:
+        - AnastasyaCrown
+        - AnastasyaHonorNA
+    icd_groups:
+        - AnastasyaCrown
+        - AnastasyaHonorNA
+
+abilities:
+    - name: attack
+      note: Blessing of Honor Normal Attacks only (after skill[hold=1]); ordinary bow attacks are not implemented.
+    - name: skill
+      params:
+          hold: 1 for Hold (Honor). Tap is Love; with a pending Triumph the tap is Triumph; during Blessing of Honor every press is Doom.
+          free: Doom only. Party slot (1-4) of the frozen teammate this press frees. Default the first in party order.
+    - name: burst
+      note: To the New World (Love), or The Evernight Yields to Dawn during Blessing of Honor.
+    - name: dash
+      note: After Honor N3 / N5 the dash cancel into the next N1 uses the recorded 27f / 23.5f hit-to-hit timing.

@@ -1,6 +1,7 @@
 package reactable
 
 import (
+	"github.com/genshinsim/gcsim/pkg/core"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/info"
@@ -11,6 +12,10 @@ var StellarconductMult = []float64{1, 1.45, 1.5, 1.55, 1.6, 1.65, 1.7, 1.75, 1.8
 const (
 	PolestarFieldKey       = "polestar-field"
 	StellarConductShredKey = PolestarFieldKey + "-phys-shred"
+	// PolestarFieldByOwnerKey: a Stellar-Conduct reaction creates no Starlight Prism, so it neither creates nor
+	// refreshes a Polestar Field; the kit that sets it (Mitya: Gradient Beacons) holds the field itself through
+	// HoldPolestarField / EndPolestarField.
+	PolestarFieldByOwnerKey = "polestar-field-by-owner"
 )
 
 func (r *Reactable) TryStellarConduct(a *info.AttackEvent) bool {
@@ -73,23 +78,45 @@ func (r *Reactable) TryFrozenStellarConduct(a *info.AttackEvent) bool {
 
 func (r *Reactable) queueStellarConduct(a *info.AttackEvent) {
 	r.core.Events.Emit(event.OnStellarConduct, r.self, a)
-	var nearbyPolestarField *PolestarField
-	for _, g := range r.core.Combat.Gadgets() {
-		polestarField, ok := g.(*PolestarField)
-		if !ok {
-			continue
-		}
-		if !r.core.Combat.Player().IsWithinArea(polestarField.fieldArea) {
-			continue
-		}
-		nearbyPolestarField = polestarField
-		break
+	if _, ok := r.core.Flags.Custom[PolestarFieldByOwnerKey]; ok {
+		return
 	}
-
+	nearbyPolestarField := nearbyPolestar(r.core)
 	if nearbyPolestarField == nil {
-		r.newPolestarField()
+		newPolestarField(r.core)
 		return
 	}
 
 	nearbyPolestarField.resetDuration()
+}
+
+func nearbyPolestar(c *core.Core) *PolestarField {
+	for _, g := range c.Combat.Gadgets() {
+		polestarField, ok := g.(*PolestarField)
+		if !ok {
+			continue
+		}
+		if !c.Combat.Player().IsWithinArea(polestarField.fieldArea) {
+			continue
+		}
+		return polestarField
+	}
+	return nil
+}
+
+// HoldPolestarField keeps the Polestar Field around the player alive for dur more frames, creating one when there
+// is none (an owner-held field, see PolestarFieldByOwnerKey).
+func HoldPolestarField(c *core.Core, dur int) {
+	p := nearbyPolestar(c)
+	if p == nil {
+		p = newPolestarField(c)
+	}
+	p.Duration = dur
+}
+
+// EndPolestarField removes the Polestar Field around the player, if any. Its party buffs run out on their own.
+func EndPolestarField(c *core.Core) {
+	if p := nearbyPolestar(c); p != nil {
+		p.Kill()
+	}
 }

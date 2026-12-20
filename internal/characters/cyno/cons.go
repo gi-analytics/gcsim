@@ -1,7 +1,6 @@
 package cyno
 
 import (
-	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/combat"
@@ -33,9 +32,6 @@ func (c *char) c1() {
 		Base:         modifier.NewBaseWithHitlag(c1Key, 600), // 10s
 		AffectedStat: attributes.AtkSpd,
 		Amount: func() []float64 {
-			if c.Core.Player.CurrentState() != action.NormalAttackState {
-				return nil
-			}
 			return c.c1AtkSpd
 		},
 	})

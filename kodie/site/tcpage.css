@@ -1,0 +1,53 @@
+/* Team calc page. Colours come from site.css (site tokens), so it follows the light/dark switch. */
+.tc {
+  --bg: var(--bg-subcard); --panel: var(--bg-card); --text: var(--text-main); --muted: var(--text-muted);
+  --line: var(--border-main); --warn: var(--c-red);
+}
+.tc { max-width: 1100px; }
+.tc h2 { font-size: 16px; margin: 0 0 8px; }
+.tc section, .tc header { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+.tc .muted { color: var(--muted); }
+.tc .note { color: var(--muted); margin: -4px 0 10px; font-size: 13px; }
+.tc code { font: 12px var(--mono); }
+.tc .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.tc button { font: 700 12px var(--mono); background: var(--bg-subcard); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.tc select, .tc input { font: inherit; background: var(--bg-subcard); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+.tc textarea { width: 100%; height: 260px; font: 12px var(--mono); background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.tc .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.tc .card { border-left: 4px solid var(--el); padding: 4px 10px; }
+.tc .card .name { font-weight: 600; font-size: 15px; }
+.tc .big { font-size: 34px; font-weight: 700; }
+.tc .big .muted { font-size: 16px; font-weight: 400; }
+.tc .tablewrap { overflow-x: auto; margin: 6px 0; }
+.tc table { border-collapse: collapse; width: 100%; }
+.tc th, .tc td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+.tc th { color: var(--muted); font-weight: 500; font-size: 12px; }
+.tc th:first-child, .tc td:first-child, .tc td.src { text-align: left; }
+.tc td.src { font-size: 12px; color: var(--muted); }
+.tc td.barcell { width: 30%; }
+.tc td.warn { color: var(--warn); font-weight: 600; }
+.tc .bar { display: block; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.tc .bar > span { display: block; height: 100%; border-radius: 4px; }
+.tc .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+.tc details { margin: 4px 0; }
+.tc summary { cursor: pointer; padding: 4px 0; }
+.tc summary .muted { margin-left: 6px; font-size: 12px; }
+.tc pre { overflow-x: auto; font: 12px var(--mono); background: var(--bg); padding: 10px; border-radius: 8px; }
+.tc .hist { margin: 8px 0 12px; }
+.tc .hist svg { width: 100%; height: 60px; fill: var(--accent); opacity: .8; }
+.tc .hist figcaption { font-size: 12px; }
+.tc .chart { position: relative; padding: 0 0 18px 74px; }
+.tc .chart svg { width: 100%; height: 160px; display: block; }
+.tc .chart line { stroke: var(--line); stroke-width: 1; }
+.tc .yticks { position: absolute; left: 22px; width: 50px; top: 0; height: 160px; font: 11px var(--mono); color: var(--muted); }
+.tc .yticks span { position: absolute; right: 0; transform: translateY(-50%); }
+.tc .ytitle { position: absolute; top: 80px; left: 8px; transform: translate(-50%, -50%) rotate(-90deg); font: 600 11px var(--mono); color: var(--muted); white-space: nowrap; }
+.tc .chart polyline { fill: none; stroke: var(--accent); stroke-width: 2; }
+.tc .ticks { position: absolute; left: 74px; right: 0; bottom: 0; height: 16px; font-size: 11px; color: var(--muted); }
+.tc .ticks span { position: absolute; transform: translateX(-50%); }
+.tc .warnbox { border: 1px solid var(--warn); color: var(--warn); border-radius: 8px; padding: 8px 12px; margin: 12px 0; }
+@media (max-width: 640px) {
+  .tc td.barcell { display: none; }
+  .tc th, .tc td { padding: 4px 5px; }
+  .tc .big { font-size: 28px; }
+}

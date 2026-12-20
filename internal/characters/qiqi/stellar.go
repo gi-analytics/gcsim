@@ -54,7 +54,7 @@ func (c *char) revelationInit() {
 		char.AddReactBonusMod(character.ReactBonusMod{
 			Base: modifier.NewBase("qiqi-revelation-ssc", -1),
 			Amount: func(ai info.AttackInfo) float64 {
-				if !c.StatusIsActive(skillBuffKey) {
+				if !c.StatusIsActive(skillActiveKey) {
 					return 0
 				}
 				if c.getRadiance() != radianceStellarConduct {
@@ -72,7 +72,7 @@ func (c *char) revelationInit() {
 		char.AddReactBonusMod(character.ReactBonusMod{
 			Base: modifier.NewBase("qiqi-revelation-ssw", -1),
 			Amount: func(ai info.AttackInfo) float64 {
-				if !c.StatusIsActive(skillBuffKey) {
+				if !c.StatusIsActive(skillActiveKey) {
 					return 0
 				}
 				if c.getRadiance() != radianceStellarSwirl {

@@ -1,0 +1,60 @@
+{
+  "key": "alhaitham",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Universality CD 18 s, Chisel-Light Mirrors (projection 1.6 s, mirror loss every 4 s off-attack); Q Particular Field 70 energy CD 18 s",
+    "gcsim internal/characters/alhaitham (skill.go SetCD 18*60, mirrorInterval 233; burst.go SetCD 18*60; field .alhaitham.mirrors)"
+  ],
+  "build": {
+    "weapon": "ironsting",
+    "refine": 5,
+    "sets": {
+      "gildeddreams": 4
+    },
+    "main": [
+      "em",
+      "dendro%",
+      "cr"
+    ],
+    "liquid": {
+      "em": 2,
+      "atk%": 2,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".alhaitham.skill.ready",
+    "window": [
+      {
+        "id": "E N3 Q N4..",
+        "lines": [
+          "alhaitham skill, attack:3;",
+          "if .alhaitham.burst.ready { alhaitham burst; }"
+        ]
+      },
+      {
+        "id": "E N4C Q",
+        "lines": [
+          "alhaitham skill, attack:4, charge;",
+          "if .alhaitham.burst.ready { alhaitham burst; }"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "N4",
+        "lines": [
+          "alhaitham attack:4;"
+        ]
+      },
+      {
+        "id": "N3C",
+        "lines": [
+          "alhaitham attack:3, charge;"
+        ]
+      }
+    ]
+  }
+}

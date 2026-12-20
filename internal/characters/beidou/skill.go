@@ -31,12 +31,22 @@ func init() {
 	skillFrames[action.ActionSwap] = 44
 }
 
+// Polaris hold (kodie analytics fork): hold=1 with counter=N holds Tidecaller until Polaris reaches stage N+1 (CounterStage +1
+// every 0.8s from the press, 2 counter stacks at 1.6s) and releases there: release 48f x counter, then the tap's own
+// timeline after its 6f wind-up (hit 23-6 = 17f after the release, Cast 39f).
+const polarisStage = 48
+
 func (c *char) Skill(p map[string]int) (action.Info, error) {
 	// 0 for base dmg, 1 for 1x bonus, 2 for max bonus
 	counter := p["counter"]
 	if counter >= 2 {
 		counter = 2
 		c.a4()
+	}
+	// extra frames of a Polaris hold before the release (0 for a tap or a counter by hits taken)
+	held := 0
+	if p["hold"] == 1 && counter > 0 {
+		held = polarisStage*counter - 6
 	}
 
 	ai := info.AttackInfo{
@@ -60,8 +70,8 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	c.Core.QueueAttack(
 		ai,
 		combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, skillRadius[counter]),
-		skillHitmark,
-		skillHitmark,
+		skillHitmark+held,
+		skillHitmark+held,
 		c.makeParticleCB(counter),
 	)
 
@@ -74,11 +84,19 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 		Name:       "Tidecaller (Shield)",
 		HP:         shieldPer[c.TalentLvlSkill()]*c.MaxHP() + shieldBase[c.TalentLvlSkill()],
 		Ele:        attributes.Electro,
-		Expires:    c.Core.F + skillHitmark, // last until hitmark
+		Expires:    c.Core.F + skillHitmark + held, // last until hitmark
 	})
 
-	c.SetCDWithDelay(action.ActionSkill, 450, 4)
+	c.SetCDWithDelay(action.ActionSkill, 450, 4+held)
 
+	if held > 0 {
+		return action.Info{
+			Frames:          func(next action.Action) int { return held + skillFrames[next] },
+			AnimationLength: held + skillFrames[action.InvalidAction],
+			CanQueueAfter:   held + skillFrames[action.ActionDash],
+			State:           action.SkillState,
+		}, nil
+	}
 	return action.Info{
 		Frames:          frames.NewAbilFunc(skillFrames),
 		AnimationLength: skillFrames[action.InvalidAction],

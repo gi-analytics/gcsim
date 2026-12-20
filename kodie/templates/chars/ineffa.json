@@ -1,0 +1,43 @@
+{
+  "key": "ineffa",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Cleaning Mode shield and Birgitta 20 s, CD 16 s; Q Supreme Instruction 60 energy CD 15 s",
+    "gcsim internal/characters/ineffa (skill.go SetCD 16*60; burst.go SetCD 15*60; status birgitta)"
+  ],
+  "build": {
+    "weapon": "kitaincrossspear",
+    "refine": 5,
+    "sets": {
+      "silkenmoonsserenade": 4
+    },
+    "main": [
+      "atk%",
+      "atk%",
+      "cr"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "support": {
+    "gate": ".ineffa.skill.ready",
+    "turns": [
+      {
+        "if": ".ineffa.skill.ready && .ineffa.burst.ready",
+        "acts": "skill, burst"
+      },
+      {
+        "if": ".ineffa.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".ineffa.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

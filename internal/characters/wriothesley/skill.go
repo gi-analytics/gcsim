@@ -91,6 +91,7 @@ func (c *char) onExit() {
 		prev := args[0].(int)
 		if prev == c.Index() {
 			c.DeleteStatus(skillKey)
+			c.DeleteStatMod(a4ModKey) // the Edict ATK ends with Chilling Penalty
 		}
 	}, "wriothesley-exit")
 }

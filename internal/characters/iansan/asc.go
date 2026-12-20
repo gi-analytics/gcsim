@@ -4,6 +4,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/info"
+	"github.com/genshinsim/gcsim/pkg/core/keys"
 	"github.com/genshinsim/gcsim/pkg/core/player/character"
 	"github.com/genshinsim/gcsim/pkg/modifier"
 )
@@ -11,8 +12,10 @@ import (
 const (
 	a1Key    = "precise-movement"
 	a1ICDKey = "precise-movement-icd"
-	a4Key    = "warming-up"
-	a4ICDKey = "warming-up-icd"
+
+	a1VaresaFullKey = "precise-movement-varesa-full"
+	a4Key           = "warming-up"
+	a4ICDKey        = "warming-up-icd"
 )
 
 func (c *char) a1Init() {
@@ -46,9 +49,33 @@ func (c *char) a1Init() {
 }
 
 func (c *char) a1AddBuff() {
+	if c.Base.Ascension >= 1 {
+		c.preciseSeen = true
+	}
 	c.AddStatMod(character.StatMod{
 		Base: modifier.NewBaseWithHitlag(a1Key, 15*60),
 		Amount: func() []float64 {
+			return c.a1Buff
+		},
+	})
+}
+
+// burst[varesa_full=1]: once Precise Movement has been seen, Iansan keeps its 20% ATK while Varesa is active, so the
+// Kinetic Scale Varesa gets is computed from that ATK.
+func (c *char) a1VaresaFullInit() {
+	if c.Base.Ascension < 1 {
+		return
+	}
+	c.AddStatMod(character.StatMod{
+		Base:         modifier.NewBase(a1VaresaFullKey, -1),
+		AffectedStat: attributes.ATKP,
+		Amount: func() []float64 {
+			if !c.varesaFull || !c.preciseSeen || c.StatModIsActive(a1Key) {
+				return nil
+			}
+			if c.Core.Player.ActiveChar().Base.Key != keys.Varesa {
+				return nil
+			}
 			return c.a1Buff
 		},
 	})

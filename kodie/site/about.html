@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/fonts.css">
+<link rel="stylesheet" href="site.css">
+<style>
+.about { max-width: 760px; }
+.about section { padding: 18px 22px; margin-bottom: 16px; }
+.about h3 { font-size: 14px; margin: 14px 0 6px; }
+.about code { font: 12px var(--mono); }
+.about ul { margin: 6px 0; padding-left: 20px; }
+.about .names { columns: 3 160px; margin: 6px 0; }
+.about h2 { font-size: 16px; margin: 0 0 8px; }
+.about p, .about li { color: var(--text-muted); }
+.about p:last-child { margin-bottom: 0; }
+.about b { color: var(--text-main); }
+</style>
+</head>
+<body>
+<main class="shell-main about">
+  <h1 class="page-title">About</h1>
+  <section class="panel">
+    <h2>Engine: gcsim</h2>
+    <p>Every number on this site comes from <a href="https://github.com/genshinsim/gcsim">gcsim</a>, the Genshin
+      Impact combat simulator built by the gcsim contributors. Their work includes the simulation core, the
+      character, weapon and artifact implementations, the frame data and the WebAssembly build. This site runs a
+      fork of gcsim that adds kits and fixes on top of upstream.</p>
+    <p>gcsim has been licensed under the <b>AGPLv3</b> since 2026-09-19. Code released up to v2.47.2 remains
+      available under the MIT License. The fork is released under the same AGPLv3 terms. Its source is
+      published with the site.</p>
+  </section>
+  <section class="panel" id="leaderboard-dps">
+    <h2>Leaderboard DPS</h2>
+    <p>The DPS on a leaderboard card is the <b>steady-state DPS</b> written in the team config header (<code># @steady</code>):
+      the first rotation is excluded, because it carries the one-off setup, and the rest of the run is averaged. For the
+      composed teams (fight of 90 s, loop printed at the end of every pass) it is the damage after the end of the first
+      rotation, read from gcsim’s 0.5 s damage buckets, divided by the time after it. Engine-exported teams run their
+      rotation for 4 cycles. The whole-run mean from gcsim, first rotation included, is kept next to it and shown on the team
+      calc page.</p>
+    <p>Each config sets its own number of iterations (300 or 1000 across the current set; the count is shown on the
+      team’s calc page). The leaderboard keeps one run per team; where a team has several runs, the filters decide which
+      are eligible and the highest DPS is shown.</p>
+  </section>
+  <section class="panel" id="sim">
+    <h2>Simulation methodology</h2>
+    <p>The simulator is a fork of gcsim, released under the AGPLv3. Source:
+      <a href="https://github.com/KodieCalcs/gcsim">github.com/KodieCalcs/gcsim</a>
+      <!-- TODO: placeholder link, point it at the published fork before launch -->.</p>
+    <ul>
+      <li><b>Enemy:</b> one target, level 100, 10% resistance to every element
+        (<code>target lvl=100 resist=0.1</code>). Composed teams also set <code>freeze_resist=1</code>, so the target cannot be frozen.</li>
+      <li><b>Swap delay:</b> 12 frames (<code>swap_delay=12</code>).</li>
+      <li><b>Energy:</b> every config adds <code>energy every interval=480,720 amount=1</code>, one energy every 8 to 12 seconds.
+        Engine-exported configs also set <code>ignore_burst_energy=true</code>, so their bursts are not gated on energy; composed
+        teams do not, and their bursts need the energy their build produces.</li>
+      <li><b>Fight length:</b> 90 s for composed teams; engine-exported teams run 4 cycles of their rotation.</li>
+    </ul>
+    <p>Each team’s calc page links its config, so anyone can rerun it in gcsim.</p>
+  </section>
+  <section class="panel" id="conventions">
+    <h2>Investment conventions</h2>
+    <p>The C0R0 standard: Level 90, talents 10/10/10, artifacts with 40 substat rolls. Limited 5★ characters at C0, except the 26 in the
+      free-constellation event pool (To Temper Thyself and Journey Far), which are C1: anyone who owns them can claim that
+      constellation free. Standard 5★ characters at C2, 4★ characters at C6. 4★ weapons at R5 when craftable, from an event or in
+      the standard wish pool, and at R1 when weapon-banner or battle pass; 3★ weapons at any refinement. No 5★ weapons, except
+      Exaiphanes Blade (an event weapon, R5). A weapon-banner, event or battle pass weapon goes to one member per team.</p>
+    <h3>The 26 free-constellation characters (C1)</h3>
+    <ul class="names"><li>Klee</li><li>Albedo</li><li>Nilou</li><li>Baizhu</li><li>Hu Tao</li><li>Yae Miko</li><li>Xiao</li><li>Kamisato Ayaka</li><li>Shenhe</li><li>Ganyu</li><li>Wanderer</li><li>Cyno</li><li>Arataki Itto</li><li>Sangonomiya Kokomi</li><li>Kamisato Ayato</li><li>Yoimiya</li><li>Tartaglia</li><li>Eula</li><li>Lyney</li><li>Wriothesley</li><li>Navia</li><li>Xianyun</li><li>Chiori</li><li>Sigewinne</li><li>Clorinde</li><li>Emilie</li></ul>
+    <h3>Uncapped</h3>
+    <p>Shows every run, including higher constellations and signature weapons.</p>
+    <h3>R5 4★ weapons</h3>
+    <p>Also allows weapon-banner and battle pass 4★ weapons at R5, on top of the C0R0 rules.</p>
+  </section>
+  <section class="panel">
+    <h2>How the numbers are made</h2>
+    <p>Each team is a gcsim config: builds, a rotation and an enemy. It is run for many iterations, and the
+      leaderboard shows the mean team DPS. The team calc page shows the full result: damage by source, the
+      rotation, energy and stats. Each page links the config, so anyone can rerun it in gcsim.</p>
+    <p>Stats on the leaderboard cards are each character's own stats before team buffs.</p>
+  </section>
+  <section class="panel">
+    <h2>Design</h2>
+    <p>The layout follows <a href="https://zzz.analytics.moe">ZZZ Analytics</a>. Character, weapon and artifact
+      names come from gcsim's localization tables.</p>
+  </section>
+</main>
+<script type="module">
+import { shell } from "./shell.js";
+shell("about", "About");
+</script>
+</body>
+</html>

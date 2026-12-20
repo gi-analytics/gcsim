@@ -14,9 +14,19 @@ import (
 )
 
 var (
-	chargeEndFrames      []int
-	chargeFirstTick      = 18
-	overdriveFirstTick   = 21
+	chargeEndFrames []int
+	// Every Charged Attack waits the 0.18s hold threshold (10.8f) before
+	// ExtraAttack starts, whatever came before. The ExtraAttack clip (40f, entered
+	// at 0.05) fires the first sweep at normalized 0.65 (26f) and ends into ExtraAttack1, the held state, at 38f. In the held
+	// state Decoding Power rises 3.2 every 0.2s, the Condensed Beams fire 0.85s in and then every second, and each beam's +17
+	// lands 1s in and then every second. A beams=N Charged Attack is released on the Nth beam's gain.
+	chargeWindup         = 11
+	chargeFirstTick      = 26 // first sweep, after the wind-up
+	chargeHeldDelay      = 38 - chargeFirstTick
+	heldTickRate         = 12
+	beamFirstDelay       = 51
+	beamGainFirstDelay   = 60
+	overdriveFirstTick   = 38 // the weak bullet fires when the held state starts
 	sweepingFireTickRate = []int{24, 18, 25, 15, 18, 24, 18, 18, 22, 18, 18, 24, 18, 18, 24, 18, 18, 24, 18, 18, 24, 18, 18, 24}
 	beamTickRate         = 60
 
@@ -25,13 +35,14 @@ var (
 
 func init() {
 	chargeEndFrames = frames.InitAbilSlice(20) // CA -> N1/CA
-	chargeEndFrames[action.ActionAttack] = 2
-	chargeEndFrames[action.ActionCharge] = 28
+	// ExtraAttack3 (192f): N1 / E / Q / CA open at 0f, Run at normalized 0.08 (15.4f)
+	chargeEndFrames[action.ActionAttack] = 0
+	chargeEndFrames[action.ActionCharge] = 0
 	chargeEndFrames[action.ActionSkill] = 0
 	chargeEndFrames[action.ActionBurst] = 0
 	chargeEndFrames[action.ActionDash] = 0
 	chargeEndFrames[action.ActionJump] = 0
-	chargeEndFrames[action.ActionWalk] = 16
+	chargeEndFrames[action.ActionWalk] = 15
 	chargeEndFrames[action.ActionSwap] = 1
 }
 
@@ -56,11 +67,13 @@ func init() {
 //
 // Fagio exits Power Overdrive mode when its Decoding Power has decreased to under 50.
 func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
-	windup := 0
-	switch c.Core.Player.CurrentState() {
-	// other states have windup included in the endlag animation
-	case action.Idle, action.JumpState, action.DashState, action.SwapState:
-		windup = 25
+	windup, firstTick := chargeWindup, chargeFirstTick
+	if p["n0"] == 1 {
+		// E N0 CA: the attack pressed in the E flow is buffered until 0.38 of the 66f ElementalArt_BS clip (25.08f), then
+		// MarionetteEArtBSInput thinks once after 0.15s (9f) and ExtraAttack is entered at 0.19 instead of 0.05: the first
+		// sweep and the held state come 5.6f sooner (20f / 32f).
+		windup = max(0, c.skillSrc+25-c.Core.F) + 9
+		firstTick = chargeFirstTick - 6
 	}
 	c.caLength = 0
 	c.currSweepingFireTick = 0
@@ -81,7 +94,7 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 		c.caToBeams = false
 		c.caLength = frames
 		c.caBeamsRemaining = math.MaxInt
-		c.Core.Tasks.Add(c.exitCA, windup+chargeFirstTick+c.caLength)
+		c.Core.Tasks.Add(c.exitCA, windup+firstTick+c.caLength)
 	} else {
 		// validate that the number of beams requested is possible given the current decode value
 		if beams > c.caMaxBeams {
@@ -109,7 +122,7 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 			c.caSrc = src
 			c.decodeReduceSrc = -1
 			c.overdriveTicker(src)
-		}, windup+overdriveFirstTick)
+		}, windup+overdriveFirstTick-(chargeFirstTick-firstTick))
 	} else {
 		// heat starts ticking from windup + first tick
 		c.currFagio = stateDecoding
@@ -117,18 +130,22 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 			src := c.Core.F
 			c.caSrc = src
 			c.decodeReduceSrc = -1
-			c.gainHeatTicker(src)
+			if c.caToBeams {
+				c.caLength = chargeHeldDelay + heldTickRate
+			}
 			c.sweepingFireTicker(src)
-			c.Core.Tasks.Add(func() { c.beamTicker(src) }, 60)
-		}, windup+chargeFirstTick)
+			c.Core.Tasks.Add(func() { c.gainHeatTicker(src) }, chargeHeldDelay+heldTickRate)
+			c.Core.Tasks.Add(func() { c.beamTicker(src) }, chargeHeldDelay+beamFirstDelay)
+			c.Core.Tasks.Add(func() { c.beamGainTicker(src) }, chargeHeldDelay+beamGainFirstDelay)
+		}, windup+firstTick)
 	}
 
 	return action.Info{
 		Frames: func(next action.Action) int {
-			return windup + chargeFirstTick + c.caLength + chargeEndFrames[next] + 1
+			return windup + firstTick + c.caLength + chargeEndFrames[next] + 1
 		},
 		AnimationLength: math.MaxInt, // there is no upper limit on the duration of the CA
-		CanQueueAfter:   windup + chargeFirstTick + chargeEndFrames[action.ActionDash],
+		CanQueueAfter:   windup + firstTick + chargeEndFrames[action.ActionDash],
 		State:           action.ChargeAttackState,
 	}, nil
 }
@@ -270,6 +287,24 @@ func (c *char) beamTicker(src int) {
 	c.c6OnBeam()
 	c.Core.QueueAttack(ai, ap, 0, 0, c.particleCB)
 
+	c.Core.Tasks.Add(func() { c.beamTicker(src) }, beamTickRate)
+}
+
+// Avatar_Marionette_TriggerBullet think: +17 Decoding Power 1s into the held state and every second after, 9f after
+// each beam. A beams=N Charged Attack is released on the Nth gain.
+func (c *char) beamGainTicker(src int) {
+	if c.caSrc != src {
+		return
+	}
+
+	if c.currFagio != stateDecoding {
+		return
+	}
+
+	if c.caLength+c.caSrc < c.Core.F {
+		return
+	}
+
 	c.addDecode(170)
 
 	if c.currFagio != stateDecoding {
@@ -282,7 +317,7 @@ func (c *char) beamTicker(src int) {
 		return
 	}
 
-	c.Core.Tasks.Add(func() { c.beamTicker(src) }, beamTickRate)
+	c.Core.Tasks.Add(func() { c.beamGainTicker(src) }, beamTickRate)
 }
 
 func (c *char) heatReduceTicker(src int) {
@@ -329,7 +364,7 @@ func (c *char) gainHeatTicker(src int) {
 		return
 	}
 
-	var delay int = 0.2 * 60
+	delay := heldTickRate
 
 	if c.caToBeams {
 		c.caLength = c.Core.F - c.caSrc + delay

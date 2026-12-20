@@ -118,13 +118,15 @@ func (c *char) a4Init() {
 	}, "wriothesley-a4-heal")
 }
 
+const a4ModKey = "wriothesley-a4"
+
 func (c *char) applyA4(dur int) {
 	if c.Base.Ascension < 4 {
 		return
 	}
 	m := make([]float64, attributes.EndStatType)
 	c.AddStatMod(character.StatMod{
-		Base:         modifier.NewBaseWithHitlag("wriothesley-a4", dur),
+		Base:         modifier.NewBaseWithHitlag(a4ModKey, dur),
 		AffectedStat: attributes.ATKP,
 		Amount: func() []float64 {
 			m[attributes.ATKP] = float64(c.a4Stack) * 0.06

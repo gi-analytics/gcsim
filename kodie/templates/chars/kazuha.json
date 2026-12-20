@@ -1,0 +1,42 @@
+{
+  "key": "kazuha",
+  "version": "live",
+  "written": "2026-12-06",
+  "sources": [
+    "kit text (Gachabase/Nanoka): E Chihayaburu press CD 6 s / hold 9 s then plunge; Q Kazuha Slash 60 energy, CD 15 s; A4 EM-scaled DMG bonus after Swirl; VV 4pc shred",
+    "gcsim internal/characters/kazuha (burst.go CD 15*60; skill.go press/hold CDs)"
+  ],
+  "build": {
+    "weapon": "ironsting",
+    "refine": 5,
+    "sets": {
+      "viridescentvenerer": 4
+    },
+    "main": [
+      "em",
+      "em",
+      "em"
+    ],
+    "liquid": {
+      "em": 10,
+      "er": 10
+    }
+  },
+  "support": {
+    "gate": ".kazuha.burst.ready",
+    "turns": [
+      {
+        "if": ".kazuha.burst.ready && .kazuha.skill.ready",
+        "acts": "burst, skill, high_plunge"
+      },
+      {
+        "if": ".kazuha.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".kazuha.skill.ready",
+        "acts": "skill, high_plunge"
+      }
+    ]
+  }
+}

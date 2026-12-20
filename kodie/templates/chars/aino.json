@@ -1,0 +1,46 @@
+{
+  "key": "aino",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Musecatcher CD 10 s; Q Precision Hydronic Cooler 50 energy, 14 s, CD 13.5 s",
+    "gcsim internal/characters/aino (skill.go SetCD 10*60 (hold not implemented); burst.go SetCD 13.5*60)"
+  ],
+  "build": {
+    "weapon": "favoniusgreatsword",
+    "refine": 5,
+    "sets": {
+      "silkenmoonsserenade": 4
+    },
+    "main": [
+      "em",
+      "em",
+      "em"
+    ],
+    "liquid": {
+      "em": 4,
+      "er": 10
+    },
+    "fill": [
+      "atk%",
+      "cr"
+    ]
+  },
+  "support": {
+    "gate": ".aino.skill.ready",
+    "turns": [
+      {
+        "if": ".aino.skill.ready && .aino.burst.ready",
+        "acts": "burst, skill"
+      },
+      {
+        "if": ".aino.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".aino.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

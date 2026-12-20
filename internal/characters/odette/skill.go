@@ -26,7 +26,8 @@ const (
 )
 
 var (
-	skillTickDelay         = []int{109, 125}
+	// 240f Plume + Wing cycle per dance, split Plume -> Wing 112f, Wing -> Plume 128f (was 109f / 125f)
+	skillTickDelay         = []int{112, 128}
 	skillRecastDoTHitmarks = []int{11, 11 + 9, 11 + 9 + 8}
 )
 

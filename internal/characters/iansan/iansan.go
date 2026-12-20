@@ -28,6 +28,12 @@ type char struct {
 	c4Generated bool
 	c4Stacks    int
 	c6Buff      []float64
+
+	// burst[varesa_full=1]: opt-in assumption that Varesa keeps the high-point Kinetic Scale ATK, C2's ATK and C6's DMG
+	// from that Burst on (also after it expires); the last Burst's param decides.
+	varesaFull     bool
+	preciseSeen    bool
+	varesaFullBuff []float64
 }
 
 func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) error {
@@ -50,6 +56,7 @@ func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) er
 func (c *char) Init() error {
 	c.burstInit()
 	c.a1Init()
+	c.a1VaresaFullInit()
 	c.a4Init()
 	c.c2Init()
 	c.c4Init()

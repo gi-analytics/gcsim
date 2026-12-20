@@ -1,0 +1,63 @@
+{
+  "key": "chasca",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Spirit Reins, Shadow Hunt: Nightsoul limit 80, CD 6.5 s; Q Soul Reaper's Fatal Round 60 energy CD 15 s",
+    "gcsim internal/characters/chasca (skill.go SetCD 6.5*60, skill in Nightsoul exits; aimed.go aim in Nightsoul = aimSkillHold, bullets default 6; burst.go SetCD 15*60; swap blocked while points > 0)"
+  ],
+  "build": {
+    "weapon": "chainbreaker",
+    "refine": 5,
+    "sets": {
+      "obsidiancodex": 4
+    },
+    "main": [
+      "atk%",
+      "anemo%",
+      "cr"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".chasca.skill.ready",
+    "window": [
+      {
+        "id": "Q E aim6..",
+        "lines": [
+          "if .chasca.burst.ready { chasca burst; }",
+          "chasca skill;",
+          "while .chasca.nightsoul.state && .chasca.nightsoul.points > 20 { chasca aim; }",
+          "if .chasca.nightsoul.state { chasca skill; }"
+        ]
+      },
+      {
+        "id": "E aim6 x2 Q",
+        "lines": [
+          "chasca skill;",
+          "chasca aim, aim;",
+          "if .chasca.nightsoul.state { chasca skill; }",
+          "if .chasca.burst.ready { chasca burst; }"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "N1",
+        "lines": [
+          "chasca attack;"
+        ]
+      },
+      {
+        "id": "N3",
+        "lines": [
+          "chasca attack:3;"
+        ]
+      }
+    ]
+  }
+}

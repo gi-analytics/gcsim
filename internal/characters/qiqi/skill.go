@@ -14,8 +14,14 @@ import (
 var skillFrames []int
 
 const (
-	skillHitmark        = 32
-	skillBuffKey        = "qiqi-e"
+	skillHitmark = 32
+	skillBuffKey = "qiqi-e"
+	// 17s flag on Qiqi from the Herald gadget's birth, not cleared when the gadget (contact ticks, 1.03s + 15s) dies.
+	// It gates the coordinated attacks and the Seven Sacred Treasures team buffs. The birth is taken as the 32f hit
+	// mark minus the bullet's 0.41s delay = 7.4f after the cast.
+	skillActiveKey      = "qiqi-e-active"
+	skillActiveBirth    = 7
+	skillActiveDuration = 17 * 60
 	skillICDKey         = "qiqi-e-icd"
 	skillParticleICDKey = "qiqi-particle-icd"
 )
@@ -44,6 +50,12 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	c.AddStatus(skillBuffKey, 15*60+1, false)
 	c.skillLastUsed = c.Core.F
 	src := c.Core.F
+	c.Core.Tasks.Add(func() {
+		if c.skillLastUsed > src {
+			return
+		}
+		c.AddStatus(skillActiveKey, skillActiveDuration, false)
+	}, skillActiveBirth)
 
 	// Initial damage
 	// Both healing and damage are snapshot
@@ -53,7 +65,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 			Abil:               "Herald of Frost: Initial Damage",
 			AttackTag:          attacks.AttackTagElementalArt,
 			ICDTag:             attacks.ICDTagQiqiElementalArt,
-			ICDGroup:           attacks.ICDGroupDefault,
+			ICDGroup:           attacks.ICDGroupQiqiElementalArt,
 			StrikeType:         attacks.StrikeTypeDefault,
 			Element:            attributes.Cryo,
 			Durability:         25,
@@ -193,7 +205,7 @@ func (c *char) skillInit() {
 			return
 		}
 
-		if !c.StatusIsActive(skillBuffKey) {
+		if !c.StatusIsActive(skillActiveKey) {
 			return
 		}
 
@@ -210,7 +222,7 @@ func (c *char) skillInit() {
 			Abil:               "Herald of Frost: Coordinated Attack",
 			AttackTag:          attacks.AttackTagElementalArt,
 			ICDTag:             attacks.ICDTagQiqiElementalArt,
-			ICDGroup:           attacks.ICDGroupDefault,
+			ICDGroup:           attacks.ICDGroupQiqiElementalArt,
 			StrikeType:         attacks.StrikeTypeDefault,
 			Element:            attributes.Cryo,
 			Durability:         25,

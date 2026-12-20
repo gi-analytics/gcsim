@@ -1,0 +1,38 @@
+{
+  "key": "zhongli",
+  "version": "live",
+  "written": "2026-12-06",
+  "sources": [
+    "kit text (Gachabase/Nanoka): E hold Jade Shield 20 s, -20% RES shred, CD 12 s; Q Planet Befall 40 energy, CD 12 s",
+    "gcsim internal/characters/zhongli (skill.go hold CD 720; burst.go CD 720)"
+  ],
+  "build": {
+    "weapon": "blacktassel",
+    "refine": 5,
+    "sets": {
+      "tenacityofthemillelith": 4
+    },
+    "main": [
+      "hp%",
+      "hp%",
+      "hp%"
+    ],
+    "liquid": {
+      "hp%": 10,
+      "er": 10
+    }
+  },
+  "support": {
+    "gate": ".zhongli.skill.ready",
+    "turns": [
+      {
+        "if": ".zhongli.skill.ready && .zhongli.burst.ready",
+        "acts": "skill[hold=1], burst"
+      },
+      {
+        "if": ".zhongli.skill.ready",
+        "acts": "skill[hold=1]"
+      }
+    ]
+  }
+}

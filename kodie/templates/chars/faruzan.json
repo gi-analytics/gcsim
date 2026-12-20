@@ -1,0 +1,43 @@
+{
+  "key": "faruzan",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Wind Realm of Nasamjnin CD 6 s, next fully charged aim fires Pressurized Collapse; Q The Wind's Secret Ways 80 energy, 12 s, CD 20 s",
+    "gcsim internal/characters/faruzan (skill.go SetCD 360, status faruzan-e; burst.go SetCD 1200)"
+  ],
+  "build": {
+    "weapon": "favoniuswarbow",
+    "refine": 3,
+    "sets": {
+      "tenacityofthemillelith": 4
+    },
+    "main": [
+      "er",
+      "anemo%",
+      "cr"
+    ],
+    "liquid": {
+      "er": 6,
+      "cr": 6,
+      "cd": 8
+    }
+  },
+  "support": {
+    "gate": ".faruzan.burst.ready",
+    "turns": [
+      {
+        "if": ".faruzan.skill.ready && .faruzan.burst.ready",
+        "acts": "skill, aim, burst"
+      },
+      {
+        "if": ".faruzan.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".faruzan.skill.ready",
+        "acts": "skill, aim"
+      }
+    ]
+  }
+}

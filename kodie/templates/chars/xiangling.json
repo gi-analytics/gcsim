@@ -1,0 +1,43 @@
+{
+  "key": "xiangling",
+  "version": "live",
+  "written": "2026-12-06",
+  "sources": [
+    "kit text (Gachabase/Nanoka): E Guoba CD 12 s; Q Pyronado 80 energy, CD 20 s, 10 s (14 s at C4)",
+    "gcsim internal/characters/xiangling (burst.go CD 20*60 maxDuration 14*60 at C4; skill.go CD 12*60)"
+  ],
+  "build": {
+    "weapon": "thecatch",
+    "refine": 5,
+    "sets": {
+      "emblemofseveredfate": 4
+    },
+    "main": [
+      "er",
+      "pyro%",
+      "cr"
+    ],
+    "liquid": {
+      "er": 6,
+      "cr": 6,
+      "cd": 8
+    }
+  },
+  "support": {
+    "gate": ".xiangling.burst.ready",
+    "turns": [
+      {
+        "if": ".xiangling.burst.ready && .xiangling.skill.ready",
+        "acts": "burst, skill"
+      },
+      {
+        "if": ".xiangling.burst.ready",
+        "acts": "burst"
+      },
+      {
+        "if": ".xiangling.skill.ready",
+        "acts": "skill"
+      }
+    ]
+  }
+}

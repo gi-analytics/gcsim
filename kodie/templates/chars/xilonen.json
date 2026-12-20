@@ -1,0 +1,35 @@
+{
+  "key": "xilonen",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Gachabase/Nanoka): E Yohual's Scratch enters Nightsoul's Blessing, Source Samplers shred the party's element RES for 15 s; Q Ocelotlicue Point 60 energy CD 15 s",
+    "gcsim internal/characters/xilonen (skill.go activeSamplerKey 15*60; burst.go CD 15*60)",
+    "Site convention: Xilonen is Skill-only on the site (no Burst)"
+  ],
+  "build": {
+    "weapon": "sapwoodblade",
+    "refine": 5,
+    "sets": {
+      "scrolloftheheroofcindercity": 4
+    },
+    "main": [
+      "def%",
+      "def%",
+      "def%"
+    ],
+    "liquid": {
+      "def%": 10,
+      "er": 10
+    }
+  },
+  "support": {
+    "gate": ".xilonen.skill.ready",
+    "turns": [
+      {
+        "if": ".xilonen.skill.ready",
+        "acts": "skill, attack:2"
+      }
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "key": "yoimiya",
+  "version": "live",
+  "written": "2026-12-07",
+  "sources": [
+    "kit text (Nanoka 7.2.54 / Gachabase): E Niwabi Fire-Dance 10 s, CD 18 s; Q Ryuukin Saxifrage 60 energy, 10 s, CD 15 s",
+    "gcsim internal/characters/yoimiya (skill.go SetCD 1080 delay 11, status yoimiyaskill; burst.go SetCD 15*60)"
+  ],
+  "build": {
+    "weapon": "rust",
+    "refine": 5,
+    "sets": {
+      "shimenawasreminiscence": 4
+    },
+    "main": [
+      "atk%",
+      "pyro%",
+      "cr"
+    ],
+    "liquid": {
+      "atk%": 4,
+      "cr": 8,
+      "cd": 8
+    }
+  },
+  "driver": {
+    "gate": ".yoimiya.skill.ready",
+    "window": [
+      {
+        "id": "Q E N..",
+        "lines": [
+          "if .yoimiya.burst.ready { yoimiya burst; }",
+          "yoimiya skill;",
+          "while .yoimiya.status.yoimiyaskill > 40 { yoimiya attack; }"
+        ]
+      },
+      {
+        "id": "E Q N5..",
+        "lines": [
+          "yoimiya skill;",
+          "if .yoimiya.burst.ready { yoimiya burst; }",
+          "while .yoimiya.status.yoimiyaskill > 90 { yoimiya attack:5; }"
+        ]
+      }
+    ],
+    "filler": [
+      {
+        "id": "N1",
+        "lines": [
+          "yoimiya attack;"
+        ]
+      },
+      {
+        "id": "N5",
+        "lines": [
+          "yoimiya attack:5;"
+        ]
+      }
+    ]
+  }
+}
