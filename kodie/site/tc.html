@@ -21,21 +21,23 @@
 </head>
 <body>
 <main class="shell-main tc">
-  <h1 class="page-title">Team Calc</h1>
   <div class="toolbar">
-    <label>Precomputed <select id="pick"><option value="">—</option></select></label>
-    <span class="muted">or</span>
-    <button id="toggle">Run your own config</button>
+    <div class="finder">
+      <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M380 -320Q271 -320 195.5 -395.5Q120 -471 120 -580Q120 -689 195.5 -764.5Q271 -840 380 -840Q489 -840 564.5 -764.5Q640 -689 640 -580Q640 -536 626 -497Q612 -458 588 -428L812 -204Q823 -193 823 -176Q823 -159 812 -148Q801 -137 784 -137Q767 -137 756 -148L532 -372Q502 -348 463 -334Q424 -320 380 -320ZM380 -400Q455 -400 507.5 -452.5Q560 -505 560 -580Q560 -655 507.5 -707.5Q455 -760 380 -760Q305 -760 252.5 -707.5Q200 -655 200 -580Q200 -505 252.5 -452.5Q305 -400 380 -400Z"/></svg>
+      <input id="find" type="search" placeholder="Search a character or team" aria-label="Search a character or team" autocomplete="off" spellcheck="false">
+      <div id="found" class="found" hidden></div>
+    </div>
+    <button id="toggle" type="button" aria-expanded="false" aria-controls="runner">config</button>
   </div>
   <div id="runner" hidden>
-    <textarea id="cfg" spellcheck="false" placeholder="Paste a gcsim config"></textarea>
+    <textarea id="cfg" spellcheck="false" placeholder="Paste a gcsim config" aria-label="gcsim config"></textarea>
     <div class="toolbar">
       <label>Iterations <input id="iters" type="number" min="1" placeholder="from config"></label>
-      <button id="run">Run</button>
-      <span id="status" class="muted"></span>
+      <button id="run" type="button">run</button>
+      <span id="status" class="muted" role="status"></span>
     </div>
   </div>
-  <div id="page"><p class="muted">Pick a precomputed team or run a config.</p></div>
+  <div id="page"><div class="pickone">Pick a team or paste a config to start.</div></div>
 </main>
 <script type="module">
 import { shell } from "./shell.js";
@@ -44,28 +46,72 @@ import { render } from "./render.js";
 import { runConfig, defaultWorkers } from "./run.js";
 
 const params = new URLSearchParams(location.search);
-shell(params.has("run") ? "run" : "calc", "Team calc");
+shell("calc", "Team Calc");
 const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const fold = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const [index, names] = await Promise.all([loadData("summary.json", []), loadData("names.json", {})]);
-for (const r of index) $("pick").add(new Option(r.title, r.file));
+const charName = (k) => names.character_names?.[k] ?? k;
+const label = (t) => t.members.map((m) => `C${m.cons} ${charName(m.key)}`).join(" · ");
+index.sort((a, b) => b.dps.mean - a.dps.mean);
 
-async function show(file) {
-  const r = await (await fetchData(file)).json();
-  render(r, $("page"), names, index.find((e) => e.file === file) ?? null);
-  history.replaceState(null, "", `?result=${encodeURIComponent(file)}${location.hash}`);
-  if (location.hash === "#config") {
-    const box = document.querySelector("#config details");
-    if (box) box.open = true;
-    document.getElementById("config")?.scrollIntoView();
+const openConfig = (on) => { $("runner").hidden = !on; $("toggle").setAttribute("aria-expanded", String(on)); };
+
+// ---------- pick a team ----------
+// Every word must match a member; "c6" after a name asks for that constellation.
+function matches(q) {
+  const terms = [];
+  for (const w of q.trim().split(/\s+/).filter(Boolean)) {
+    if (/^c[0-6]$/i.test(w) && terms.length) terms.at(-1).cons = Number(w[1]);
+    else if (fold(w)) terms.push({ text: fold(w) });
   }
+  return index.filter((t) => terms.every((x) => t.members.some((m) =>
+    (fold(charName(m.key)).includes(x.text) || m.key.includes(x.text)) && (x.cons == null || m.cons === x.cons))));
 }
-$("pick").onchange = () => $("pick").value && show($("pick").value);
-const want = params.get("result");
-if (want) { $("pick").value = want; show(want); }
+function list() {
+  const hits = matches($("find").value).slice(0, 30);
+  $("found").innerHTML = hits.length
+    ? hits.map((t) => `<button type="button" data-file="${esc(t.file)}"><span>${esc(label(t))}</span><b>${Math.round(t.dps.mean).toLocaleString("en-US")}</b></button>`).join("")
+    : `<p class="muted">No team matches.</p>`;
+  $("found").hidden = false;
+}
+let latest = 0;
+async function show(file) {
+  const turn = ++latest;
+  $("found").hidden = true;
+  const entry = index.find((e) => e.file === file) ?? null;
+  $("find").value = entry ? label(entry) : "";
+  let r;
+  try { r = await (await fetchData(file)).json(); }
+  catch { if (turn === latest) $("page").innerHTML = `<div class="pickone">Could not load this team.</div>`; return; }
+  if (turn !== latest) return;
+  render(r, $("page"), names, entry);
+  $("cfg").value = r.config_file ?? "";
+  $("status").textContent = "";
+  history.replaceState(null, "", `?result=${encodeURIComponent(file)}${location.hash}`);
+}
+$("find").onfocus = () => { $("find").select(); $("find").value && index.some((t) => label(t) === $("find").value) ? showAll() : list(); };
+function showAll() { const v = $("find").value; $("find").value = ""; list(); $("find").value = v; $("find").select(); }
+$("find").oninput = list;
+$("found").onclick = (e) => { const b = e.target.closest("[data-file]"); if (b) show(b.dataset.file); };
+document.querySelector(".finder").onkeydown = (e) => {
+  const rows = [...$("found").querySelectorAll("button")], at = rows.indexOf(document.activeElement);
+  if (e.key === "Escape") { $("found").hidden = true; $("find").blur(); }
+  else if (e.key === "Enter" && document.activeElement === $("find") && !$("found").hidden && rows[0]) { e.preventDefault(); $("find").blur(); show(rows[0].dataset.file); }
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const next = at + (e.key === "ArrowDown" ? 1 : -1);
+    if (next < 0) rows[0]?.closest(".finder").querySelector("input").focus(); else rows[Math.min(next, rows.length - 1)]?.focus();
+  }
+};
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".finder")) $("found").hidden = true; });
 
-$("toggle").onclick = () => ($("runner").hidden = !$("runner").hidden);
-if (params.has("run")) $("runner").hidden = false;
+// ---------- config: the picked team's, or a pasted one ----------
+$("toggle").onclick = () => openConfig($("runner").hidden);
+if (params.has("run") || location.hash === "#config") openConfig(true);
 $("run").onclick = async () => {
+  if (!$("cfg").value.trim()) { $("status").textContent = "Paste a config first."; return; }
+  const turn = ++latest;
   $("run").disabled = true;
   const workers = defaultWorkers();
   const t0 = performance.now();
@@ -73,16 +119,21 @@ $("run").onclick = async () => {
     const iterations = $("iters").value ? Number($("iters").value) : undefined;
     const r = await runConfig($("cfg").value, {
       iterations, workers,
-      onProgress: (n, total) => ($("status").textContent = `${n} / ${total} on ${workers} workers`),
+      onProgress: (n, total) => ($("status").textContent = `${n} / ${total}`),
     });
-    $("status").textContent = `Done: ${r.statistics.iterations} iterations in ${((performance.now() - t0) / 1000).toFixed(1)} s on ${workers} workers.`;
+    if (turn !== latest) return;
+    $("status").textContent = `Done: ${r.statistics.iterations} iterations in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
     render(r, $("page"), names);
+    $("find").value = "";
+    history.replaceState(null, "", location.pathname);
   } catch (e) {
-    $("status").textContent = `Error: ${e.message}`;
+    if (turn === latest) $("status").textContent = `Error: ${e.message}`;
   } finally {
     $("run").disabled = false;
   }
 };
+const want = params.get("result");
+if (want) show(want);
 </script>
 </body>
 </html>

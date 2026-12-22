@@ -199,13 +199,6 @@ function warnings(st) {
   return `<div class="warnbox">gcsim warnings: ${w.map(([k]) => esc(k.replace(/_/g, " "))).join(", ")}</div>`;
 }
 
-function config(r) {
-  if (!r.config_file) return "";
-  return section("config", "Config",
-    `<details><summary>gcsim config for this page</summary><pre>${esc(r.config_file)}</pre></details>`,
-    "Run this config in gcsim to reproduce every number on the page.");
-}
-
 export function render(r, root, names = {}, entry = null) {
   NAMES = names;
   const st = r.statistics;
@@ -215,5 +208,5 @@ export function render(r, root, names = {}, entry = null) {
   }));
   const byDps = [...chars].sort((a, b) => b.dps.mean - a.dps.mean);
   root.innerHTML = header(r, chars) + warnings(st) + rotationChecks(st, chars) + summary(st, byDps, entry) + timeline(st) +
-    sources(st, byDps) + rotation(st, chars) + energy(st, chars) + stats(chars) + config(r);
+    sources(st, byDps) + rotation(st, chars) + energy(st, chars) + stats(chars);
 }
