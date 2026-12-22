@@ -47,7 +47,7 @@ import { shell } from "./shell.js";
 import { fetchData, loadData } from "./config.js";
 import { render } from "./render.js";
 import { runConfig, defaultWorkers } from "./run.js";
-import { cardMaker, copy, esc, int } from "./cards.js";
+import { cardMaker, cleanConfig, copy, esc, int } from "./cards.js";
 import { panelHtml, draw } from "./breakdown.js";
 import { gearOf } from "./rules.js";
 
@@ -105,7 +105,7 @@ function paint(r, entry = null) {
     </div>
     <div class="bd-wrap">${panelHtml("tc", members.map((m) => ({ ...m, label: charName(m.key) })))}</div>
   </div>`;
-  $("copycfg").onclick = (e) => copy(r.config_file, e.currentTarget);
+  $("copycfg").onclick = (e) => copy(cleanConfig(r.config_file), e.currentTarget);
   if (entry) $("sharelink").onclick = (e) => copy(`${location.origin}${location.pathname}?result=${encodeURIComponent(entry.file)}`, e.currentTarget);
   render(r, $("page"), names, entry);
   charts = draw(document.querySelector('[data-bd="tc"]'), r, members, charName, new Set(members.map((m) => m.key)));
@@ -121,7 +121,7 @@ async function show(file) {
   catch { if (turn === latest) { $("card").innerHTML = ""; $("page").innerHTML = `<div class="pickone">Could not load this team.</div>`; } return; }
   if (turn !== latest) return;
   paint(r, entry);
-  $("cfg").value = r.config_file ?? "";
+  $("cfg").value = cleanConfig(r.config_file);
   $("status").textContent = "";
   history.replaceState(null, "", `?result=${encodeURIComponent(file)}${location.hash}`);
 }

@@ -1,7 +1,7 @@
 // Team leaderboard: reads results/summary.json, catalog.json and names.json from kodie/tools/precompute.mjs.
 // Filters live in the URL query, so "share view" is just the current address.
 import { loadData } from "./config.js";
-import { cardMaker, copy, esc, int } from "./cards.js";
+import { cardMaker, cleanConfig, copy, esc, int } from "./cards.js";
 import { panelHtml, draw, prefetch } from "./breakdown.js";
 import { onePerTeam } from "./presets.js";
 import { FILTER_DEFAULTS, readFilters, writeFilters, passesFilters, filterHtml, wireFilters } from "./filters.js";
@@ -152,7 +152,7 @@ function wire() {
     } else if (b.dataset.share) {
       await copy(`${location.origin}${location.pathname}#${b.dataset.share}`, b);
     } else if (b.dataset.config) {
-      await copy(prefetch(b.dataset.config).then((r) => r.config_file), b);
+      await copy(prefetch(b.dataset.config).then((r) => cleanConfig(r.config_file)), b);
     } else if (b.id === "shareview") {
       await copy(location.href, b);
     }

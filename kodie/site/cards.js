@@ -58,6 +58,9 @@ export function cardMaker(CAT, NAMES) {
   return { charName, member };
 }
 
+// A team's config without the comment lines at the top, which are our own bookkeeping.
+export const cleanConfig = (text) => `${String(text ?? "").replace(/^#.*(\r?\n|$)/gm, "").trim()}\n`;
+
 // Copies text, or a promise of text (Safari only allows a copy started inside the click itself). The button says how it went.
 export async function copy(text, button) {
   const el = button.querySelector(".lbl") ?? button, was = button.dataset.was ??= el.textContent;
