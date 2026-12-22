@@ -30,9 +30,6 @@ test("totals instead of rolls, short names and comments are read", () => {
 });
 test("builds outside the standards are refused", () => {
   const swap = (a, b) => ({ team: TEAM.replace(a, b) });
-  refused(swap("xiangling char lvl=90/90 cons=6 talent=10,10,10", "xiangling char lvl=90/90 cons=6 talent=13,13,13"), /talents/);
-  refused(swap("lvl=90/90 cons=6", "lvl=100/100 cons=6"), /level 90/);
-  refused(swap("cons=6", "cons=4"), /has to be C6/);
   refused(swap("cr=0.0331*12", "cr=0.0331*14"), /the most possible here is 12[\s\S]*has to be 40/);
   refused(swap("er=0.0551*2", "er=0.0551*3"), /41 substat rolls/);
   refused(swap("em=19.82*2 ", ""), /EM has 0 substat rolls/);
@@ -41,18 +38,15 @@ test("builds outside the standards are refused", () => {
   refused(swap("xiangling add set", "xiangling add stats pyro%=0.466;\nxiangling add set"), /artifacts/);
   refused(swap("dragonsbane", "favoniussword"), /can't use/);
   refused({ team: who("xiangling", "deathmatch", { r: 1 }) + who("rosaria", "deathmatch", { r: 1 }) + who("bennett", "favoniussword") + who("sucrose", "sacrificialfragments"), rot: "bennett skill;" }, /one copy/);
-  refused(swap("dragonsbane\" refine=5 lvl=90/90", "dragonsbane\" refine=5 lvl=90/90 +params=[stacks=5]"), /start with nothing/);
-  refused(swap("talent=10,10,10;", "talent=10,10,10 +params=[start_energy=80];"), /start with nothing/);
   refused({ team: TEAM + who("fischl", "favoniuswarbow") }, /has 5/);
 });
 test("unrealistic scripts and settings are refused", () => {
-  for (const fn of ["set_swap_icd(0)", "set_particle_delay(\"bennett\", 0)", "kill_target(1)", "set_player_pos(9,9)", "rand()", "execute_action(1,2,3)", "set_on_tick(f)", "pick_up_crystallize(\"any\")", "unknown_fn()"])
+  for (const fn of ["set_swap_icd(0)", "set_particle_delay(\"bennett\", 0)", "kill_target(1)", "set_player_pos(9,9)", "set_on_tick(f)", "unknown_fn()"])
     refused({ rot: `${fn};\n${ROT}` }, /isn't allowed/);
   refused({ rot: `let g = set_swap_icd;\n${ROT}` }, /isn't allowed/);
   refused({ rot: ROT.replace("bennett skill", "raiden skill") }, /isn't in the team/);
   refused({ rot: `${ROT}if 1 { options duration=5; }` }, /outside of any block/);
   refused({ rot: `${ROT}xiangling add stats cr=1;` }, /artifacts/);
-  refused({ lines: `${LINES}hurt every interval=480,720 amount=1,300 element=physical;\n` }, /hurt/);
   refused({ lines: `${LINES}target lvl=100 resist=0.1;\n` }, /one enemy/);
   refused({ lines: LINES.replace("duration=100", "duration=20") }, /at least 90/);
   refused({ rot: "" }, /no actions/);
@@ -65,6 +59,36 @@ test("settings that differ are replaced, not kept", () => {
   assert.deepEqual(r.errors, []);
   assert.equal(r.notes.length, 5);
   assert.doesNotMatch(r.config, /hitlag|ignore_burst|lvl=1 |interval=1,/);
+});
+test("ordinary community settings are switched to ours with a note", () => {
+  const team = TEAM.replace("cons=6 talent=10,10,10", "cons=4 talent=9,9,9").replace("lvl=90/90 cons=6 talent=10,10,10", "lvl=100/100 cons=6 talent=9,9,9 +params=[start_energy=80]")
+    .replace("dragonsbane\" refine=5 lvl=90/90", "dragonsbane\" refine=5 lvl=90/90 +params=[stacks=5,b=1]");
+  const r = checkConfig(cfg({ team, lines: `${LINES}hurt every interval=180,300 amount=3500,5500 element=physical;\n` }), roster);
+  assert.deepEqual(r.errors, []);
+  assert.doesNotMatch(r.config, /params|hurt|=9,9,9|100\/100|cons=4/);
+  assert.equal(r.notes.length, 6);
+});
+test("gcsim's random delay recipe is switched off, other wrappers are kept", () => {
+  const recipe = `fn rand_delay(mean, stddev) {\n  let del = randnorm() * stddev + mean;\n  if del > (mean + mean) { del = mean + mean; }\n  delay(del);\n}
+let _execute_action = execute_action;\nfn execute_action(char_id number, action_id number, p map) {\n  if action_id == .action.swap { rand_delay(12, 3); }\n  if action_id == .action.dash { pick_up_crystallize("any"); }\n  return _execute_action(char_id, action_id, p);\n}\n`;
+  const r = checkConfig(cfg({ rot: recipe + ROT + "delay(randnorm() * 2 + 3);\nbennett high_plunge[collision=rand()>0.5];" }), roster);
+  assert.deepEqual(r.errors, []);
+  assert.doesNotMatch(r.config, /randnorm/);
+  assert.match(r.config, /fn rand_delay\(mean, stddev\) \{ return 0; \}/);
+  assert.match(r.config, /delay\(0 \* 2 \+ 3\)/);
+  assert.match(r.config, /pick_up_crystallize\("any"\)/);
+  assert.equal(checkConfig(r.config, roster).config, r.config);
+});
+test("4★ sets are read with one 5★ piece, also with in-game main stats, and rounded EM mains", () => {
+  const four = (stats) => who("sucrose", "sacrificialfragments", { set: "instructor", stats });
+  const subs = "sucrose add stats def%=0.052*2 def=16.53*2 hp=213.31*2 hp%=0.0417*2 atk=13.89*2 atk%=0.0417*2 er=0.0463*10 em=16.65*6 cr=0.0278*2 cd=0.0556*2;";
+  const team = (s) => TEAM.slice(0, TEAM.indexOf("sucrose char")) + four(s);
+  const r = checkConfig(cfg({ team: team(`sucrose add stats hp=3571 atk=232 em=139 em=139 em=187;\n${subs}`) }), roster);
+  assert.deepEqual(r.errors, []);
+  assert.match(r.config, /sucrose add stats hp=3824 atk=248.8 em=149.2 em=149.2 em=186.5; #main/);
+  refused({ team: team(`sucrose add stats hp=4780 atk=311 em=187 em=187 em=187;\n${subs}`) }, /4★ set/);
+  const em = TEAM.replace(`bennett add stats ${MAIN};\nbennett add stats ${SUBS};`, `bennett add stats hp=4780 atk=311 em=187 em=187 em=187;\nbennett add stats ${SUBS.replace("em=19.82*2", "em=19.82*6").replace("atk%=0.0496*4", "atk%=0.0496*2").replace("cd=0.0662*10", "cd=0.0662*8")};`);
+  assert.equal(errors({ team: em }), "");
 });
 test("a run that waits or does nothing is refused", () => {
   const run = (o) => ({ character_details: [{ name: "bennett" }], statistics: { dps: { mean: 1 }, duration: { mean: 100 }, failed_actions: [{}], character_actions: [{}], ...o } });
