@@ -11,7 +11,7 @@ export const PRESETS = [
     id: "c0r0", label: "C0R0",
     tip: ["C0R0", "Limited 5★ characters at C0, except the free-constellation event pool, which is C1 (for example Wriothesley, Yae Miko, Xianyun). Standard 5★ C2, 4★ C6.",
       "4★ weapons R5 if craftable, from an event or in the standard wish pool, otherwise R1. No 5★ weapons except Exaiphanes Blade.",
-      "Full rules: About, Investment conventions."],
+      "Full rules: Standards page."],
     rule: (t, r5) => (t.presets ?? []).some((p) => p === "c0r0" || (r5 && p === "c0r0-r5")),
   },
   {
@@ -37,4 +37,4 @@ const R5_TIP = ["R5 4★ weapons", "Also allow banner and battle-pass 4★ weapo
 export const TIPS = { ...Object.fromEntries(PRESETS.map((p) => [p.id, p.tip])), r5: R5_TIP };
 export const tipHtml = (k, esc) => { const [h, ...lines] = TIPS[k]; return `<span class="tip" role="tooltip"><span class="h">${esc(h)}</span>${lines.map((l, i) => `<span class="tip-line${i === lines.length - 1 ? " note" : ""}">${esc(l)}</span>`).join("")}</span>`; };
 // Link next to the preset row to the written rules.
-export const rulesLink = `<a class="help rules" href="about.html#conventions" title="Investment rules: About, Investment conventions" aria-label="Investment rules">?</a>`;
+export const rulesLink = `<a class="help rules" href="standards.html#conventions" title="Investment rules: Standards page" aria-label="Investment rules">?</a>`;

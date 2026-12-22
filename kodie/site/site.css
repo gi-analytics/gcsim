@@ -159,3 +159,37 @@ button:hover > .tip, button:focus-visible > .tip { display: block; }
 .tnote { margin: 4px 2px 0; font-size: 12px; color: var(--text-muted); }
 
 .rail .logo svg { width: 30px; height: 30px; display: block; }
+
+/* --- site switcher (as on the other analytics.moe sites) --- */
+.sw-zzz { --sw: #38BDF8; } .sw-gi { --sw: #FFB7C5; } .sw-azur { --sw: #A5F0FA; }
+.site-switch-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--sw); }
+.site-switch-dot.is-current { width: 9px; height: 9px; }
+.rail .site-switch-btn { height: 28px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0; border: 0; background: none; }
+.rail .site-switch-btn:hover, .rail .site-switch-btn[aria-expanded="true"] { background: var(--bg-subcard); }
+.site-switch-menu { position: fixed; inset: auto; margin: 0; min-width: 220px; padding: 6px; border: 1px solid var(--border-main);
+  border-radius: 10px; background: var(--bg-card); color: var(--text-main); box-shadow: 0 12px 32px rgb(0 0 0 / .45); }
+.rail .site-switch-item { display: flex; align-items: center; gap: 11px; width: 100%; height: auto; padding: 9px 10px; border: 0;
+  border-radius: 6px; background: none; color: var(--text-main); }
+.rail .site-switch-item:hover { background: var(--bg-subcard); }
+.site-switch-item strong { display: block; font-size: 13.5px; }
+.site-switch-item small { display: block; font: 11.5px var(--mono); color: var(--text-muted); }
+.site-switch-item.is-current::after { content: "✓"; margin-left: auto; color: var(--accent); font-weight: 700; }
+
+/* --- text pages: standards, about, privacy, terms --- */
+.doc > * { max-width: 760px; }
+.doc section { padding: 18px 22px; margin-bottom: 16px; }
+.doc .lead { color: var(--text-muted); margin: 0 0 16px; }
+.doc h2 { font-size: 16px; margin: 22px 0 8px; }
+.doc section > h2:first-child { margin-top: 0; }
+.doc h3 { font-size: 14px; margin: 18px 0 6px; }
+.doc p, .doc li, .doc td { color: var(--text-muted); }
+.doc b { color: var(--text-main); }
+.doc section > :last-child { margin-bottom: 0; }
+.doc ul { margin: 6px 0; padding-left: 20px; }
+.doc .names { columns: 3 160px; }
+.doc code { font: 12px var(--mono); }
+.doc .tablewrap { overflow-x: auto; }
+.doc table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.doc th, .doc td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-top: 1px solid var(--border-main); }
+.doc tr:first-child > * { border-top: 0; }
+.doc table:not(.grid) th { width: 150px; }

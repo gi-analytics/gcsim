@@ -10,7 +10,7 @@
 // A member passes when
 //   constellation <= baselineConstellation, exactly C1 for the FREE_CONSTELLATION characters (limited 5* C0; Wriothesley / Yae Miko / Cyno C1; standard 5* C2); 4* characters
 //   (Alyosha included, his C6 rows exist) and the Traveler: any constellation;
-//   weapon: a 5* weapon only if WEAPON_SOURCES lists it (Exaiphanes Blade, event) and refine <= baselineRefinement; any other 5*
+//   weapon: a 5* weapon only if WEAPON_SOURCES lists it (Exaiphanes Blade, quest) and refine <= baselineRefinement; any other 5*
 //   fails; a 4* / 3* weapon at refine <= baselineRefinement (an unreviewed 4* source counts as R1 only), or any refine <= 5 for c0r0-r5.
 // A run with neither preset is shown only under Uncapped. configs-norm are classified here too (the manifest is only checked for presence).
 import fs from "node:fs";
