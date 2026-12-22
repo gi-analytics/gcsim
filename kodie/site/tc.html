@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="vendor/fonts.css">
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="tcpage.css">
+<script defer src="vendor/chart.umd.min.js"></script>
 </head>
 <body>
 <main class="shell-main tc">
@@ -34,9 +35,11 @@
     <div class="toolbar">
       <label>Iterations <input id="iters" type="number" min="1" placeholder="from config"></label>
       <button id="run" type="button">run</button>
+      <button id="submitcfg" type="button">submit</button>
       <span id="status" class="muted" role="status"></span>
     </div>
   </div>
+  <div id="card"></div>
   <div id="page"><div class="pickone">Pick a team or paste a config to start.</div></div>
 </main>
 <script type="module">
@@ -44,14 +47,17 @@ import { shell } from "./shell.js";
 import { fetchData, loadData } from "./config.js";
 import { render } from "./render.js";
 import { runConfig, defaultWorkers } from "./run.js";
+import { cardMaker, copy, esc, int } from "./cards.js";
+import { panelHtml, draw } from "./breakdown.js";
+import { gearOf } from "./rules.js";
 
 const params = new URLSearchParams(location.search);
 shell("calc", "Team Calc");
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const fold = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-const [index, names] = await Promise.all([loadData("summary.json", []), loadData("names.json", {})]);
-const charName = (k) => names.character_names?.[k] ?? k;
+const [index, names, roster] = await Promise.all([loadData("summary.json", []), loadData("names.json", {}),
+  fetch("roster.json").then((r) => r.json()).catch(() => ({ chars: {}, weapons: {}, sets: {} }))]);
+const { charName, member } = cardMaker(roster, names);
 const label = (t) => t.members.map((m) => `C${m.cons} ${charName(m.key)}`).join(" · ");
 index.sort((a, b) => b.dps.mean - a.dps.mean);
 
@@ -75,6 +81,35 @@ function list() {
     : `<p class="muted">No team matches.</p>`;
   $("found").hidden = false;
 }
+// The team card and charts, as on the leaderboard. A run made here has no leaderboard entry, so its members come from the result.
+function fromResult(r) {
+  const st = r.statistics;
+  return r.character_details.map((c, i) => ({
+    key: c.name, element: c.element, cons: c.cons ?? 0, talents: c.talents, sets: c.sets ?? {},
+    weapon: { key: c.weapon.name, refine: c.weapon.refine ?? 1 }, ...gearOf(r.config_file, c.name),
+    dps: st.character_dps[i].mean, share: st.dps.mean ? st.character_dps[i].mean / st.dps.mean : 0,
+  }));
+}
+let charts = [];
+function paint(r, entry = null) {
+  const members = entry?.members ?? fromResult(r);
+  charts.forEach((c) => c.destroy());
+  charts = [];
+  $("card").innerHTML = `<div class="team">
+    <div class="members">${members.map(member).join("")}</div>
+    <div class="tfoot">
+      <div class="actions"><button class="btn" id="copycfg" type="button">copy config</button>${entry ? `<button class="btn" id="sharelink" type="button">share</button>` : ""}</div>
+      <div class="brand mono">gi.analytics.moe</div>
+      <div class="score">${entry ? `<span class="mono muted">cost: <b class="costv">${entry.cost}</b></span>` : ""}
+        <span class="dps mono">${int(entry?.dps.mean ?? r.statistics.dps.mean)} <small>DPS</small></span></div>
+    </div>
+    <div class="bd-wrap">${panelHtml("tc", members.map((m) => ({ ...m, label: charName(m.key) })))}</div>
+  </div>`;
+  $("copycfg").onclick = (e) => copy(r.config_file, e.currentTarget);
+  if (entry) $("sharelink").onclick = (e) => copy(`${location.origin}${location.pathname}?result=${encodeURIComponent(entry.file)}`, e.currentTarget);
+  render(r, $("page"), names, entry);
+  charts = draw(document.querySelector('[data-bd="tc"]'), r, members, charName, new Set(members.map((m) => m.key)));
+}
 let latest = 0;
 async function show(file) {
   const turn = ++latest;
@@ -83,9 +118,9 @@ async function show(file) {
   $("find").value = entry ? label(entry) : "";
   let r;
   try { r = await (await fetchData(file)).json(); }
-  catch { if (turn === latest) $("page").innerHTML = `<div class="pickone">Could not load this team.</div>`; return; }
+  catch { if (turn === latest) { $("card").innerHTML = ""; $("page").innerHTML = `<div class="pickone">Could not load this team.</div>`; } return; }
   if (turn !== latest) return;
-  render(r, $("page"), names, entry);
+  paint(r, entry);
   $("cfg").value = r.config_file ?? "";
   $("status").textContent = "";
   history.replaceState(null, "", `?result=${encodeURIComponent(file)}${location.hash}`);
@@ -123,7 +158,7 @@ $("run").onclick = async () => {
     });
     if (turn !== latest) return;
     $("status").textContent = `Done: ${r.statistics.iterations} iterations in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
-    render(r, $("page"), names);
+    paint(r);
     $("find").value = "";
     history.replaceState(null, "", location.pathname);
   } catch (e) {
@@ -132,6 +167,7 @@ $("run").onclick = async () => {
     $("run").disabled = false;
   }
 };
+$("submitcfg").onclick = async () => (await import("./submit.js")).openSubmit($("cfg").value);
 const want = params.get("result");
 if (want) show(want);
 </script>

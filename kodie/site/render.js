@@ -1,5 +1,6 @@
 // Turns one gcsim result JSON (from flush(), kodie/tools/sim.mjs or gcsim.app) into a TC page.
 // Everything shown is read from the result; nothing here models damage.
+import { runErrors, runNotes } from "./rules.js";
 
 // gcsim's stat order (pkg/core/attributes/stats.go StatTypeString).
 const STAT = ["n/a", "def%", "def", "hp", "hp%", "atk", "atk%", "er", "em", "cr", "cd", "heal", "pyro%", "hydro%",
@@ -37,25 +38,11 @@ function bar(share, color) {
   return `<span class="bar"><span style="width:${w}%;background:${color}"></span></span>`;
 }
 
-function header(r, chars) {
-  const st = r.statistics;
-  const s = r.simulator_settings ?? {};
-  const targets = r.target_details ?? [];
-  const cards = chars.map((c) => `
-    <div class="card" style="--el:${c.color}">
-      <div class="name">${charName(c)} <span class="muted">C${c.cons ?? 0}</span></div>
-      <div>${esc(named("weapon_names", c.weapon.name))} <span class="muted">R${c.weapon.refine ?? 1}</span></div>
-      <div class="muted">${Object.entries(c.sets ?? {}).map(([k, n]) => `${esc(named("artifact_names", k))} ${n}pc`).join(", ") || "no set"}</div>
-      <div class="muted">Talents ${c.talents?.attack ?? "–"}/${c.talents?.skill ?? "–"}/${c.talents?.burst ?? "–"}</div>
-    </div>`).join("");
-  const enemy = targets.map((t) => `Lv${t.level}, ${pct(t.resist?.pyro ?? 0, 0)} RES`).join("; ");
-  return `<header>
-    <div class="cards">${cards}</div>
-    <p class="muted">${targets.length} target${targets.length === 1 ? "" : "s"} (${esc(enemy)}) ·
-      ${int(st.iterations)} iterations · ${dec(st.duration.mean, 1)} s per run ·
-      hitlag ${s.enable_hitlag ? "on" : "off"} · swap delay ${s.delays?.swap ?? "–"} f ·
-      engine <code>${esc((r.sim_version ?? "").slice(0, 9))}</code></p>
-  </header>`;
+function runFacts(r) {
+  const st = r.statistics, s = r.simulator_settings ?? {}, targets = r.target_details ?? [];
+  const enemy = targets.map((t) => `level ${t.level}, ${pct(t.resist?.pyro ?? 0, 0)} resistance`).join("; ");
+  return `<p class="muted">${targets.length} ${targets.length === 1 ? "enemy" : "enemies"} (${esc(enemy)}) · ${int(st.iterations)} iterations ·
+    ${dec(st.duration.mean, 1)} s per run · swap delay ${s.delays?.swap ?? "–"} f${s.enable_hitlag ? "" : " · hitlag off"}</p>`;
 }
 
 function histogram(d) {
@@ -71,7 +58,8 @@ function histogram(d) {
     <figcaption class="muted">Spread of team DPS over iterations, ${int(d.min)} to ${int(d.max)}</figcaption></figure>`;
 }
 
-function summary(st, chars, entry) {
+function summary(r, chars, entry) {
+  const st = r.statistics;
   const d = st.dps;
   // steady state (KodieCalcs headline, same number as the leaderboard card): first rotation excluded; members keep their share
   const steady = entry?.steady?.dps ?? null;
@@ -83,6 +71,7 @@ function summary(st, chars, entry) {
     <div class="big">${int(steady ?? d.mean)} <span class="muted">DPS${steady ? " · steady state, first rotation excluded" : ""}</span></div>
     ${steady ? `<p class="muted">Whole run ${int(d.mean)} DPS (first rotation included); the spread below is the whole run.</p>` : ""}
     <p class="muted">SD ${int(d.sd)} · min ${int(d.min)} · quartiles ${int(d.q1)} / ${int(d.q2)} / ${int(d.q3)} · max ${int(d.max)}</p>
+    ${runFacts(r)}
     ${histogram(d)}
     ${table(`<tr><th>Character</th><th>DPS</th><th>Share</th><th></th><th>SD</th></tr>${rows}`)}`);
 }
@@ -113,7 +102,7 @@ function timeline(st) {
   const ylab = yt.map((v) => `<span style="top:${(Y(v) / 50) * 100}%">${unit(v)}</span>`).join("");
   const ticks = [];
   for (let t = 0; t <= (n - 1) * sec; t += 10) ticks.push(`<span style="left:${x(t / sec)}%">${t}s</span>`);
-  return section("timeline", "Damage over time", `
+  return section("timeline", "DPS over time", `
     <div class="chart"><div class="ytitle">Team DPS</div><div class="yticks">${ylab}</div>
       <svg viewBox="0 0 100 50" preserveAspectRatio="none">${grid}
       <polyline points="${pts}" vector-effect="non-scaling-stroke" /></svg>
@@ -135,7 +124,8 @@ function sources(st, chars) {
   return section("sources", "Damage by source", blocks);
 }
 
-function rotation(st, chars) {
+function rotation(r, chars) {
+  const st = r.statistics, who = (k) => named("character_names", k), notes = [...runErrors(r, who), ...runNotes(r, who)];
   const rows = chars.map((c) => {
     const acts = sortedSources(st.character_actions?.[c.i]).filter(([k]) => k !== "swap");
     const field = mean(st.field_time?.[c.i]);
@@ -149,10 +139,13 @@ function rotation(st, chars) {
     `Target ${i + 1}: ${sortedSources(t).map(([k, v]) => `${esc(k)} ${dec(v.mean, 0)}%`).join(" · ") || "none"}`).join("<br>");
   return section("rotation", "Rotation",
     `${table(`<tr><th></th><th>Field time</th><th>Actions per run</th><th>Reactions triggered</th></tr>${rows}`)}
+     ${notes.length ? `<p class="muted">${notes.map(esc).join(". ")}.</p>` : ""}
      <p class="muted">Aura uptime on the enemy. ${aura || "–"}</p>`);
 }
 
-function energy(st, chars) {
+function energy(r, chars) {
+  // Most runs are simulated without holding Bursts back for energy, so there is no wait to show for them.
+  const st = r.statistics, waits = !r.simulator_settings?.ignore_burst_energy;
   const rows = chars.map((c) => {
     const got = sortedSources(st.total_source_energy?.[c.i]);
     const total = got.reduce((a, [, v]) => a + v.mean, 0);
@@ -160,11 +153,11 @@ function energy(st, chars) {
     const end = st.end_stats?.[c.i]?.ending_energy;
     return `<tr><td>${dot(c)}${charName(c)}</td>
       <td>${dec(total, 1)}</td><td class="src">${got.map(([k, v]) => `${esc(k)} ${dec(v.mean, 1)}`).join(" · ")}</td>
-      <td>${dec(end?.mean, 1)}</td><td class="${waited > 0 ? "warn" : ""}">${dec(waited, 2)} s</td></tr>`;
+      <td>${dec(end?.mean, 1)}</td>${waits ? `<td class="${waited > 0 ? "warn" : ""}">${dec(waited, 2)} s</td>` : ""}</tr>`;
   }).join("");
   return section("energy", "Energy",
-    table(`<tr><th></th><th>Received</th><th>By source</th><th>At end</th><th>Waited for burst</th></tr>${rows}`),
-    "Energy each character received per run, after ER. A non-zero wait means a burst was not ready when the rotation called for it.");
+    table(`<tr><th></th><th>Received</th><th>By source</th><th>At end</th>${waits ? "<th>Waited for burst</th>" : ""}</tr>${rows}`),
+    "Energy each character received per run, with their Energy Recharge.");
 }
 
 function stats(chars) {
@@ -180,25 +173,6 @@ function stats(chars) {
     "Stats at the start of a run: character, weapon, artifacts and static set or passive bonuses. Team buffs are not included.");
 }
 
-// Rotation checks from gcsim's counters (same rules as kodie/tools/precompute.mjs checks(); swap-cooldown waits are normal play).
-const WAITS = { insufficient_energy: "waited for energy", skill_cd: "waited for skill cooldown",
-  burst_cd: "waited for burst cooldown", insufficient_stamina: "ran out of stamina" };
-function rotationChecks(st, chars) {
-  const out = [];
-  chars.forEach((c) => {
-    const f = st.failed_actions?.[c.i] ?? {};
-    for (const [k, label] of Object.entries(WAITS)) { const m = f[k]?.mean ?? 0; if (m > 0.1) out.push(`${charName(c)}: ${label}, ${dec(m, 2)} s per run`); }
-    const q = st.character_actions?.[c.i]?.sources?.burst;
-    if (q && q.min !== q.max) out.push(`${charName(c)}: burst count varies ${q.min}–${q.max} between runs`);
-  });
-  return out.length ? `<div class="warnbox">Rotation checks: ${out.join(" · ")}</div>` : "";
-}
-function warnings(st) {
-  const w = Object.entries(st.warnings ?? {}).filter(([, v]) => v);
-  if (!w.length) return "";
-  return `<div class="warnbox">gcsim warnings: ${w.map(([k]) => esc(k.replace(/_/g, " "))).join(", ")}</div>`;
-}
-
 export function render(r, root, names = {}, entry = null) {
   NAMES = names;
   const st = r.statistics;
@@ -207,6 +181,6 @@ export function render(r, root, names = {}, entry = null) {
     share: st.character_dps[i].mean / st.dps.mean,
   }));
   const byDps = [...chars].sort((a, b) => b.dps.mean - a.dps.mean);
-  root.innerHTML = header(r, chars) + warnings(st) + rotationChecks(st, chars) + summary(st, byDps, entry) + timeline(st) +
-    sources(st, byDps) + rotation(st, chars) + energy(st, chars) + stats(chars);
+  root.innerHTML = summary(r, byDps, entry) + timeline(st) +
+    sources(st, byDps) + rotation(r, chars) + energy(r, chars) + stats(chars);
 }

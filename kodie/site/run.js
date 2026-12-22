@@ -1,16 +1,17 @@
 // Runs a config across several sim workers plus one aggregator, like gcsim.app's WasmExecutor
-// (simplified: no cancellation, no intermediate flushes). Resolves with the full result JSON.
+// (simplified: no intermediate flushes). Resolves with the full result JSON.
 export function defaultWorkers() {
   const cores = navigator.hardwareConcurrency || 4;
   return Math.min(Math.max(cores - 2, 2), 8);
 }
 
-export function runConfig(cfg, { iterations, workers = defaultWorkers(), onProgress } = {}) {
+export function runConfig(cfg, { iterations, workers = defaultWorkers(), onProgress, signal } = {}) {
   return new Promise((resolve, reject) => {
     const agg = new Worker("aggworker.js");
     const sims = Array.from({ length: workers }, () => new Worker("simworker.js"));
     const all = [agg, ...sims];
     const done = (fn, v) => { all.forEach((w) => w.terminate()); fn(v); };
+    signal?.addEventListener("abort", () => done(reject, new Error("Stopped.")), { once: true });
     let total = 0, requested = 0, completed = 0, waiting = all.length;
 
     const request = (w) => { if (requested < total) { requested++; w.postMessage({ type: "run" }); } };

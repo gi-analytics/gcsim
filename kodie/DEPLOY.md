@@ -53,6 +53,18 @@ never see a manifest pointing at files that are not there yet). `--force` re-upl
 Bucket CORS must allow GET from `https://gi.analytics.moe` and the `*.workers.dev` preview origins.
 The R2 signing code has not been exercised against a live bucket yet; do one small `--dir` test upload first.
 
+## Submitted runs
+
+`worker/index.js` answers `/api/*` only; pages never run code. A submission is checked against `site/rules.js` in the
+browser, simulated there, checked again by the Worker and stored in the KV namespace bound as `SUBMISSIONS` (created by the
+first deploy; no id in `wrangler.jsonc`). Nothing is published automatically.
+
+- Reading the queue needs the Worker secret `REVIEW_TOKEN` (Settings > Variables and Secrets, type Secret, any long random
+  text). Until it is set, visitors can submit but nobody can read the queue.
+- Review: `node kodie/tools/submissions.mjs pull DIR`, simulate with `precompute.mjs`, then `submissions.mjs review DIR`.
+- `site/roster.json` (characters, weapons, sets, accepted names) comes from `tools/roster.mjs`; re-run it when gcsim gains any.
+- Tests: `node --test kodie/tools/submissions.test.mjs`.
+
 ## Open decisions for the owner
 
 1. ~~Icons.~~ Done: `node kodie/tools/fetch-icons.mjs [resultsDir]` downloads every catalog icon from

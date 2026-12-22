@@ -1,21 +1,18 @@
 // Team leaderboard: reads results/summary.json, catalog.json and names.json from kodie/tools/precompute.mjs.
 // Filters live in the URL query, so "share view" is just the current address.
-import { loadData, iconUrl } from "./config.js";
+import { loadData } from "./config.js";
+import { cardMaker, copy, esc, int } from "./cards.js";
 import { panelHtml, draw, prefetch } from "./breakdown.js";
 import { onePerTeam } from "./presets.js";
 import { FILTER_DEFAULTS, readFilters, writeFilters, passesFilters, filterHtml, wireFilters } from "./filters.js";
 const tcHref = (file) => `tc.html?result=${encodeURIComponent(file)}`;
-const IMG = iconUrl;
 
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const int = (x) => Math.round(x).toLocaleString("en-US");
 const pct = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const fold = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 let TEAMS = [], CAT = { chars: {}, weapons: {}, sets: {} }, NAMES = {};
-const name = (kind, key) => NAMES[kind]?.[key] ?? cap(key);
-const charName = (k) => name("character_names", k);
+let CARDS = cardMaker(CAT, NAMES);
+const charName = (k) => CARDS.charName(k);
 
 // ---------- state <-> URL ----------
 const defaults = () => structuredClone({ sort: "dps", q: "", ...FILTER_DEFAULTS });
@@ -65,51 +62,6 @@ function visible() {
 }
 
 // ---------- rendering ----------
-const img = (icon, cls, alt) => (IMG(icon)
-  ? `<img class="${cls}" src="${IMG(icon)}" alt="${esc(alt)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${cls} noimg',textContent:'${esc(alt).slice(0, 1)}'}))">`
-  : `<span class="${cls} noimg">${esc(alt).slice(0, 1)}</span>`);
-
-function member(m) {
-  const c = CAT.chars[m.key] ?? {};
-  const w = CAT.weapons[m.weapon.key] ?? {};
-  const el = c.element ?? m.element;
-  const t = m.talents ?? {};
-  const sets = Object.entries(m.sets);
-  const setText = sets.map(([k, n]) => `${esc(name("artifact_names", k))} (${n})`).join(" / ") || "No set";
-  return `<article class="member" data-el="${esc(el)}" style="--el:var(--el-${esc(el)})">
-    <div class="mhead">
-      <div class="mtext">
-        <div class="mname"><span class="cons r${c.rarity ?? 4}">C${m.cons}</span> ${esc(charName(m.key))}</div>
-        <div class="msub">${cap(el)} • ${cap(c.weapon ?? "")}${t.attack === 10 && t.skill === 10 && t.burst === 10 ? "" : ` • ${t.attack ?? "–"}/${t.skill ?? "–"}/${t.burst ?? "–"}`}</div>
-        <div class="mshare">${pct(m.share)} DMG (${int(m.dps)} DPS)</div>
-      </div>
-      ${img(c.icon, "portrait", charName(m.key))}
-    </div>
-    <div class="gear">
-      ${img(w.icon, "wicon", name("weapon_names", m.weapon.key))}
-      <div class="gtext"><div class="wname" title="${esc(name("weapon_names", m.weapon.key))} R${m.weapon.refine}">${esc(name("weapon_names", m.weapon.key))} R${m.weapon.refine}</div>
-        <div class="sets" title="${setText}">${setText}</div></div>
-      <div class="seticons">${sets.map(([k]) => img(CAT.sets[k]?.icon, "sicon", name("artifact_names", k))).join("")}</div>
-    </div>
-    ${statBox(m)}
-  </article>`;
-}
-
-// Main stats (sands / goblet / circlet) and substat roll counts, as on the ZZZ cards: only substats above the
-// 2-roll baseline every stat gets, in a fixed order so cards compare at a glance.
-const STAT = { "hp%": "HP%", "atk%": "ATK%", "def%": "DEF%", em: "EM", er: "ER", cr: "CR", cd: "CD", heal: "Heal",
-  hp: "Flat HP", atk: "Flat ATK", def: "Flat DEF", "phys%": "Phys DMG" };
-const SUB_ORDER = ["cr", "cd", "atk%", "hp%", "def%", "em", "er", "atk", "hp", "def"];
-const statLabel = (k) => STAT[k] ?? (k.endsWith("%") ? `${cap(k.slice(0, -1))} DMG` : k.toUpperCase());
-function statBox(m) {
-  if (!m.mains && !m.subs) return "";
-  const subs = Object.entries(m.subs ?? {}).filter(([, n]) => n > 2)
-    .sort(([a], [b]) => (SUB_ORDER.indexOf(a) >>> 0) - (SUB_ORDER.indexOf(b) >>> 0))
-    .map(([k, n]) => `${n} ${esc(statLabel(k))}`).join(" / ");
-  return `<div class="stats">${m.mains ? `<div><span>Mainstats:</span> ${m.mains.map((k) => esc(statLabel(k))).join(" / ")}</div>` : ""}${
-    subs ? `<div><span>Substats:</span> ${subs}</div>` : ""}</div>`;
-}
-
 // Gap between gcsim and the KodieCalcs engine on the same build and actions (shown in details; publishing follows t.held).
 // Gap between our DPS and the first outside calc for the same team. Validation only; beyond REF_LIMIT it is flagged.
 const REF_LIMIT = 0.15;
@@ -131,12 +83,12 @@ function team(t, open) {
   ].join("");
   return `<section class="team${open ? " open" : ""}" id="${esc(t.id)}" aria-label="${esc(t.title)}">
     ${chips ? `<div class="thead">${chips}</div>` : ""}
-    <div class="members">${t.members.map(member).join("")}</div>
+    <div class="members">${t.members.map(CARDS.member).join("")}</div>
     <div class="tfoot">
       <div class="actions">
         <button class="btn" data-share="${esc(t.id)}">share</button>
         <a class="btn" href="${tcHref(t.file)}">team calc</a>
-        <a class="btn" href="${tcHref(t.file)}#config">config</a>
+        <button class="btn" data-config="${esc(t.file)}">copy config</button>
       </div>
       <div class="brand mono">gi.analytics.moe</div>
       <button class="score" data-toggle="${esc(t.id)}" aria-expanded="${open}">
@@ -199,6 +151,8 @@ function wire() {
       renderList();
     } else if (b.dataset.share) {
       await copy(`${location.origin}${location.pathname}#${b.dataset.share}`, b);
+    } else if (b.dataset.config) {
+      await copy(prefetch(b.dataset.config).then((r) => r.config_file), b);
     } else if (b.id === "shareview") {
       await copy(location.href, b);
     }
@@ -220,17 +174,10 @@ function wire() {
   });
 }
 
-async function copy(text, button) {
-  const el = button.querySelector(".lbl") ?? button;
-  const was = el.textContent;
-  try { await navigator.clipboard.writeText(text); el.textContent = "copied"; }
-  catch { el.textContent = "copy failed"; }
-  setTimeout(() => (el.textContent = was), 1200);
-}
-
 export async function start() {
   const load = (f, empty) => loadData(f, empty);
   [TEAMS, CAT, NAMES] = await Promise.all([load("summary.json", []), load("catalog.json", CAT), load("names.json", {})]);
+  CARDS = cardMaker(CAT, NAMES);
   readURL();
   document.getElementById("q").value = S.q;
   if (location.hash) opened.add(decodeURIComponent(location.hash.slice(1)));

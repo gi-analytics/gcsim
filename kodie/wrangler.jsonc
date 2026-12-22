@@ -1,14 +1,23 @@
 {
-  // Static-assets Worker for gi.analytics.moe. Built by Cloudflare Workers Builds from this repo (see DEPLOY.md).
+  // Static pages plus the submission endpoint (worker/index.js) for gi.analytics.moe. Built by Cloudflare Workers Builds from this repo (see DEPLOY.md).
   "name": "gi-analytics",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   "assets": {
     // Output of `node kodie/tools/build-site.mjs`: the pages plus the wasm. Data and icons are NOT in here; they
     // are served from R2 at gi-assets.analytics.moe (kodie/site/config.js).
     "directory": "./dist",
+    "binding": "ASSETS",
+    // Only the submission endpoint runs code; every page is served straight from the assets.
+    "run_worker_first": ["/api/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   },
+  // Submitted configs waiting for review. No id: the first deploy creates the namespace and later ones keep using it.
+  "kv_namespaces": [{ "binding": "SUBMISSIONS" }],
+  // Three submissions a minute per visitor.
+  "ratelimits": [{ "name": "SUBMIT_LIMIT", "namespace_id": "4101", "simple": { "limit": 3, "period": 60 } }],
+  // Reading the queue needs the secret REVIEW_TOKEN (Worker settings > Variables and Secrets). Without it the queue stays closed.
   "routes": [{ "pattern": "gi.analytics.moe", "custom_domain": true }],
   // workers.dev stays off: that URL skips the zone's rate limits and security rules. PR previews still work.
   "workers_dev": false,

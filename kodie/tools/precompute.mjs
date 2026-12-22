@@ -34,6 +34,7 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import os from "node:os";
 import { writeSummary } from "./summary.mjs";
+import { ROOT, charInfo, weaponInfo, setInfo } from "./catalog.mjs";
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith("--") ? [...acc, [a.slice(2), all[i + 1] && !all[i + 1].startsWith("--") ? all[i + 1] : true]] : acc), []),
@@ -42,7 +43,6 @@ if (!(args.wasm || args.native) || !args.configs || !args.out) {
   console.error("usage: precompute.mjs (--wasm F | --native EXE) --configs DIR --out DIR [--iters N]");
   process.exit(2);
 }
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 function header(name, cfg) {
   const lines = cfg.split(/\r?\n/);
@@ -65,58 +65,10 @@ function header(name, cfg) {
   };
 }
 
-// --- catalog: rarity / element / weapon class from pkg/catalog, icon names from the UI's asset maps ---
-const ELEMENT = { Fire: "pyro", Water: "hydro", Ice: "cryo", Electric: "electro", Wind: "anemo", Rock: "geo", Grass: "dendro" };
-const WEAPON = { SWORD_ONE_HAND: "sword", CLAYMORE: "claymore", POLE: "polearm", BOW: "bow", CATALYST: "catalyst" };
-
-function scanDm(file, fields) {
-  const out = {};
-  let cur = null;
-  for (const line of fs.readFileSync(path.join(ROOT, "pkg/catalog", file), "utf8").split("\n")) {
-    const key = line.match(/^\t\tKey:\s+"(\w+)"/);
-    if (key) { cur = out[key[1]] = {}; continue; }
-    if (!cur) continue;
-    for (const [field, re] of Object.entries(fields)) {
-      const m = line.match(re);
-      if (m && cur[field] == null) cur[field] = m[1];
-    }
-  }
-  return out;
-}
-const assets = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "ui/packages/workers/src/assets", f), "utf8"));
-
-// Icon names (game data) for characters and sets newer than the UI asset maps; the asset maps win once they have them.
-const EXTRA_ICONS = {
-  chars: { valeriy: "UI_AvatarIcon_Valeriy", vesna: "UI_AvatarIcon_Vesna", vodyanitsa: "UI_AvatarIcon_Vodyanitsa" },
-  sets: { epochaladvent: "UI_RelicIcon_15049_4" },
-};
-
+// --- catalog: rarity / element / weapon class / icon names (catalog.mjs), for the keys the teams use ---
 function catalog(used) {
-  const chars = scanDm("character.dm.go", {
-    rarity: /^\t\tRarity:\s+model\.QualityType_QUALITY_(\w+)/,
-    element: /^\t\tElement:\s+model\.ElementType_(\w+)/,
-    weapon: /^\t\tWeaponClass:\s+model\.WeaponType_WEAPON_(\w+)/,
-  });
-  const weapons = scanDm("weapon.dm.go", {
-    rarity: /^\t\tRarity:\s+(\d)/,
-    weapon: /^\t\tWeaponClass:\s+model\.WeaponType_WEAPON_(\w+)/,
-  });
-  const [charIcon, weaponIcon, setIcon] = ["character.dm.json", "weapon.dm.json", "artifact.dm.json"].map(assets);
   const pick = (keys, f) => Object.fromEntries([...keys].sort().map((k) => [k, f(k)]));
-  return {
-    chars: pick(used.chars, (k) => ({
-      rarity: chars[k]?.rarity === "ORANGE" ? 5 : chars[k]?.rarity === "PURPLE" ? 4 : null,
-      element: ELEMENT[chars[k]?.element] ?? null,
-      weapon: WEAPON[chars[k]?.weapon] ?? null,
-      icon: charIcon[k] ?? EXTRA_ICONS.chars[k] ?? null,
-    })),
-    weapons: pick(used.weapons, (k) => ({
-      rarity: weapons[k]?.rarity ? Number(weapons[k].rarity) : null,
-      weapon: WEAPON[weapons[k]?.weapon] ?? null,
-      icon: weaponIcon[k] ?? null,
-    })),
-    sets: pick(used.sets, (k) => ({ icon: setIcon[`${k}_flower`] ?? EXTRA_ICONS.sets[k] ?? null })),
-  };
+  return { chars: pick(used.chars, charInfo), weapons: pick(used.weapons, weaponInfo), sets: pick(used.sets, setInfo) };
 }
 
 // --- automatic checks from gcsim's own counters ---
