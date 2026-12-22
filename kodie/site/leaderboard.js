@@ -1,7 +1,7 @@
 // Team leaderboard: reads results/summary.json, catalog.json and names.json from kodie/tools/precompute.mjs.
 // Filters live in the URL query, so "share view" is just the current address.
 import { loadData } from "./config.js";
-import { cardMaker, cleanConfig, copy, esc, int } from "./cards.js";
+import { actionLabel, cardMaker, cleanConfig, copy, esc, int } from "./cards.js";
 import { panelHtml, draw, prefetch } from "./breakdown.js";
 import { onePerTeam } from "./presets.js";
 import { FILTER_DEFAULTS, readFilters, writeFilters, passesFilters, filterHtml, wireFilters } from "./filters.js";
@@ -86,9 +86,9 @@ function team(t, open) {
     <div class="members">${t.members.map(CARDS.member).join("")}</div>
     <div class="tfoot">
       <div class="actions">
-        <button class="btn" data-share="${esc(t.id)}">share</button>
-        <a class="btn" href="${tcHref(t.file)}">team calc</a>
-        <button class="btn" data-config="${esc(t.file)}">copy config</button>
+        <button class="btn" data-share="${esc(t.id)}" aria-label="Share">${actionLabel("share", "share")}</button>
+        <a class="btn" href="${tcHref(t.file)}" aria-label="Team calc">${actionLabel("calc", "team calc")}</a>
+        <button class="btn" data-config="${esc(t.file)}" aria-label="Copy config">${actionLabel("copy", "copy config")}</button>
       </div>
       <div class="brand mono">gi.analytics.moe</div>
       <button class="score" data-toggle="${esc(t.id)}" aria-expanded="${open}">
@@ -102,12 +102,25 @@ function team(t, open) {
 }
 
 const opened = new Set();
-function renderList() {
-  const list = visible();
+// Cards are added in batches as the visitor scrolls.
+const BATCH = 12;
+let LIST = [], shown = BATCH;
+const cardsHtml = (from, to) => LIST.slice(from, to).map((t) => team(t, opened.has(t.id))).join("");
+function loadMore() {
+  if (shown >= LIST.length) return false;
+  document.getElementById("teams").insertAdjacentHTML("beforeend", cardsHtml(shown, shown + BATCH));
+  shown += BATCH;
+  return true;
+}
+// keep: stay at the current length (a card was opened or closed); otherwise start again from the first batch.
+function renderList(keep = false) {
+  const list = LIST = visible();
+  shown = Math.max(keep ? shown : BATCH, list.findIndex((t) => opened.has(t.id)) + 1);
   document.getElementById("count").innerHTML = `<b>${list.length}</b> run${list.length === 1 ? "" : "s"}`;
   document.getElementById("qcount").innerHTML = `<b class="cyan">${list.length}</b> runs`;
+  document.getElementById("fshow").textContent = `${list.length} run${list.length === 1 ? "" : "s"}`;
   document.getElementById("teams").innerHTML = list.length
-    ? list.map((t) => team(t, opened.has(t.id))).join("")
+    ? cardsHtml(0, shown)
     : `<p class="empty muted">No team matches these filters.</p>`;
   writeURL();
   mountOpen(list);
@@ -148,7 +161,7 @@ function wire() {
       const wasOpen = opened.has(id);
       opened.clear();
       if (!wasOpen) opened.add(id);
-      renderList();
+      renderList(true);
     } else if (b.dataset.share) {
       await copy(`${location.origin}${location.pathname}#${b.dataset.share}`, b);
     } else if (b.dataset.config) {
@@ -184,5 +197,10 @@ export async function start() {
   renderFilters();
   renderList();
   wire();
+  const more = document.getElementById("more");
+  const seen = new IntersectionObserver((x) => {
+    if (x.some((e) => e.isIntersecting) && loadMore()) { seen.unobserve(more); seen.observe(more); } // still in reach: ask again
+  }, { rootMargin: "1000px" });
+  seen.observe(more);
   if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
 }

@@ -347,3 +347,70 @@ body:has(.searchbar) .sitefoot { padding-bottom: 84px; }
 .submit .out ul { margin: 6px 0 0; padding-left: 18px; } .submit .out li { margin: 3px 0; }
 .submit .out .notes { color: var(--text-muted); font-size: 12.5px; }
 @media (max-width: 640px) { .submit .two { grid-template-columns: 1fr; } .submit { padding: 16px; } }
+
+/* --- phones: one filter row with a fold-out tray, compact cards, icon buttons (as on ZZZ Analytics) --- */
+.fb .ftoggle, .fb .fsum, .fb .fapply, .actions .ic { display: none; }
+@media (max-width: 760px) {
+  .shell-main { padding: 10px 8px; }
+  .topbar .logo svg { display: block; width: 28px; height: 28px; }
+
+  .filters.fb { padding: 10px; margin-bottom: 12px; scroll-margin-top: 66px; }
+  .fb #filterbody { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; }
+  .fb .frow2, .fb .acts { display: contents; }
+  .fb .ftoggle { display: inline-flex; justify-content: center; flex: 1 1 auto; }
+  .fb .ftoggle:not(:focus-visible) { outline: 0; }
+  .fb .ftoggle[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
+  .fb .fcount { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--on-accent);
+    font: 700 11px/18px var(--mono); text-align: center; }
+  .fb .seg2 { order: 1; flex: 1 1 auto; }
+  .fb .seg2 button { flex: 1; padding: 0 12px; }
+  .fb #shareview { order: 1; flex: none; width: 38px; padding: 0; justify-content: center; }
+  .fb #shareview.said { width: auto; padding: 0 10px; }
+  .fb #shareview:not(.said) .lbl, .fb #shareview.said .ic, .fb #clear { display: none; }
+  .fb .fsum { display: block; order: 2; flex: 1 0 100%; font: 12px/1.4 var(--mono); color: var(--text-muted); }
+  .fb.is-open .fsum, .fb .tray { display: none; }
+  .fb .tray, .fb .fapply { order: 3; flex: 1 0 100%; }
+  .fb.is-open .tray { display: flex; }
+  .fb .tray .pill { height: 44px; flex: 1 1 0; }
+  .fb .tray .pill[data-r5] { flex: 1 0 100%; justify-content: space-between; }
+  .fb .pill select, .fb .sel select { font-size: 16px; }
+  .fb.is-open .fgrp.chars { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding-top: 12px;
+    grid-template-areas: "il m" "is is" "el el" "es es"; border-top: 1px solid var(--border-main); }
+  .fb .cg { display: contents; }
+  .fb .chars > .flab { display: none; }
+  .fb .inc .flab { grid-area: il; } .fb .inc .sel { grid-area: is; } .fb .sel.match { grid-area: m; }
+  .fb .exc .flab { grid-area: el; } .fb .exc .sel { grid-area: es; }
+  .fb .chars .sel { min-height: 44px; }
+  .fb.is-open .fapply { display: flex; gap: 8px; }
+  .fb .fapply button { height: 44px; padding: 0 16px; border: 1px solid var(--border-main); border-radius: 8px;
+    background: var(--bg-card); font: 600 14px var(--font); cursor: pointer; }
+  .fb .fapply .show { flex: 1; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 700; }
+
+  .team { padding: 10px; margin-bottom: 12px; }
+  .members { gap: 10px; }
+  .mhead { align-items: center; padding: 10px 12px; }
+  .mname { font-size: 14.4px; }
+  .portrait { width: 52px; height: 52px; }
+  .gear { gap: 10px; padding: 8px 12px; }
+  .member .stats { margin: 0; padding: 6px 12px; border: 0; border-top: 1px solid var(--border-main); border-radius: 0; font-size: 11.5px; }
+  .tfoot { grid-template-columns: auto 1fr; margin-top: 10px; padding: 8px 10px 8px 8px; }
+  .actions { flex-wrap: nowrap; gap: 6px; }
+  .actions .btn { display: grid; place-items: center; min-width: 36px; height: 36px; padding: 0; }
+  .actions .btn.said { padding: 0 8px; }
+  .actions .btn .ic { display: block; width: 17px; height: 17px; }
+  .actions .btn:not(.said) .lbl, .actions .btn.said .ic { display: none; }
+  .score { display: grid; grid-template: "d v" "c v" / 1fr auto; gap: 0 8px; min-height: 36px; text-align: right; }
+  .score > .muted { grid-area: c; font-size: 11.5px; } .score .help { display: none; }
+  .score .dps { grid-area: d; align-self: end; font-size: 16px; line-height: 1.25; }
+  .score .chev { grid-area: v; align-self: center; width: 20px; height: 20px; }
+
+  .bd-wrap { margin-top: 12px; padding-top: 12px; }
+  .bd-pies, .bd-units { gap: 10px; }
+  .bd-card { padding: 14px 10px; }
+  .bd-title { margin-bottom: 10px; }
+  .bd-unit { padding: 10px 6px; }
+  .bd-wrap .bd-card, .bd-wrap > .breakdown > .bd-card, .bd-wrap .bd-pies + .bd-card { margin: 10px 0 0; }
+
+  .doc section { padding: 16px 14px; }
+  .submit input, .submit textarea { font-size: 16px; }
+}

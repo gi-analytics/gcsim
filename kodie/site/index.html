@@ -91,7 +91,6 @@ select { background: var(--bg-subcard); border: 1px solid var(--border-main); bo
   .sliders { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
-  .filters { padding: 14px 16px; }
   .fhead { border-bottom: 0; padding-bottom: 0; }
   .fhead h1 { color: var(--accent); }
   .fhead #active { display: inline; font-size: 12px; color: var(--text-muted); }
@@ -104,7 +103,10 @@ select { background: var(--bg-subcard); border: 1px solid var(--border-main); bo
   .pickers label select { width: 100%; max-width: 260px; }
   .sliders { width: 100%; }
   .dgrid { grid-template-columns: 1fr; }
-  .searchbar { left: 50%; width: calc(100% - 32px); }
+  .searchbar { left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); width: calc(100% - 16px); }
+  .searchbar input { font-size: 16px; text-overflow: ellipsis; }
+  .fshelp { width: 32px; height: 32px; }
+  body:has(.filters.is-open) .searchbar { display: none; }
   .searchbar kbd { display: none; }
 }
 </style>
@@ -116,6 +118,7 @@ select { background: var(--bg-subcard); border: 1px solid var(--border-main); bo
   </section>
   <div class="fmeta"><span id="count"></span></div>
   <div id="teams"></div>
+  <div id="more" aria-hidden="true"></div>
   <div class="searchbar">
     <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M380 -320Q271 -320 195.5 -395.5Q120 -471 120 -580Q120 -689 195.5 -764.5Q271 -840 380 -840Q489 -840 564.5 -764.5Q640 -689 640 -580Q640 -536 626 -497Q612 -458 588 -428L812 -204Q823 -193 823 -176Q823 -159 812 -148Q801 -137 784 -137Q767 -137 756 -148L532 -372Q502 -348 463 -334Q424 -320 380 -320ZM380 -400Q455 -400 507.5 -452.5Q560 -505 560 -580Q560 -655 507.5 -707.5Q455 -760 380 -760Q305 -760 252.5 -707.5Q200 -655 200 -580Q200 -505 252.5 -452.5Q305 -400 380 -400Z"/></svg>
     <input id="q" type="search" placeholder="Search runs (try “Bennett C6”)" aria-label="Search runs">

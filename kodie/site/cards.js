@@ -61,6 +61,13 @@ export function cardMaker(CAT, NAMES) {
 // A team's config without the comment lines at the top, which are our own bookkeeping.
 export const cleanConfig = (text) => `${String(text ?? "").replace(/^#.*(\r?\n|$)/gm, "").trim()}\n`;
 
+// Card foot buttons: words on desktop, icons on phones (as on ZZZ Analytics).
+const ic = (d) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ACTION_ICONS = { share: ic('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'),
+  calc: ic('<path d="M9 3h6M10 3v6.5L4.6 18a2 2 0 0 0 1.7 3h11.4a2 2 0 0 0 1.7-3L14 9.5V3M7.5 15h9"/>'),
+  copy: ic('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>') };
+export const actionLabel = (icon, text) => `${ACTION_ICONS[icon]}<span class="lbl">${text}</span>`;
+
 // Copies text, or a promise of text (Safari only allows a copy started inside the click itself). The button says how it went.
 export async function copy(text, button) {
   const el = button.querySelector(".lbl") ?? button, was = button.dataset.was ??= el.textContent;
@@ -70,5 +77,6 @@ export async function copy(text, button) {
     else await navigator.clipboard.writeText(await text);
     el.textContent = "copied";
   } catch { el.textContent = "copy failed"; }
-  setTimeout(() => (el.textContent = was), 1200);
+  button.classList.add("said");
+  setTimeout(() => { el.textContent = was; button.classList.remove("said"); }, 1200);
 }

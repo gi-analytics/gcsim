@@ -47,7 +47,7 @@ import { shell } from "./shell.js";
 import { fetchData, loadData } from "./config.js";
 import { render } from "./render.js";
 import { runConfig, defaultWorkers } from "./run.js";
-import { cardMaker, cleanConfig, copy, esc, int } from "./cards.js";
+import { actionLabel, cardMaker, cleanConfig, copy, esc, int } from "./cards.js";
 import { panelHtml, draw } from "./breakdown.js";
 import { gearOf } from "./rules.js";
 
@@ -98,7 +98,7 @@ function paint(r, entry = null) {
   $("card").innerHTML = `<div class="team">
     <div class="members">${members.map(member).join("")}</div>
     <div class="tfoot">
-      <div class="actions"><button class="btn" id="copycfg" type="button">copy config</button>${entry ? `<button class="btn" id="sharelink" type="button">share</button>` : ""}</div>
+      <div class="actions"><button class="btn" id="copycfg" type="button" aria-label="Copy config">${actionLabel("copy", "copy config")}</button>${entry ? `<button class="btn" id="sharelink" type="button" aria-label="Share">${actionLabel("share", "share")}</button>` : ""}</div>
       <div class="brand mono">gi.analytics.moe</div>
       <div class="score">${entry ? `<span class="mono muted">cost: <b class="costv">${entry.cost}</b></span>` : ""}
         <span class="dps mono">${int(entry?.dps.mean ?? r.statistics.dps.mean)} <small>DPS</small></span></div>

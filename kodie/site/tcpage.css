@@ -60,4 +60,11 @@
   .tc td.barcell { display: none; }
   .tc th, .tc td { padding: 4px 5px; }
   .tc .big { font-size: 28px; }
+  .tc .finder input, .tc #iters, .tc textarea { font-size: 16px; }
+  .tc section { padding: 12px; }
+  .tc .big .muted { display: block; font-size: 13px; line-height: 1.4; }
+  .tc th:empty:not(:first-child) { display: none; } /* the bar column's header */
+  .tc td:first-child:has(.dot) { white-space: nowrap; }
+  .tc .tablewrap :is(th, td):first-child { position: sticky; left: 0; background: var(--panel); }
+  .tc .ticks span:not(:nth-child(3n + 1)) { display: none; }
 }

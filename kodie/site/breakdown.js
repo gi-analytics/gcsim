@@ -28,7 +28,10 @@ const theme = () => ({ text: css("--text-main"), muted: css("--text-muted"), bor
 const int = (x) => Math.round(x).toLocaleString("en-US");
 // Axis units: 5K, 1.5M, 20M.
 const unit = (v) => (Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e3 ? `${+(v / 1e3).toFixed(1)}K` : String(v));
-const pctLabel = (name, v, total) => `${name}: ${(total > 0 ? (v / total) * 100 : 0).toFixed(2)}%`;
+// Phones: shorter chart labels, so nothing is cut off at the card's edge.
+const narrow = () => window.innerWidth <= 760;
+const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+const pctLabel = (name, v, total) => `${narrow() ? clip(name, 16) : name}: ${(total > 0 ? (v / total) * 100 : 0).toFixed(narrow() ? 1 : 2)}%`;
 
 import { fetchData } from "./config.js";
 const cache = new Map();
@@ -67,7 +70,7 @@ function pie(canvas, entries, colors, t, unit) {
       plugins: {
         legend: { position: "right", labels: { color: t.text, font: { family: "Inter", size: 11 }, boxWidth: 10 } },
         tooltip: { backgroundColor: t.panel, titleColor: t.accent, bodyColor: t.text, borderColor: t.border, borderWidth: 1, padding: 10,
-          callbacks: { title: (items) => String(items[0]?.label ?? "").split(":")[0], label: (c) => `${unit === "DPS" ? int(c.raw) + " DPS" : int(c.raw) + " " + unit}` } },
+          callbacks: { title: (items) => entries[items[0]?.dataIndex]?.[0] ?? "", label: (c) => `${unit === "DPS" ? int(c.raw) + " DPS" : int(c.raw) + " " + unit}` } },
       },
     },
   });
@@ -107,17 +110,17 @@ export function draw(root, result, members, charName, known) {
   else emptyNote(q("bd-react"), "No reaction damage");
 
   // 2. top-10 sources
-  const rows = nm.flatMap((m, i) => Object.entries(st.source_dps[i]?.sources ?? {}).map(([n, v]) => ({ label: `${m.label} - ${n}`, dps: v.mean, color: m.color })))
+  const rows = nm.flatMap((m, i) => Object.entries(st.source_dps[i]?.sources ?? {}).map(([n, v]) => ({ label: `${m.label} - ${n}`, who: m.label, what: n, dps: v.mean, color: m.color })))
     .sort((a, b) => b.dps - a.dps).slice(0, 10);
   charts.push(new Chart(q("bd-src"), {
     type: "bar",
-    data: { labels: rows.map((r) => r.label), datasets: [{ label: "Action DPS", data: rows.map((r) => r.dps), backgroundColor: rows.map((r) => r.color), borderWidth: 0, barThickness: 20 }] },
+    data: { labels: rows.map((r) => (narrow() ? [clip(r.what.replace(/\s*\([^)]*\)\s*$/, ""), 20), r.who] : r.label)), datasets: [{ label: "Action DPS", data: rows.map((r) => r.dps), backgroundColor: rows.map((r) => r.color), borderWidth: 0, barThickness: 20 }] },
     options: {
       devicePixelRatio: 2, indexAxis: "y", responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { backgroundColor: t.panel, titleColor: t.accent, bodyColor: t.text, borderColor: t.border, borderWidth: 1,
-        callbacks: { label: (c) => ` ${int(c.raw)} DPS` } } },
-      scales: { x: { grid: { color: t.border }, ticks: { color: t.muted, font: { family: "JetBrains Mono", size: 11, weight: "500" }, callback: (v) => int(v) } },
-        y: { grid: { display: false }, ticks: { color: t.text, font: { family: "Inter", size: 11, weight: "600" } } } },
+        callbacks: { title: (items) => rows[items[0]?.dataIndex]?.label ?? "", label: (c) => ` ${int(c.raw)} DPS` } } },
+      scales: { x: { grid: { color: t.border }, ticks: { color: t.muted, font: { family: "JetBrains Mono", size: 11, weight: "500" }, maxRotation: 0, callback: (v) => (narrow() ? unit(v) : int(v)) } },
+        y: { grid: { display: false }, ticks: { color: t.text, autoSkip: false, font: { family: "Inter", size: narrow() ? 10 : 11, weight: "600" } } } },
     },
   }));
 

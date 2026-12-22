@@ -59,18 +59,20 @@ const FOOTER = `<footer class="sitefoot">
     Genshin Impact and its characters, names and artwork are trademarks and copyright of COGNOSPHERE PTE. LTD.</p>
 </footer>`;
 
+const LOGO = `<svg class="bloom" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g fill="currentColor"><path transform="rotate(0 12 12)" d="M12 11.2C9.6 9.4 8.6 6.6 9.6 4.2c.6-1.4 1.6-1.9 2.4-1.2.8-.7 1.8-.2 2.4 1.2 1 2.4 0 5.2-2.4 7Z"/><path transform="rotate(72 12 12)" d="M12 11.2C9.6 9.4 8.6 6.6 9.6 4.2c.6-1.4 1.6-1.9 2.4-1.2.8-.7 1.8-.2 2.4 1.2 1 2.4 0 5.2-2.4 7Z"/><path transform="rotate(144 12 12)" d="M12 11.2C9.6 9.4 8.6 6.6 9.6 4.2c.6-1.4 1.6-1.9 2.4-1.2.8-.7 1.8-.2 2.4 1.2 1 2.4 0 5.2-2.4 7Z"/><path transform="rotate(216 12 12)" d="M12 11.2C9.6 9.4 8.6 6.6 9.6 4.2c.6-1.4 1.6-1.9 2.4-1.2.8-.7 1.8-.2 2.4 1.2 1 2.4 0 5.2-2.4 7Z"/><path transform="rotate(288 12 12)" d="M12 11.2C9.6 9.4 8.6 6.6 9.6 4.2c.6-1.4 1.6-1.9 2.4-1.2.8-.7 1.8-.2 2.4 1.2 1 2.4 0 5.2-2.4 7Z"/></g><circle cx="12" cy="12" r="1.6" fill="var(--bg-nav)"/></svg>`;
+
 export function shell(page, title) {
   const item = (tag, attrs, icon, label) => `<${tag} class="rail-item" ${attrs}><span class="rail-icon">${icon}</span><span class="rail-label">${label}</span></${tag}>`;
   const links = NAV.map((n) => !n.href ? item("button", 'type="button" id="submitrun"', ICONS[n.id], n.tip) : item("a", `href="${n.href}"${n.id === page ? ' aria-current="page"' : ""}`, ICONS[n.id], n.tip)).join("");
   document.body.insertAdjacentHTML("afterbegin", `
     <nav class="rail" aria-label="Site">
       ${SWITCH}
-      <a class="rail-brand" href="index.html"><span class="logo"><svg class="bloom" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g fill="currentColor"><path transform="rotate(0 12 12)" d="M12 11.2C9.6 9.4 8.6 6.6 9.6 4.2c.6-1.4 1.6-1.9 2.4-1.2.8-.7 1.8-.2 2.4 1.2 1 2.4 0 5.2-2.4 7Z"/><path transform="rotate(72 12 12)" d="M12 11.2C9.6 9.4 8.6 6.6 9.6 4.2c.6-1.4 1.6-1.9 2.4-1.2.8-.7 1.8-.2 2.4 1.2 1 2.4 0 5.2-2.4 7Z"/><path transform="rotate(144 12 12)" d="M12 11.2C9.6 9.4 8.6 6.6 9.6 4.2c.6-1.4 1.6-1.9 2.4-1.2.8-.7 1.8-.2 2.4 1.2 1 2.4 0 5.2-2.4 7Z"/><path transform="rotate(216 12 12)" d="M12 11.2C9.6 9.4 8.6 6.6 9.6 4.2c.6-1.4 1.6-1.9 2.4-1.2.8-.7 1.8-.2 2.4 1.2 1 2.4 0 5.2-2.4 7Z"/><path transform="rotate(288 12 12)" d="M12 11.2C9.6 9.4 8.6 6.6 9.6 4.2c.6-1.4 1.6-1.9 2.4-1.2.8-.7 1.8-.2 2.4 1.2 1 2.4 0 5.2-2.4 7Z"/></g><circle cx="12" cy="12" r="1.6" fill="var(--bg-nav)"/></svg></span><span class="rail-label">gi analytics</span></a>${links}<div class="spacer"></div>
+      <a class="rail-brand" href="index.html"><span class="logo">${LOGO}</span><span class="rail-label">gi analytics</span></a>${links}<div class="spacer"></div>
       ${item("button", 'type="button" id="theme" aria-label="Switch light or dark theme"', ICONS.theme, "Light / dark")}
       ${item("a", 'href="https://discord.gg/Tsx2CYGzna" target="_blank" rel="noopener noreferrer" data-discord', ICONS.discord, "Discord")}
     </nav>
     <div class="topbar"><button id="menu" aria-label="Menu">${ICONS.menu}</button>
-      <span class="logo">gi.a</span><span class="page">${title}</span></div>`);
+      <span class="logo">${LOGO}</span><span class="page">${title}</span></div>`);
   document.querySelector(".shell-main")?.insertAdjacentHTML("afterend", FOOTER);
   document.getElementById("theme").onclick = () => {
     const dark = (document.documentElement.dataset.theme ?? "dark") === "dark";
