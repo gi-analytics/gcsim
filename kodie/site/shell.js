@@ -32,10 +32,9 @@ if (initial) document.documentElement.dataset.theme = initial;
 const withData = (href) => href;
 
 // Footer on every page: gcsim credit, AGPL source link, trademark disclaimer, Privacy / Terms.
-// TODO: replace the source link once the fork is published (placeholder: https://github.com/KodieCalcs/gcsim).
 const FOOTER = `<footer class="sitefoot">
   <p>Simulations by <a href="https://github.com/genshinsim/gcsim">gcsim</a> (AGPLv3), run on a fork.
-    Source: <a href="https://github.com/KodieCalcs/gcsim">github.com/KodieCalcs/gcsim</a>.</p>
+    Source: <a href="https://github.com/gi-analytics/gcsim">github.com/gi-analytics/gcsim</a>.</p>
   <p>Genshin Impact is a trademark of HoYoverse; this site is not affiliated with or endorsed by HoYoverse.</p>
   <nav aria-label="Legal"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="about.html">About</a></nav>
 </footer>`;

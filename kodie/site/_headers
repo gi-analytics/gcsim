@@ -1,3 +1,7 @@
 # Unlisted until launch: keeps search engines out. Remove at launch.
 /*
   X-Robots-Tag: noindex
+
+# The .partN names have no known type, and Cloudflare only compresses types it knows.
+/wasm/main.wasm.*
+  Content-Type: application/wasm
