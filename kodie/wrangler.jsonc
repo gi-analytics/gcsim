@@ -8,8 +8,9 @@
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
-  }
-  // Left for the account owner:
-  // "routes": [{ "pattern": "gi.analytics.moe", "custom_domain": true }],
-  // "workers_dev": true   // PR previews use *.workers.dev URLs
+  },
+  "routes": [{ "pattern": "gi.analytics.moe", "custom_domain": true }],
+  // workers.dev stays off: that URL skips the zone's rate limits and security rules. PR previews still work.
+  "workers_dev": false,
+  "preview_urls": true
 }
