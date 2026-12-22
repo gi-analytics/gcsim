@@ -159,17 +159,27 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 
 // gradientDetonation: his own Overloaded Core with at least one Beacon. The graph runs on his hitlag clock
 // (QueueCharTask); the Beacon / Core timers run on the field clock.
+// Its frames count from a neutral input; out of a Normal there is no ExtraAttack_BS opening (attackToGradient), so that
+// input lies gdSpecialBsStart before the press (lead).
 func (c *char) gradientDetonation() action.Info {
+	lead := 0.0
+	if c.Core.Player.CurrentState() == action.NormalAttackState {
+		lead = gdSpecialBsStart
+	}
 	limit := c.beaconCap()
 	var c6 *c6State
 	if c.Base.Cons >= 6 {
 		c6 = &c.c6
 	}
-	predicted := gradientSchedule(c.count(), c.pendingCreations(gdPredictFrames), limit, c6)
+	created := c.pendingCreations(gdPredictFrames)
+	for i := range created {
+		created[i] += lead
+	}
+	predicted := gradientSchedule(c.count(), created, limit, c6)
 	placed := predicted >= 0
 	end := predicted
 	if !placed {
-		end = float64(chargeFrames[action.InvalidAction])
+		end = float64(chargeFrames[action.InvalidAction]) + lead
 	}
 	press := c.Core.F
 	stall := func(why string) {
@@ -177,13 +187,17 @@ func (c *char) gradientDetonation() action.Info {
 			Write("press", press).Write("reason", why)
 	}
 
+	// cur is the graph frame of the running step. A step queued right after a hit landed waits out that hit's hitlag:
+	// QueueCharTask extends only the tasks queued before the hit.
 	cur := 0
+	frozen := 0
 	atFrame := func(frame float64, fn func()) {
-		f := int(math.Round(frame))
+		f := int(math.Round(frame - lead))
 		c.QueueCharTask(func() {
 			cur = f
+			frozen = 0
 			fn()
-		}, max(0, f-cur))
+		}, max(0, f-cur)+frozen)
 	}
 	ap := combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 3)
 
@@ -258,6 +272,9 @@ func (c *char) gradientDetonation() action.Info {
 					HitlagFactor:     0.01,
 				}
 				c.Core.QueueAttack(ai, ap, 0, 0)
+				if c.Core.Flags.EnableHitlag {
+					frozen = int(math.Ceil(ai.HitlagHaltFrames * (1 - ai.HitlagFactor)))
+				}
 				c.consume(1)
 				if finish {
 					return
@@ -273,9 +290,9 @@ func (c *char) gradientDetonation() action.Info {
 	})
 
 	return action.Info{
-		Frames:          func(action.Action) int { return int(math.Round(end)) },
+		Frames:          func(action.Action) int { return int(math.Round(end - lead)) },
 		AnimationLength: 600,
-		CanQueueAfter:   gdPreHit,
+		CanQueueAfter:   gdPreHit - int(lead),
 		State:           action.ChargeAttackState,
 	}
 }

@@ -25,6 +25,9 @@ const (
 	triumphFrames  = 33
 	triumphHitmark = 28
 
+	// impact hitlag of the Crown's second stage, seconds at factor 0.01; the first and third stages have none
+	crownHalt = 0.02
+
 	// Palestar Crown: a 2s attack for 20.3s; stages at +0.4 / +0.5 / +0.7s.
 	crownInterval   = 120
 	crownExtra      = 18
@@ -56,7 +59,7 @@ const (
 )
 
 func (c *char) radiance() radiance {
-	if c.StatusIsActive(reactable.PolestarFieldKey) {
+	if reactable.StellarConductRadiance(c.Core) {
 		return radianceSSC
 	}
 	if c.StatusIsActive(reactable.RadianceSwirlKey) {
@@ -70,7 +73,7 @@ func (c *char) ap() info.AttackPattern {
 }
 
 // cryoHit deals one Cryo hit now.
-func (c *char) cryoHit(abil string, tag attacks.AttackTag, icdTag attacks.ICDTag, grp attacks.ICDGroup, dur info.Durability, mult float64, cb info.AttackCBFunc) {
+func (c *char) cryoHit(abil string, tag attacks.AttackTag, icdTag attacks.ICDTag, grp attacks.ICDGroup, dur info.Durability, mult, halt float64, cb info.AttackCBFunc) {
 	ai := info.AttackInfo{
 		ActorIndex: c.Index(),
 		Abil:       abil,
@@ -81,6 +84,10 @@ func (c *char) cryoHit(abil string, tag attacks.AttackTag, icdTag attacks.ICDTag
 		Element:    attributes.Cryo,
 		Durability: dur,
 		Mult:       mult,
+
+		HitlagHaltFrames: halt * 60,
+		HitlagFactor:     0.01,
+		HitlagTimersOnly: true, // durations already contain her hitlag
 	}
 	if cb != nil {
 		c.Core.QueueAttack(ai, c.ap(), 0, 0, cb)
@@ -91,7 +98,7 @@ func (c *char) cryoHit(abil string, tag attacks.AttackTag, icdTag attacks.ICDTag
 
 // stellarHit deals one Stellar Glimmer hit now in the current Radiance form. Love rows with no Radiance take the
 // Stellar-Conduct form (orElseSSC); Honor rows have no Cryo form and are skipped with a warning.
-func (c *char) stellarHit(abil string, ssc, ssw float64, orElseSSC bool, talentMult float64) {
+func (c *char) stellarHit(abil string, ssc, ssw float64, orElseSSC bool, talentMult, halt float64) {
 	ai := info.AttackInfo{
 		ActorIndex:       c.Index(),
 		Abil:             abil,
@@ -101,6 +108,9 @@ func (c *char) stellarHit(abil string, ssc, ssw float64, orElseSSC bool, talentM
 		Element:          attributes.Cryo,
 		Durability:       0,
 		IgnoreDefPercent: 1,
+		HitlagHaltFrames: halt * 60,
+		HitlagFactor:     0.01,
+		HitlagTimersOnly: true, // durations already contain her hitlag
 	}
 	switch c.radiance() {
 	case radianceSSC:
@@ -165,7 +175,7 @@ func (c *char) tapSkill() (action.Info, error) {
 	c.c6LoveTrigger()
 
 	c.Core.Tasks.Add(func() {
-		c.cryoHit("Tap Skill", attacks.AttackTagElementalArt, attacks.ICDTagNone, attacks.ICDGroupDefault, 25, skillTap[c.TalentLvlSkill()], c.particleCB)
+		c.cryoHit("Tap Skill", attacks.AttackTagElementalArt, attacks.ICDTagNone, attacks.ICDGroupDefault, 25, skillTap[c.TalentLvlSkill()], 0, c.particleCB)
 		c.crownEnd = c.Core.F + crownDuration + crownExtra
 		c.crownSrc++
 		src := c.crownSrc
@@ -186,18 +196,18 @@ func (c *char) crownTick(src int) {
 	}
 	lvl := c.TalentLvlSkill()
 	c.Core.Tasks.Add(func() {
-		c.cryoHit("Palestar Crown", attacks.AttackTagElementalArt, attacks.ICDTagAnastasyaCrown, attacks.ICDGroupAnastasyaCrown, 25, crownCryo[lvl], nil)
+		c.cryoHit("Palestar Crown", attacks.AttackTagElementalArt, attacks.ICDTagAnastasyaCrown, attacks.ICDGroupAnastasyaCrown, 25, crownCryo[lvl], 0, nil)
 	}, crownStage1)
 	c.Core.Tasks.Add(func() {
 		if c.radiance() != radianceNone {
-			c.stellarHit("Palestar Crown", crownSSC[lvl], crownSSw[lvl], true, 1)
+			c.stellarHit("Palestar Crown", crownSSC[lvl], crownSSw[lvl], true, 1, crownHalt)
 		} else {
-			c.cryoHit("Palestar Crown", attacks.AttackTagElementalArt, attacks.ICDTagAnastasyaCrown, attacks.ICDGroupAnastasyaCrown, 25, crownCryo[lvl], nil)
+			c.cryoHit("Palestar Crown", attacks.AttackTagElementalArt, attacks.ICDTagAnastasyaCrown, attacks.ICDGroupAnastasyaCrown, 25, crownCryo[lvl], crownHalt, nil)
 		}
 		// the third stage exists only while To the New World's handler does
 		if c.Core.F < c.qEnd {
 			c.Core.Tasks.Add(func() {
-				c.stellarHit("Palestar Crown Additional", crownExtraSSC[c.TalentLvlBurst()], crownExtraSSw[c.TalentLvlBurst()], true, 1)
+				c.stellarHit("Palestar Crown Additional", crownExtraSSC[c.TalentLvlBurst()], crownExtraSSw[c.TalentLvlBurst()], true, 1, 0)
 			}, crownStage3-crownStage2)
 		}
 	}, crownStage2)
@@ -234,7 +244,7 @@ func (c *char) loveBurst() (action.Info, error) {
 		if src == c.qSrc {
 			c.qBonusEnd = c.Core.F + loveQDuration
 		}
-		c.cryoHit("To the New World", attacks.AttackTagElementalBurst, attacks.ICDTagNone, attacks.ICDGroupDefault, 25, burstLove[c.TalentLvlBurst()], nil)
+		c.cryoHit("To the New World", attacks.AttackTagElementalBurst, attacks.ICDTagNone, attacks.ICDGroupDefault, 25, burstLove[c.TalentLvlBurst()], 0, nil)
 	}, loveQHitmark)
 	c.Core.Tasks.Add(func() {
 		if src == c.qSrc {
@@ -316,7 +326,7 @@ func (c *char) triumph() (action.Info, error) {
 	c.sealStarted = false
 	c.graceEnd = never
 	c.Core.Tasks.Add(func() {
-		c.stellarHit("Triumph", triumphSSC[c.TalentLvlBurst()], triumphSSw[c.TalentLvlBurst()], true, 1)
+		c.stellarHit("Triumph", triumphSSC[c.TalentLvlBurst()], triumphSSw[c.TalentLvlBurst()], true, 1, 0)
 	}, triumphHitmark)
 	return action.Info{
 		Frames:          frames.NewAbilFunc(triumphFramesSlice),

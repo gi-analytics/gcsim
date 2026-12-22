@@ -12,11 +12,26 @@ var StellarconductMult = []float64{1, 1.45, 1.5, 1.55, 1.6, 1.65, 1.7, 1.75, 1.8
 const (
 	PolestarFieldKey       = "polestar-field"
 	StellarConductShredKey = PolestarFieldKey + "-phys-shred"
+	// StellarConductRadianceKey: status on the enemies in a Polestar Field, see StellarConductRadiance.
+	StellarConductRadianceKey = PolestarFieldKey + "-radiance"
 	// PolestarFieldByOwnerKey: a Stellar-Conduct reaction creates no Starlight Prism, so it neither creates nor
 	// refreshes a Polestar Field; the kit that sets it (Mitya: Gradient Beacons) holds the field itself through
 	// HoldPolestarField / EndPolestarField.
 	PolestarFieldByOwnerKey = "polestar-field-by-owner"
 )
+
+// StellarConductRadiance reports whether Radiance: Stellar-Conduct is on: while an enemy carries the field's debuff (2s,
+// applied on entering the field, every 1s inside it and on leaving it). Radiance therefore
+// ends 2s after the field, plus the enemy's hitlag in that tail. PolestarFieldKey on a character is the separate 5s team
+// buff that owns the stacks.
+func StellarConductRadiance(c *core.Core) bool {
+	for _, t := range c.Combat.Enemies() {
+		if e, ok := t.(info.Enemy); ok && e.StatusIsActive(StellarConductRadianceKey) {
+			return true
+		}
+	}
+	return false
+}
 
 func (r *Reactable) TryStellarConduct(a *info.AttackEvent) bool {
 	if a.Info.Durability < info.ZeroDur {

@@ -63,6 +63,7 @@ type AttackInfo struct {
 	CanBeDefenseHalted   bool    // for whacking ruin gaurds
 	IsDeployable         bool    // if this is true, then hitlag does not affect owner
 	HitlagOnHeadshotOnly bool    // if this is true, will only apply if HitWeakpoint is also true
+	HitlagTimersOnly     bool    // action lengths already contain this hitlag: it extends the owner's timers, not the action
 }
 
 type Snapshot struct {

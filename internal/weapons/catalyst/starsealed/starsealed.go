@@ -15,6 +15,7 @@ import (
 type Weapon struct {
 	Index  int
 	stacks int
+	core   *core.Core
 	char   *character.CharWrapper
 }
 
@@ -26,7 +27,7 @@ func (w *Weapon) SetIndex(idx int) { w.Index = idx }
 func (w *Weapon) Init() error      { return nil }
 
 func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) (info.Weapon, error) {
-	w := &Weapon{char: char}
+	w := &Weapon{core: c, char: char}
 	multiplier := 0.75 + (0.25 * float64(p.Refine))
 	critDmg := 0.24 * multiplier
 	skillEM := 48 * multiplier
@@ -111,5 +112,5 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 }
 
 func (w *Weapon) isStellarRadiance() bool {
-	return w.char.StatusIsActive(reactable.PolestarFieldKey)
+	return reactable.StellarConductRadiance(w.core)
 }

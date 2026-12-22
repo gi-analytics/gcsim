@@ -10,8 +10,8 @@
 //     37f, the first Horn at 225f and later ones every 180f.
 //   - Wandering Vortex (A1): a vortex created while the Song lasts, or present when it starts, is Wandering. It is
 //     the ordinary vortex (same timer, stacks and damage); only its A1 / A4 / C2 effects differ.
-//   - A4 on a Stellar Swirl or a vortex detonation spends one stack per reaction attack and adds the flat DMG to
-//     every contribution.
+//   - A4 on a Stellar Swirl or a vortex detonation spends at most one stack per pool and reaction attack: Lead Vocal
+//     for the active contributor's share, Chorus for the off-field shares. The flat is added after the reaction factor.
 //   - Normal / Charged / Plunging Attacks and the hold Skill are not implemented.
 package vodyanitsa
 
@@ -59,6 +59,12 @@ const (
 	c6Damage = 0.6
 )
 
+// a4Share is one pool's part in a reaction attack.
+type a4Share struct {
+	decided bool
+	flat    float64
+}
+
 type char struct {
 	*tmpl.Character
 
@@ -75,10 +81,10 @@ type char struct {
 	chorus    int
 	stacksEnd int
 	sswAttack int // count of Stellar Swirl reactions (the attack identity)
-	swirler   int // member who made the last Stellar Swirl
 	spentID   int // last reaction attack decided
 	spentKind int // 0 Stellar Swirl, 1 detonation
-	spentFlat float64
+	// that attack's shares: 0 the active contributor (Lead Vocal), 1 the off-field contributors (Chorus)
+	spentShares [2]a4Share
 
 	// cons
 	c1Token int

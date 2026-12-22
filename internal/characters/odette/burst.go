@@ -85,8 +85,6 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 			Mult:       burstFinal[c.TalentLvlBurst()],
 		}
 		c.Core.QueueAttack(aiFinal, ap, 0, 0)
-
-		c.addSwansDreamBuff()
 	}, finalHitmark)
 
 	// If the dance double is already on the field, we don't reset the attack order after burst
@@ -96,7 +94,11 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		nextAttack = c.danceDoubleNextAtk
 		refresh = true
 	}
-	c.QueueCharTask(func() { c.startDanceDouble(nextAttack, burstFirstTickDelay, refresh) }, burstSummonFrame)
+	// Snow Swan's Dream starts with the Double; the final slash only deals damage.
+	c.QueueCharTask(func() {
+		c.addSwansDreamBuff()
+		c.startDanceDouble(nextAttack, burstFirstTickDelay, refresh)
+	}, burstSummonFrame)
 
 	c.AddStatus(skillRecastKey, 6*60+burstSummonFrame, false)
 	c.ConsumeEnergy(7)

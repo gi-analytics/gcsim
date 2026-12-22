@@ -126,7 +126,9 @@ type CharWrapper struct {
 	// hitlag stuff
 	TimePassed   int // how many frames have passed since start of sim
 	frozenFrames int // how many frames are we still frozen for
-	queue        *task.Handler
+
+	timerHitlagEnd int // ApplyTimerHitlag: last frame already counted
+	queue          *task.Handler
 }
 
 func New(

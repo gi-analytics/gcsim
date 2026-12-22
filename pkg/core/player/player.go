@@ -228,6 +228,16 @@ func (h *Handler) RestoreStam(v float64) {
 	}
 }
 
+// ApplyTimerHitlag is ApplyHitlag for attacks whose action lengths already contain the hitlag
+// (AttackInfo.HitlagTimersOnly): the character's statuses and infusion are extended, the running action is not.
+func (h *Handler) ApplyTimerHitlag(char int, factor, dur float64) {
+	if char != h.active {
+		return
+	}
+	h.chars[char].ApplyTimerHitlag(factor, dur)
+	h.ExtendInfusion(char, factor, dur)
+}
+
 func (h *Handler) ApplyHitlag(char int, factor, dur float64) {
 	// make sure we only apply hitlag if this character is on field
 	if char != h.active {

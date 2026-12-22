@@ -11,11 +11,11 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/info"
 )
 
-// Charged Attack: 55f (every next action), hit at 30f, two Wind Pinions at 32.5f in Armed for Action.
+// Charged Attack: 50f before hitlag (every next action), hit at 30f, two Wind Pinions at 32.5f in Armed for Action.
 var chargeFrames []int
 
 const (
-	chargeLength  = 55
+	chargeLength  = 50
 	chargeHitmark = 30
 )
 

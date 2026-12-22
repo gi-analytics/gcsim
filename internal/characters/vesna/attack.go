@@ -13,11 +13,11 @@ import (
 
 const normalHitNum = 6
 
-// Normal Attack frames: action length (every next action), hit marks and Wind Pinion summons (frames from the press),
+// Normal Attack frames: action length (every next action, before hitlag: impact hitlag extends it), hit marks and Wind Pinion summons (frames from the press),
 // and impact hitlag (halt seconds; factor 0.01, defense-halted).
 var (
 	attackFrames   [][]int
-	attackLength   = []int{30, 29, 34, 46, 40, 54}
+	attackLength   = []int{24, 23, 28, 34, 34, 48}
 	attackHitmarks = [][]float64{{11}, {17.5}, {10.8, 21.6}, {22.8}, {19.8}, {28}}
 	attackPinions  = [][]float64{{10.1}, {14.3}, {8.6, 21.2}, {18.3}, {12.3}, {0, 14.4, 28.8}}
 	attackHitlag   = []float64{0.05, 0.05, 0.03, 0.02, 0.03, 0.08}

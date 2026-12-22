@@ -30,7 +30,7 @@ const (
 	a4AtkSpdStack = 0.2
 )
 
-func (c *char) radiance() bool { return c.StatusIsActive(reactable.PolestarFieldKey) }
+func (c *char) radiance() bool { return reactable.StellarConductRadiance(c.Core) }
 
 // Stellar Jubilee: party Superconduct becomes Stellar-Conduct; Base Stellar-Conduct DMG +0.7% per 100
 // of Danica's ATK, max 14%.

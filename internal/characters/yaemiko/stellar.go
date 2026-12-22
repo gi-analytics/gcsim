@@ -109,5 +109,5 @@ func (c *char) isRadianceSSC() bool {
 	if !c.revelation {
 		return false
 	}
-	return c.StatusIsActive(reactable.PolestarFieldKey)
+	return reactable.StellarConductRadiance(c.Core)
 }

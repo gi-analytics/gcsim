@@ -17,6 +17,8 @@ var (
 	attackToNext   = []int{29, 31, 48}
 	attackToCharge = []int{30, 31, 48}
 	attackRun      = []int{46, 51, 59}
+	// N -> Gradient Detonation: the first whole frame after the hit; attackToCharge is the plain CA's gate.
+	attackToGradient = []int{18, 19, 31}
 )
 
 const normalHitNum = 3
@@ -47,8 +49,15 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 
 	defer c.AdvanceNormalIndex()
 
+	n, normal := c.NormalCounter, frames.NewAttackFunc(c.Character, attackFrames)
 	return action.Info{
-		Frames:          frames.NewAttackFunc(c.Character, attackFrames),
+		Frames: func(next action.Action) int {
+			// checked at the cut, not at the Normal's press
+			if next == action.ActionCharge && c.gradientReady() {
+				return attackToGradient[n]
+			}
+			return normal(next)
+		},
 		AnimationLength: attackFrames[c.NormalCounter][action.InvalidAction],
 		CanQueueAfter:   hit,
 		State:           action.NormalAttackState,

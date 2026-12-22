@@ -13,6 +13,8 @@ var skillFrames []int
 
 const skillParticleICDKey = "sandrone-particle-icd"
 
+var prismShotFrames = []int{15, 30}
+
 func init() {
 	skillFrames = frames.InitAbilSlice(46) // E -> CA
 	skillFrames[action.ActionAttack] = 10
@@ -36,26 +38,28 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 
 	bonusMult := 1 + c.a1OnSkillBonusMult()
 
-	c.QueueCharTask(func() {
-		ai := info.AttackInfo{
-			ActorIndex: c.Index(),
-			Abil:       "Prism Shot",
-			AttackTag:  attacks.AttackTagElementalArt,
-			ICDTag:     attacks.ICDTagNone,
-			ICDGroup:   attacks.ICDGroupDefault,
-			StrikeType: attacks.StrikeTypeDefault,
-			Element:    attributes.Cryo,
-			Durability: 25,
-			Mult:       skill[c.TalentLvlSkill()],
-		}
-
-		ap := combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 0.5)
-		c.Core.QueueAttack(ai, ap, 5, 5+travel, c.particleCB)
-
-		c.toStellar(&ai, skillSSC[c.TalentLvlSkill()], skillSSw[c.TalentLvlSkill()])
-		ai.Mult *= bonusMult
-		c.Core.QueueAttack(ai, ap, 5, 5+travel, c.particleCB)
-	}, 19)
+	// the shots are 0.25s apart (15f and 30f after the press), not on one frame
+	for i, at := range prismShotFrames {
+		c.QueueCharTask(func() {
+			ai := info.AttackInfo{
+				ActorIndex: c.Index(),
+				Abil:       "Prism Shot",
+				AttackTag:  attacks.AttackTagElementalArt,
+				ICDTag:     attacks.ICDTagNone,
+				ICDGroup:   attacks.ICDGroupDefault,
+				StrikeType: attacks.StrikeTypeDefault,
+				Element:    attributes.Cryo,
+				Durability: 25,
+				Mult:       skill[c.TalentLvlSkill()],
+			}
+			if i == len(prismShotFrames)-1 {
+				c.toStellar(&ai, skillSSC[c.TalentLvlSkill()], skillSSw[c.TalentLvlSkill()])
+				ai.Mult *= bonusMult
+			}
+			ap := combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 0.5)
+			c.Core.QueueAttack(ai, ap, 0, travel, c.particleCB)
+		}, at)
+	}
 
 	// Reduce by 70 on cast and then 10 every 0.1s
 	// The E flow lasts until its 0.1s ticks have moved the remaining Decoding Power into the Frost reduction (the last tick must land).

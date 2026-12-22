@@ -17,6 +17,7 @@ import (
 type CharHandler interface {
 	CombatByIndex(int) Character
 	ApplyHitlag(char int, factor, dur float64)
+	ApplyTimerHitlag(char int, factor, dur float64)
 }
 
 type Character interface {

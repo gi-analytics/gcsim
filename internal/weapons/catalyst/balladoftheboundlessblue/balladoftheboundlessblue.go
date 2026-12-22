@@ -42,6 +42,10 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if c.Player.Active() != char.Index() {
 			return
 		}
+		// Normal / Charged hits only: others take no stack and start no ICD
+		if atk.Info.AttackTag != attacks.AttackTagNormal && atk.Info.AttackTag != attacks.AttackTagExtra {
+			return
+		}
 		if char.StatusIsActive(buffIcd) {
 			return
 		}

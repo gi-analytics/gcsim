@@ -43,17 +43,17 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 		HitlagHaltFrames: 0.09 * 60,
 	}
 
-	// TODO: snapshot timing
-	snap := c.Snapshot(&ai)
+	// A1 / C1 and C6 are decided at the press; their stat bonuses are added to the stats read at the hit
+	var bonus info.Snapshot
 	var ap info.AttackPattern
 	var rebukeCB info.AttackCBFunc
 	var particleCB info.AttackCBFunc
 	var c6Attack bool
 	if c.Base.Ascension >= 1 {
 		if c.Base.Cons >= 1 {
-			rebukeCB, c6Attack = c.c1(&ai, &snap)
+			rebukeCB, c6Attack = c.c1(&ai, &bonus)
 		} else {
-			rebukeCB = c.a1(&ai, &snap)
+			rebukeCB = c.a1(&ai, &bonus)
 		}
 
 		if rebukeCB != nil {
@@ -64,18 +64,24 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 		}
 	}
 
-	ai.Mult *= 1 + c.c2RevelationCAMult()
-
-	c.Core.QueueAttackWithSnap(ai, snap, ap, chargeHitmark, rebukeCB, particleCB)
-	// When released, it will also unleash an icicle that deals 100% of Rebuke: Vaulting Fist's Base
-	// DMG. DMG dealt this way is regarded as Charged Attack DMG.
-	// You must first unlock the Passive Talent "There Shall Be a Plea for Justice."
-	if c6Attack {
-		ai.Abil += " (C6)"
-		ai.StrikeType = attacks.StrikeTypeDefault
-		ai.PoiseDMG = 50
-		c.Core.QueueAttackWithSnap(ai, snap, ap, chargeHitmark, rebukeCB, particleCB)
-	}
+	// Stats are read at the hit, as for the Normal Attacks.
+	c.QueueCharTask(func() {
+		ai.Mult *= 1 + c.c2RevelationCAMult()
+		snap := c.Snapshot(&ai)
+		for i, v := range bonus.Stats {
+			snap.Stats[i] += v
+		}
+		c.Core.QueueAttackWithSnap(ai, snap, ap, 0, rebukeCB, particleCB)
+		// When released, it will also unleash an icicle that deals 100% of Rebuke: Vaulting Fist's Base
+		// DMG. DMG dealt this way is regarded as Charged Attack DMG.
+		// You must first unlock the Passive Talent "There Shall Be a Plea for Justice."
+		if c6Attack {
+			ai.Abil += " (C6)"
+			ai.StrikeType = attacks.StrikeTypeDefault
+			ai.PoiseDMG = 50
+			c.Core.QueueAttackWithSnap(ai, snap, ap, 0, rebukeCB, particleCB)
+		}
+	}, chargeHitmark)
 
 	return action.Info{
 		Frames:          frames.NewAbilFunc(chargeFrames),

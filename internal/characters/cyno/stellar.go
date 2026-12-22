@@ -15,7 +15,7 @@ func (c *char) isStellarRadiance() bool {
 	if !c.revelation {
 		return false
 	}
-	return c.StatusIsActive(reactable.PolestarFieldKey)
+	return reactable.StellarConductRadiance(c.Core)
 }
 
 // If Cyno unleashes the Elemental Skill Secret Rite: Chasmic Soulfarer while

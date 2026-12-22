@@ -104,6 +104,9 @@ func parseOptions(p *Parser) (parseFn, error) {
 			case "ignore_burst_energy":
 				n, err = p.acceptSeqReturnLast(ast.ItemAssign, ast.ItemBool)
 				p.res.Settings.IgnoreBurstEnergy = n.Val == ast.TrueVal
+			case "crit_average":
+				n, err = p.acceptSeqReturnLast(ast.ItemAssign, ast.ItemBool)
+				p.res.Settings.CritAverage = n.Val == ast.TrueVal
 			default:
 				return nil, fmt.Errorf("ln%v: unrecognized option specified: %v", n.Line, n.Val)
 			}

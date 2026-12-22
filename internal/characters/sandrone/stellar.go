@@ -24,7 +24,7 @@ const (
 const stellarBonusKey = "sandrone-stellar-bonus"
 
 func (c *char) getRadiance() radianceState {
-	if c.StatusIsActive(reactable.PolestarFieldKey) {
+	if reactable.StellarConductRadiance(c.Core) {
 		return radianceStellarConduct
 	}
 

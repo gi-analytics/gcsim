@@ -35,5 +35,5 @@ func (c *char) stellarInit() {
 }
 
 func (c *char) isStellarRadiance() bool {
-	return c.StatusIsActive(reactable.PolestarFieldKey)
+	return reactable.StellarConductRadiance(c.Core)
 }

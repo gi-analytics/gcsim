@@ -19,7 +19,7 @@ const (
 )
 
 func (c *char) isStellarRadiance() bool {
-	return c.StatusIsActive(reactable.PolestarFieldKey)
+	return reactable.StellarConductRadiance(c.Core)
 }
 
 func (c *char) a1StellarEnabled() bool {
@@ -85,18 +85,18 @@ func (c *char) a1StellarCA() action.Info {
 		PoiseDMG:         110,
 		Element:          attributes.Cryo,
 		IgnoreDefPercent: 1,
-		Mult:             charge[c.TalentLvlAttack()] * (1 + c.c2RevelationSSCMult()),
-		HitlagFactor:     0.01,
+		Mult:             charge[c.TalentLvlAttack()],
+		HitlagFactor:     0.03, // 0.12s at 0.03 for the ordinary and the Stellar fist
 		HitlagHaltFrames: 0.12 * 60,
 	}
-
-	// TODO: snapshot timing
-	snap := c.Snapshot(&ai)
-	c.addC6Buff(&snap)
 
 	ap := combat.NewBoxHitOnTarget(c.Core.Combat.Player(), info.Point{Y: -0.8}, 4, 5)
 
 	c.QueueCharTask(func() {
+		// stats are read at the hit, as for the Normal Attacks
+		ai.Mult *= 1 + c.c2RevelationSSCMult()
+		snap := c.Snapshot(&ai)
+		c.addC6Buff(&snap)
 		c.Core.QueueAttackWithSnap(ai, snap, ap, 0, c.a1StellarCACB, c.c1StellarCACB)
 		c.c6OnStellarCA(&ai, &snap, &ap)
 	}, chargeHitmark)

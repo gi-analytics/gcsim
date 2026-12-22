@@ -1,7 +1,7 @@
 // Package danica implements Danica (7.3, V3 kit). Talent tables and passive / constellation params: Nanoka 10000147
 // (7.2.53 and 7.2.54 agree). The on-field Will to Purge windups are pessimistic defaults, kept on purpose.
-// Those durations already contain her own hitlag, so her attacks are IsDeployable: hitlag still reaches the
-// enemy but does not lengthen her actions.
+// Those durations already contain her own hitlag, so her attacks are HitlagTimersOnly: hitlag reaches the enemy and
+// her timers but does not lengthen her actions.
 package danica
 
 import (
@@ -97,16 +97,20 @@ func (c *char) swapInit() {
 	c.Core.Events.Subscribe(event.OnCharacterSwap, func(args ...any) {
 		prev := args[0].(int)
 		next := args[1].(int)
-		if prev == c.Index() && c.cleanerAegis {
-			// C4: the Cleaner Royal Aegis ends when Danica leaves the field
-			c.endAegis()
+		if prev == c.Index() && next != c.Index() {
+			if c.cleanerAegis {
+				// C4: the Cleaner Royal Aegis ends when Danica leaves the field
+				c.endAegis()
+			}
+			// C2: so does the post-Entry window
+			c.postEntryEnd = -1
 		}
 		if next != c.Index() {
 			return
 		}
 		c.swappedIn = true
-		// C2: a swap-in with the Anchor present opens C2_EntryPending (3s), once per combat
-		if c.Base.Cons >= 2 && !c.c2Used && c.alive() {
+		// C2: a swap-in opens C2_EntryPending (3s), once per combat; that Entry can summon the Anchor itself
+		if c.Base.Cons >= 2 && !c.c2Used {
 			c.c2PendingEnd = c.Core.F + c2EntryPending
 		}
 	}, "danica-swap")

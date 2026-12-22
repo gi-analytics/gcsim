@@ -9,6 +9,8 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/info"
 )
 
+// Skill frames (Tap and Hold). The lengths contain the hit's own hitlag (0.02s, 2f), which gcsim adds, so the tables hold
+// 2f less.
 var (
 	skillTapFrames  []int
 	skillHoldFrames []int
@@ -18,6 +20,7 @@ var (
 const (
 	skillTapHitmark   = 29
 	skillHoldHitmark  = 35
+	skillHitlag       = 2
 	skillCD           = 18 * 60
 	particleICDKey    = "mitya-particle-icd"
 	particleCount     = 5
@@ -25,12 +28,17 @@ const (
 )
 
 func init() {
-	skillTapFrames = frames.InitAbilSlice(60)
-	skillHoldFrames = frames.InitAbilSlice(43)
+	skillTapFrames = frames.InitAbilSlice(60 - skillHitlag)
+	skillHoldFrames = frames.InitAbilSlice(43 - skillHitlag)
+	for _, a := range []action.Action{action.ActionDash, action.ActionJump, action.ActionWalk} {
+		skillTapFrames[a] = 48 - skillHitlag // the library's authored Tap -> Dash
+	}
 	for _, a := range []action.Action{action.ActionAttack, action.ActionCharge, action.ActionSkill, action.ActionBurst} {
 		skillTapFrames[a] = 23
 		skillHoldFrames[a] = 54
 	}
+	// gcsim frees every action once AnimationLength has passed, so it has to cover the longest cancel.
+	skillHoldFrames[action.InvalidAction] = 54
 	switchFrames = frames.InitAbilSlice(0)
 }
 

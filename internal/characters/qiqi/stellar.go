@@ -26,7 +26,7 @@ func (c *char) getRadiance() radianceState {
 		return radianceNone
 	}
 
-	if c.StatusIsActive(reactable.PolestarFieldKey) {
+	if reactable.StellarConductRadiance(c.Core) {
 		return radianceStellarConduct
 	}
 

@@ -151,7 +151,10 @@ func (r *Reactable) calcStellarSwirlDmg(target info.Target, ai info.AttackInfo, 
 		cr := ae.Snapshot.Stats[attributes.CR]
 		cd := ae.Snapshot.Stats[attributes.CD]
 
-		flatdmg := mult * combat.CalcSpecialReactionDmg(char.Base.Level, char.ReactBonus(ae.Info), ae.Info, em)
+		// The flat is added after the reaction factor.
+		contr := ae.Info
+		contr.FlatDmg /= mult
+		flatdmg := mult * combat.CalcSpecialReactionDmg(char.Base.Level, char.ReactBonus(ae.Info), contr, em)
 		isCrit := false
 
 		if r.core.Rand.Float64() <= cr {

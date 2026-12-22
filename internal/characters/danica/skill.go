@@ -81,7 +81,7 @@ func setLength(f []int) {
 }
 
 func (c *char) c2EntryReady() bool {
-	return c.Base.Cons >= 2 && !c.c2Used && c.alive() && c.Core.F < c.c2PendingEnd
+	return c.Base.Cons >= 2 && !c.c2Used && c.Core.F < c.c2PendingEnd
 }
 
 func (c *char) c2HoldReady() bool {
@@ -141,7 +141,7 @@ func (c *char) skillOrdinary() action.Info {
 		Mult:             skill[c.TalentLvlSkill()],
 		HitlagHaltFrames: 0.04 * 60,
 		HitlagFactor:     0.01,
-		IsDeployable:     true, // durations already contain her hitlag
+		HitlagTimersOnly: true, // durations already contain her hitlag
 	}
 	ap := combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 5)
 	c.Core.QueueAttack(ai, ap, skillHitmark, skillHitmark, c.particleCB)
@@ -212,6 +212,9 @@ func (c *char) particleCB(a info.AttackCB) {
 // Will to Protect (Entry): Royal Guard, Anchor refresh, Royal Aegis, Stellar-Conduct hit.
 func (c *char) entry(c2 bool) action.Info {
 	if c2 {
+		if !c.alive() {
+			c.startAnchor()
+		}
 		c.c2Used = true
 		c.postEntryEnd = c.Core.F + c2PostEntry
 		c.Core.Log.NewEvent("danica: C2 Entry (once per combat)", glog.LogCharacterEvent, c.Index())

@@ -201,7 +201,7 @@ func (c *char) c6TriumphOnSwapOut() {
 	}
 	c.c6TriumphEnd = never
 	c.Core.Tasks.Add(func() {
-		c.stellarHit("Triumph (C6)", triumphSSC[c.TalentLvlBurst()], triumphSSw[c.TalentLvlBurst()], true, c6TriumphRatio)
+		c.stellarHit("Triumph (C6)", triumphSSC[c.TalentLvlBurst()], triumphSSw[c.TalentLvlBurst()], true, c6TriumphRatio, 0)
 	}, c6TriumphDelay)
 }
 
@@ -212,7 +212,7 @@ func (c *char) c6Doom() (action.Info, error) {
 	t := doomPresses[2]
 	c.Core.Tasks.Add(func() {
 		c.virtualHit = true
-		c.stellarHit("Doom 3-Hit (C6)", doom3SSC[c.TalentLvlBurst()], doom3SSw[c.TalentLvlBurst()], false, c6HonorRatio*c.c2HonorMult())
+		c.stellarHit("Doom 3-Hit (C6)", doom3SSC[c.TalentLvlBurst()], doom3SSw[c.TalentLvlBurst()], false, c6HonorRatio*c.c2HonorMult(), 0)
 		c.virtualHit = false
 	}, t.stage)
 	return action.Info{

@@ -74,7 +74,11 @@ func (h *Handler) ApplyAttack(a *info.AttackEvent) float64 {
 			dur += 3.6 // 0.06
 		}
 		if dur > 0 {
-			h.Team.ApplyHitlag(a.Info.ActorIndex, a.Info.HitlagFactor, dur)
+			if a.Info.HitlagTimersOnly {
+				h.Team.ApplyTimerHitlag(a.Info.ActorIndex, a.Info.HitlagFactor, dur)
+			} else {
+				h.Team.ApplyHitlag(a.Info.ActorIndex, a.Info.HitlagFactor, dur)
+			}
 			if h.Debug {
 				h.Log.NewEvent(fmt.Sprintf("%v applying hitlag: %.3f", a.Info.Abil, dur), glog.LogHitlagEvent, a.Info.ActorIndex).
 					Write("duration", dur).

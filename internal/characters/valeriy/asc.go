@@ -64,7 +64,7 @@ func (c *char) directiveInit() {
 		if atk.Info.Element != attributes.Electro || reactionOnly(atk) || atk.Info.ActorIndex != c.Core.Player.Active() {
 			return
 		}
-		radiance := c.StatusIsActive(reactable.PolestarFieldKey)
+		radiance := reactable.StellarConductRadiance(c.Core)
 		ratio := 0.0
 		if radiance {
 			if atk.Info.AttackTag != attacks.AttackTagDirectStellarConduct {

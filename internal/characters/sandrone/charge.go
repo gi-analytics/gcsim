@@ -152,20 +152,30 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 
 func (c *char) exitCA() {
 	// exit the CA next frame so we aren't starting another action the same frame as the hitmark
-	c.Core.Tasks.Add(func() {
-		switch c.currFagio {
-		case stateDecoding:
-			c.currFagio = stateIdle
-		case stateOverdriveCharge:
-			c.currFagio = stateOverdriveIdle
-		}
-		// setting the length to 0 immediately stops the CA
-		c.caLength = 0
-		c.caSrc = -1
-		src := c.Core.F
-		c.decodeReduceSrc = src
-		c.Core.Tasks.Add(func() { c.heatReduceTicker(src) }, 0.5*60)
-	}, 1)
+	c.Core.Tasks.Add(c.endCA, 1)
+}
+
+func (c *char) endCA() {
+	switch c.currFagio {
+	case stateDecoding:
+		c.currFagio = stateIdle
+	case stateOverdriveCharge:
+		c.currFagio = stateOverdriveIdle
+	}
+	// setting the length to 0 immediately stops the CA
+	c.caLength = 0
+	c.caSrc = -1
+	src := c.Core.F
+	c.decodeReduceSrc = src
+	c.Core.Tasks.Add(func() { c.heatReduceTicker(src) }, 0.5*60)
+}
+
+// releaseCA ends a beams=N Charged Attack on the Nth beam's gain (10.8f hold threshold + 38f + 60f + 60f a beam from the
+// press): no hit lands on that frame, so the next action may start chargeEndFrames after it.
+func (c *char) releaseCA() {
+	length := c.Core.F - c.caSrc - 1
+	c.endCA()
+	c.caLength = length
 }
 
 func (c *char) sweepingFireTicker(src int) {
@@ -313,7 +323,7 @@ func (c *char) beamGainTicker(src int) {
 
 	c.caBeamsRemaining -= 1
 	if c.caBeamsRemaining <= 0 {
-		c.exitCA()
+		c.releaseCA()
 		return
 	}
 

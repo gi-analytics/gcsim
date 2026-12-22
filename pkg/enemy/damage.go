@@ -8,6 +8,16 @@ import (
 	"github.com/genshinsim/gcsim/pkg/reactable"
 )
 
+// averageCrit is the mean damage of a hit over its crit roll. With the crit_average option the roll still decides what
+// on-crit effects see, but the hit deals this, so the mean stays the same and needs far fewer iterations.
+func averageCrit(precrit float64, atk *info.AttackEvent) float64 {
+	cr := min(1, max(0, atk.Snapshot.Stats[attributes.CR]))
+	if atk.Info.HitWeakPoint {
+		cr = 1
+	}
+	return precrit * (1 + cr*atk.Snapshot.Stats[attributes.CD])
+}
+
 func (e *Enemy) calc(atk *info.AttackEvent, evt glog.Event, grpMult float64) (float64, bool) {
 	var isCrit bool
 
@@ -96,6 +106,9 @@ func (e *Enemy) calc(atk *info.AttackEvent, evt glog.Event, grpMult float64) (fl
 	if atk.Info.HitWeakPoint || e.Core.Rand.Float64() <= atk.Snapshot.Stats[attributes.CR] {
 		damage *= (1 + atk.Snapshot.Stats[attributes.CD])
 		isCrit = true
+	}
+	if e.Core.Flags.CritAverage {
+		damage = averageCrit(precritdmg, atk)
 	}
 
 	preampdmg := damage
@@ -211,7 +224,11 @@ func (e *Enemy) calcDirectReaction(atk *info.AttackEvent, evt glog.Event, grpMul
 		mult = 1.6
 	case attacks.AttackTagDirectStellarConduct:
 		char := e.Core.Player.Chars()[atk.Info.ActorIndex]
-		stacks := char.Tags[reactable.PolestarFieldStacksKey]
+		// the stacks belong to the 5s team buff and lapse with it
+		stacks := 0
+		if char.StatusIsActive(reactable.PolestarFieldKey) {
+			stacks = char.Tags[reactable.PolestarFieldStacksKey]
+		}
 		mult = reactable.StellarconductMult[stacks]
 	}
 	damage *= mult
@@ -270,6 +287,9 @@ func (e *Enemy) calcDirectReaction(atk *info.AttackEvent, evt glog.Event, grpMul
 	if atk.Info.HitWeakPoint || e.Core.Rand.Float64() <= atk.Snapshot.Stats[attributes.CR] {
 		damage *= (1 + atk.Snapshot.Stats[attributes.CD])
 		isCrit = true
+	}
+	if e.Core.Flags.CritAverage {
+		damage = averageCrit(precritdmg, atk)
 	}
 
 	if e.Core.Flags.LogDebug {

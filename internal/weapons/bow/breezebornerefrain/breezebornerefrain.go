@@ -13,6 +13,7 @@ import (
 const (
 	erBufffKey      = "breezeborne-refrain-er"
 	viperKey        = "thus-lied-the-viper"
+	viperBonusKey   = "thus-lied-the-viper-bonus"
 	hymnStackICDKey = "hymn-of-the-pure-stack-icd"
 )
 
@@ -43,10 +44,12 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 	// TODO: how does this work with multiple holders that are different refine levels?
 	// Registered on OnInitialize: in NewWeapon, party members after the wielder are not in Player.Chars() yet, so
 	// they never got the bonus (Odette after Anastasya lost the 24% on every Stellar hit).
+	// The bonus needs its own key: statuses and modifiers share one list, so a permanent bonus under viperKey made
+	// StatusIsActive(viperKey) always true for the wielder. The buff never ended and no Hymn stack was ever gained.
 	c.Events.Subscribe(event.OnInitialize, func(args ...any) {
 		for _, ch := range c.Player.Chars() {
 			ch.AddReactBonusMod(character.ReactBonusMod{
-				Base: modifier.NewBase(viperKey, -1),
+				Base: modifier.NewBase(viperBonusKey, -1),
 				Amount: func(ai info.AttackInfo) float64 {
 					if !char.StatusIsActive(viperKey) {
 						return 0

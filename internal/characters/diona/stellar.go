@@ -14,6 +14,9 @@ const (
 	revelationSkillKey = "diona-revelation-skill"
 	revelationKey      = "diona-revelation"
 	revelationICDKey   = "diona-revelation-icd"
+
+	// the team listener starts 0.2s after the Skill press, Press and Hold
+	revelationDelay = 12
 )
 
 type radianceState int
@@ -29,7 +32,7 @@ func (c *char) getRadiance() radianceState {
 		return radianceNone
 	}
 
-	if c.StatusIsActive(reactable.PolestarFieldKey) {
+	if reactable.StellarConductRadiance(c.Core) {
 		return radianceStellarConduct
 	}
 

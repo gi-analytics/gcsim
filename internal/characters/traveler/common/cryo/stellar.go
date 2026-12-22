@@ -20,7 +20,7 @@ const (
 )
 
 func (c *Traveler) getRadiance() radianceState {
-	if c.StatusIsActive(reactable.PolestarFieldKey) {
+	if reactable.StellarConductRadiance(c.Core) {
 		return radianceStellarConduct
 	}
 

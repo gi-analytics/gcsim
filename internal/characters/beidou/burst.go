@@ -99,7 +99,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 			c.Core.Tasks.Add(func() {
 				// Radiance: Stellar-Conduct (Beidou in the Polestar Field) at the pulse: also Cryo RES -15% on nearby opponents and
 				// +200 EM for the active character (kit text; pulse lengths 1.5s / 0.7s).
-				rad := c.StatusIsActive(reactable.PolestarFieldKey)
+				rad := reactable.StellarConductRadiance(c.Core)
 				enemies := c.Core.Combat.EnemiesWithinArea(combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 5), nil)
 				for _, v := range enemies {
 					v.AddResistMod(info.ResistMod{

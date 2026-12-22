@@ -76,7 +76,7 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 		HitlagHaltFrames:   anchorHitlag[n] * 60,
 		HitlagFactor:       0.01,
 		CanBeDefenseHalted: true,
-		IsDeployable:       true, // durations already contain her hitlag
+		HitlagTimersOnly:   true, // durations already contain her hitlag
 	}
 	ap := combat.NewCircleHitOnTarget(c.Core.Combat.Player(), info.Point{Y: 1}, 3)
 	gained := false
@@ -121,7 +121,7 @@ func (c *char) ordinaryAttack() action.Info {
 		HitlagHaltFrames:   ordinaryHitlag[n] * 60,
 		HitlagFactor:       0.01,
 		CanBeDefenseHalted: true,
-		IsDeployable:       true, // the reference durations already contain her hitlag
+		HitlagTimersOnly:   true, // the reference durations already contain her hitlag
 	}
 	ap := combat.NewCircleHitOnTarget(c.Core.Combat.Player(), info.Point{Y: 1}, 3)
 	c.Core.QueueAttack(ai, ap, anchorHitmark, anchorHitmark)

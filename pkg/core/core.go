@@ -44,6 +44,7 @@ type Flags struct {
 	DefHalt           bool // for hitlag
 	EnableHitlag      bool // hitlag enabled
 	IgnoreBurstEnergy bool // for ignoring energy when using burst
+	CritAverage       bool // every hit deals its mean over the crit roll (the roll still drives on-crit effects)
 	Custom            map[string]float64
 }
 
@@ -69,6 +70,7 @@ type Opt struct {
 	DefHalt           bool
 	DamageMode        bool
 	IgnoreBurstEnergy bool
+	CritAverage       bool
 	Delays            info.Delays
 }
 
@@ -88,6 +90,7 @@ func New(opt Opt) (*Core, error) {
 	c.Flags.DefHalt = opt.DefHalt
 	c.Flags.EnableHitlag = opt.EnableHitlag
 	c.Flags.IgnoreBurstEnergy = opt.IgnoreBurstEnergy
+	c.Flags.CritAverage = opt.CritAverage
 	c.Events = event.New()
 	c.Status = status.New(&c.F, c.Log)
 	c.Tasks = task.New(&c.F)

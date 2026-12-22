@@ -66,7 +66,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		char.AddStatMod(character.StatMod{
 			Base: modifier.NewBaseWithHitlag(buffKey, 6*60),
 			Amount: func() []float64 {
-				if isRadiance(char) {
+				if isRadiance(c, char) {
 					m[attributes.ATKP] = radianceATK * float64(w.stacks)
 					m[attributes.EM] = 0
 				} else {
@@ -79,7 +79,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		char.AddReactBonusMod(character.ReactBonusMod{
 			Base: modifier.NewBaseWithHitlag(stellarKey, 6*60),
 			Amount: func(ai info.AttackInfo) float64 {
-				if isRadiance(char) && ai.AttackTag.IsStellar() {
+				if isRadiance(c, char) && ai.AttackTag.IsStellar() {
 					return radianceDmg * float64(w.stacks)
 				}
 				return 0
@@ -92,6 +92,6 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 	return w, nil
 }
 
-func isRadiance(char *character.CharWrapper) bool {
-	return char.StatusIsActive(reactable.PolestarFieldKey) || char.StatusIsActive(reactable.RadianceSwirlKey)
+func isRadiance(c *core.Core, char *character.CharWrapper) bool {
+	return reactable.StellarConductRadiance(c) || char.StatusIsActive(reactable.RadianceSwirlKey)
 }

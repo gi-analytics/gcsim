@@ -16,7 +16,7 @@ const (
 	holdHitmark = 62
 
 	evernightHitmark     = 121 // 2.015s
-	evernightFramesAfter = 114 // 57/30 s when cast right after N3
+	evernightFramesAfter = 114 // 57/30 s when cast right after N3 (N3 -> Q); the hit is at its end
 	evernightDuration    = 14 * 60
 	blessingDuration     = 15 * 60
 
@@ -31,6 +31,9 @@ const (
 
 	doomPressDelay = 6 // 19/3 f from the previous hit to the press
 )
+
+// impact hitlag of the Honor Normal Attacks 1-5, seconds at factor 0.01 (Cryo and Stellar hits)
+var honorHalt = []float64{0.02, 0.03, 0.03, 0.03, 0.03}
 
 type honorNA struct {
 	cryo            []int
@@ -96,7 +99,7 @@ func (c *char) holdSkill() (action.Info, error) {
 	src := c.blessingSrc
 	c.Core.Tasks.Add(func() { c.watchBlessing(src) }, blessingDuration)
 	c.Core.Tasks.Add(func() {
-		c.cryoHit("Hold Skill", attacks.AttackTagElementalArt, attacks.ICDTagNone, attacks.ICDGroupDefault, 25, skillHold[c.TalentLvlSkill()], c.particleCB)
+		c.cryoHit("Hold Skill", attacks.AttackTagElementalArt, attacks.ICDTagNone, attacks.ICDGroupDefault, 25, skillHold[c.TalentLvlSkill()], 0, c.particleCB)
 	}, holdHitmark)
 	return action.Info{
 		Frames:          frames.NewAbilFunc(holdFramesSlice),
@@ -159,15 +162,15 @@ func (c *char) honorAttack() (action.Info, error) {
 	abil := fmt.Sprintf("Honor %v-Hit", n)
 	for _, d := range t.cryo {
 		c.Core.Tasks.Add(func() {
-			c.cryoHit(abil, attacks.AttackTagNormal, attacks.ICDTagAnastasyaHonorNA, attacks.ICDGroupAnastasyaHonorNA, 25, cryo[lvl]*c.c2HonorMult(), nil)
+			c.cryoHit(abil, attacks.AttackTagNormal, attacks.ICDTagAnastasyaHonorNA, attacks.ICDGroupAnastasyaHonorNA, 25, cryo[lvl]*c.c2HonorMult(), honorHalt[n-1], nil)
 		}, d)
 	}
 	c.Core.Tasks.Add(func() {
 		if c.radiance() != radianceNone {
-			c.stellarHit(abil, ssc[lvl], ssw[lvl], false, c.c2HonorMult())
+			c.stellarHit(abil, ssc[lvl], ssw[lvl], false, c.c2HonorMult(), honorHalt[n-1])
 			return
 		}
-		c.cryoHit(abil, attacks.AttackTagNormal, attacks.ICDTagAnastasyaHonorNA, attacks.ICDGroupAnastasyaHonorNA, 25, cryo[lvl]*c.c2HonorMult(), nil)
+		c.cryoHit(abil, attacks.AttackTagNormal, attacks.ICDTagAnastasyaHonorNA, attacks.ICDGroupAnastasyaHonorNA, 25, cryo[lvl]*c.c2HonorMult(), honorHalt[n-1], nil)
 	}, final)
 	if c.handlerLive() {
 		src := c.handlerSrc
@@ -212,7 +215,7 @@ func (c *char) evernight() (action.Info, error) {
 		if src == c.blessingSrc && c.blessed() {
 			c.startHandler()
 		}
-	}, evernightHitmark)
+	}, f)
 	c.afterBurst = true
 	return action.Info{
 		Frames:          func(action.Action) int { return f },
@@ -247,7 +250,7 @@ func (c *char) startHandler() {
 			c.stopHandler()
 		}
 	}, evernightDuration)
-	c.stellarHit("The Evernight Yields to Dawn", evernightSSC[c.TalentLvlBurst()], evernightSSw[c.TalentLvlBurst()], false, c.c2HonorMult())
+	c.stellarHit("The Evernight Yields to Dawn", evernightSSC[c.TalentLvlBurst()], evernightSSw[c.TalentLvlBurst()], false, c.c2HonorMult(), 0)
 }
 
 // stopHandler: Evernight's seal ends (Doom 3, its 14s, Blessing ending). Frozen teammates may swap in again and
@@ -343,7 +346,7 @@ func (c *char) doom(p map[string]int) (action.Info, error) {
 			dur = 25
 		}
 		c.Core.Tasks.Add(func() {
-			c.cryoHit("Doom 1-Hit", attacks.AttackTagElementalArt, attacks.ICDTagNone, attacks.ICDGroupDefault, dur, doomCryo[lvl]*c.c2HonorMult(), nil)
+			c.cryoHit("Doom 1-Hit", attacks.AttackTagElementalArt, attacks.ICDTagNone, attacks.ICDGroupDefault, dur, doomCryo[lvl]*c.c2HonorMult(), 0, nil)
 		}, d)
 	}
 	ssc, ssw := doomRow(press)
@@ -352,7 +355,7 @@ func (c *char) doom(p map[string]int) (action.Info, error) {
 			c.Core.Log.NewEvent(fmt.Sprintf("Doom %v-Hit skipped: it would land after Evernight's seal ended", press), glog.LogWarnings, c.Index())
 			return
 		}
-		c.stellarHit(fmt.Sprintf("Doom %v-Hit", press), ssc[lvl], ssw[lvl], false, c.c2HonorMult())
+		c.stellarHit(fmt.Sprintf("Doom %v-Hit", press), ssc[lvl], ssw[lvl], false, c.c2HonorMult(), 0)
 		if target >= 0 && c.frozenEnd[target] == always {
 			c.frozenEnd[target] = c.Core.F + 6
 			c.sealedEnd[target] = c.Core.F + 6 + sharingTailSecs*60

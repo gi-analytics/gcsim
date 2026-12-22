@@ -74,7 +74,7 @@ func (c *char) burstHit(i int) {
 		Durability:       burstGauges[i],
 		HitlagHaltFrames: burstHitlag[i] * 60,
 		HitlagFactor:     0.01,
-		IsDeployable:     true, // durations already contain her hitlag
+		HitlagTimersOnly: true, // durations already contain her hitlag
 	}
 	ap := combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 6)
 	var ssc float64

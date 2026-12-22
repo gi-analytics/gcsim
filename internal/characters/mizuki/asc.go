@@ -59,6 +59,7 @@ func (c *char) a1() {
 		c.AddStatus(a1ICDKey, a1ICD, true)
 
 		c.ExtendStatus(dreamDrifterStateKey, dreamDrifterDurationExtension)
+		c.ExtendStatus(cloudDriverKey, dreamDrifterDurationExtension)
 
 		c.dreamDrifterExtensionsRemaining--
 	}

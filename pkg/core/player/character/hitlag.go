@@ -69,3 +69,19 @@ func (c *CharWrapper) ApplyHitlag(factor, dur float64) {
 		evt.Write("mods affected", logs)
 	}
 }
+
+// ApplyTimerHitlag extends the hitlag-affected mods and statuses like ApplyHitlag, but neither freezes the running
+// action nor its queued tasks: their frames already contain the hitlag.
+func (c *CharWrapper) ApplyTimerHitlag(factor, dur float64) {
+	end := *c.f + int(math.Ceil(dur*(1-factor)))
+	ext := end - max(*c.f, c.timerHitlagEnd)
+	if ext <= 0 {
+		return
+	}
+	c.timerHitlagEnd = end
+	for i, v := range c.mods {
+		if v.AffectedByHitlag() && v.Expiry() != -1 && v.Expiry() > *c.f {
+			c.mods[i].Extend(v.Key(), c.log, c.Index(), ext)
+		}
+	}
+}

@@ -65,10 +65,10 @@ func (c *char) makeParticleCB() info.AttackCBFunc {
 }
 
 func (c *char) skillPress() (action.Info, error) {
+	c.QueueCharTask(c.revelationOnSkill, revelationDelay)
 	c.pawsPewPew(skillPressHitmark, c.skillTravel, 2)
 	c.QueueCharTask(func() {
 		c.SetCD(action.ActionSkill, 360)
-		c.revelationOnSkill()
 	}, skillPressHitmark)
 
 	return action.Info{
@@ -80,11 +80,11 @@ func (c *char) skillPress() (action.Info, error) {
 }
 
 func (c *char) skillHold() (action.Info, error) {
+	c.QueueCharTask(c.revelationOnSkill, revelationDelay)
 	c.pawsPewPew(skillHoldHitmark, c.skillTravel, 5)
 
 	c.QueueCharTask(func() {
 		c.SetCD(action.ActionSkill, 900)
-		c.revelationOnSkill()
 	}, skillHoldHitmark)
 
 	return action.Info{

@@ -218,7 +218,8 @@ func (c *char) c2RevelationSSCMult() float64 {
 		return 0
 	}
 
-	if !c.skillBuffActive() {
+	// the 50% HP condition belongs to the enhanced Normal Attacks, whose caller checks it; Luster has none
+	if !c.StatusIsActive(skillKey) {
 		return 0
 	}
 
@@ -233,6 +234,9 @@ func (c *char) c2RevelationSSCMult() float64 {
 // · Is not in the Radiance: Stellar-Conduct state: Normal Attacks and Charged
 // Attacks will deal 125% or 130% of their original DMG respectively.
 // You must first unlock the Ascension Talent "There Shall Be a Reckoning for Sin."
+//
+// The ratio needs five Edicts, not the absence of Radiance: during it N1 / N2 / N4 and an ordinary Charged Attack keep it,
+// and the converted N3 / N5 / Luster use c2RevelationSSCMult instead.
 func (c *char) c2RevelationNAMult() float64 {
 	if c.Base.Cons < 2 {
 		return 0
@@ -246,11 +250,11 @@ func (c *char) c2RevelationNAMult() float64 {
 		return 0
 	}
 
-	if !c.skillBuffActive() {
+	if c.a4Stack < 5 {
 		return 0
 	}
 
-	if c.isStellarRadiance() {
+	if !c.skillBuffActive() {
 		return 0
 	}
 
@@ -270,11 +274,11 @@ func (c *char) c2RevelationCAMult() float64 {
 		return 0
 	}
 
-	if !c.skillBuffActive() {
+	if c.a4Stack < 5 {
 		return 0
 	}
 
-	if c.isStellarRadiance() {
+	if !c.StatusIsActive(skillKey) {
 		return 0
 	}
 
@@ -383,7 +387,7 @@ func (c *char) c4Init() {
 // The Repelling Fist enhanced by Chilling Penalty, as well as Luster: Vaulting Fist, gain a 10%
 // CRIT Rate and 80% CRIT DMG boost. In addition, the fifth attack of Repelling Fists enhanced by
 // Chilling Penalty, as well as Luster: Vaulting Fist, will each generate an additional icicle that
-// deals Cryo DMG at 60% of its original DMG. This DMG will be considered Stellar-Conduct DMG.
+// deals Cryo DMG at 20% of its original DMG. This DMG will be considered Stellar-Conduct DMG.
 func (c *char) addC6Buff(snap *info.Snapshot) {
 	if c.Base.Cons < 6 {
 		return
@@ -410,7 +414,7 @@ func (c *char) c6OnN5(ai *info.AttackInfo, snap *info.Snapshot, ap *info.AttackP
 	}
 
 	ai.Abil = "Normal 5 (Enhanced) (C6)" + stellarConductText
-	ai.Mult *= 0.6
+	ai.Mult *= 0.2
 	ai.IsDeployable = true
 	c.Core.QueueAttackWithSnap(*ai, *snap, *ap, 0, c.particleCB)
 }
@@ -419,18 +423,9 @@ func (c *char) c6OnStellarCA(ai *info.AttackInfo, snap *info.Snapshot, ap *info.
 	if c.Base.Cons < 6 {
 		return
 	}
-	if !c.revelation {
-		return
-	}
-	if !c.skillBuffActive() {
-		return
-	}
-	if !c.a1StellarEnabled() {
-		return
-	}
 
 	ai.Abil = "Luster: Vaulting Fist (C6)" + stellarConductText
-	ai.Mult *= 0.6
+	ai.Mult *= 0.2
 	ai.IsDeployable = true
 	c.Core.QueueAttackWithSnap(*ai, *snap, *ap, 0)
 }

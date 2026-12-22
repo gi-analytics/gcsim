@@ -258,7 +258,9 @@ func (c *char) danceDoubleTicker(src int, attackType danceDoubleAttackType) {
 		aiStellar.Abil = baseAbil + stellarSwirlText
 	}
 
-	c.Core.QueueAttack(aiStellar, ap, 0, 0)
+	// The Cryo hit, then the Stellar one on the same frame. A hit's aura attaches in its
+	// end-of-frame damage task, so the Stellar hit is queued behind that task to see it (Cryo Resonance).
+	c.Core.Tasks.Add(func() { c.Core.QueueAttack(aiStellar, ap, 0, 0) }, 0)
 }
 
 func (c *char) particleCB(a info.AttackCB) {

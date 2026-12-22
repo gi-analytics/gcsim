@@ -39,6 +39,8 @@ func (t *testchar) ApplyAttackMods(a *info.AttackEvent, x info.Target) []any {
 func (t *testteam) CombatByIndex(i int) Character             { return &testchar{} }
 func (t *testteam) ApplyHitlag(char int, factor, dur float64) {}
 
+func (t *testteam) ApplyTimerHitlag(char int, factor, dur float64) {}
+
 // target
 func (t *testtarg) Index() int                                           { return t.idx }
 func (t *testtarg) SetIndex(i int)                                       { t.idx = i }

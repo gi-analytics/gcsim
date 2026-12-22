@@ -65,7 +65,7 @@ func (w *Weapon) Init() error {
 }
 
 func (w *Weapon) isRadiance() bool {
-	return w.char.StatusIsActive(reactable.PolestarFieldKey) || w.char.StatusIsActive(reactable.RadianceSwirlKey)
+	return reactable.StellarConductRadiance(w.core) || w.char.StatusIsActive(reactable.RadianceSwirlKey)
 }
 
 func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) (info.Weapon, error) {

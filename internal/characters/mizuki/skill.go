@@ -31,10 +31,12 @@ const (
 	cloudDurability               = 25
 	cloudExplosionRadius          = 4
 	cloudTravelTime               = 30
-	cloudFirstHit                 = 18
-	cloudHitInterval              = 45 // 45f (0.75s); upstream uses 44f
+	cloudFirstHit                 = 24       // 0.4s after the press
+	cloudDriverDur                = 4.8 * 60 // counted from the first launch (+2.5s per A1 extension): 14 clouds in a full float
+	cloudHitInterval              = 45       // 45f (0.75s); upstream uses 44f
 	cloudThinkInterval            = 15
 	dreamDrifterStateKey          = "dreamdrifter-state"
+	cloudDriverKey                = "mizuki-cloud-driver"
 	dreamDrifterBaseDuration      = 5 * 60
 	dreamDrifterSwirlBuffKey      = "mizuki-swirl-buff"
 	mizukiSwapOutKey              = "mizuki-exit"
@@ -177,9 +179,13 @@ func (c *char) skillInit() {
 	c.Core.Events.Subscribe(event.OnCharacterSwap, func(args ...any) {
 		prev := args[0].(int)
 
-		if prev == c.Index() && c.StatusIsActive(dreamDrifterStateKey) {
+		if prev != c.Index() {
+			return
+		}
+		if c.StatusIsActive(dreamDrifterStateKey) {
 			c.cancelDreamDrifterState()
 		}
+		c.cloudSrc = -1 // the cloud driver can outlast Dreamdrifter by a moment
 	}, mizukiSwapOutKey)
 }
 
@@ -200,8 +206,9 @@ func (c *char) startCloudAttacks() {
 	}
 	c.cloudSnap = c.Snapshot(&c.cloudAttack)
 
-	// First cloud is launched at approximately 20f after skill activation.
+	// The launches follow the cloud driver's own duration, not Dreamdrifter's.
 	c.cloudSrc = c.Core.F
+	c.AddStatus(cloudDriverKey, cloudFirstHit+cloudDriverDur, true)
 	c.cloudTask(c.cloudSrc, cloudFirstHit)
 	c.revelationShareEM(c.cloudSrc)
 }
@@ -241,7 +248,7 @@ func (c *char) cloudTask(src, hitmark int) {
 		if c.cloudSrc != src {
 			return
 		}
-		if !c.StatusIsActive(dreamDrifterStateKey) {
+		if !c.StatusIsActive(cloudDriverKey) {
 			return
 		}
 		if c.cloudSkipTicks > 0 {

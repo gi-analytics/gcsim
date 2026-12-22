@@ -12,7 +12,6 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/player/character"
 	"github.com/genshinsim/gcsim/pkg/enemy"
 	"github.com/genshinsim/gcsim/pkg/modifier"
-	"github.com/genshinsim/gcsim/pkg/reactable"
 )
 
 const (
@@ -170,11 +169,7 @@ func (c *char) a4Init() {
 		atk.Info.FlatDmg += flat
 		c.logA4(atk.Info.Abil, flat)
 	}, "vodyanitsa-a4")
-	c.Core.Events.Subscribe(event.OnStellarSwirl, func(args ...any) {
-		atk := args[1].(*info.AttackEvent)
-		c.sswAttack++
-		c.swirler = atk.Info.ActorIndex
-	}, "vodyanitsa-a4-swirl")
+	c.Core.Events.Subscribe(event.OnStellarSwirl, func(args ...any) { c.sswAttack++ }, "vodyanitsa-a4-swirl")
 }
 
 func (c *char) logA4(abil string, flat float64) {
@@ -187,30 +182,32 @@ func (c *char) logA4(abil string, flat float64) {
 	}
 }
 
-// reactionA4 decides once per Stellar Swirl / detonation attack whether it spends a stack (Lead Vocal when the swirler
-// or the vortex owner is active) and returns the flat added to each of its contributions.
+// reactionA4 returns the flat of one contribution to a Stellar Swirl / detonation attack. The active contributor's share
+// takes it from Lead Vocal and the off-field contributors' shares from Chorus; one attack spends at most one stack of each
+// pool, however many off-field members contribute, and a share whose pool is empty gets nothing.
 func (c *char) reactionA4(ae *info.AttackEvent) float64 {
 	id, kind := c.sswAttack, 0
 	if ae.Info.Abil == detonation {
 		id, kind = c.Core.F, 1
 	}
-	if id == c.spentID && kind == c.spentKind {
-		return c.spentFlat
+	if id != c.spentID || kind != c.spentKind {
+		c.spentID, c.spentKind = id, kind
+		c.spentShares = [2]a4Share{}
 	}
-	c.spentID, c.spentKind, c.spentFlat = id, kind, 0
-	if c.Core.F >= c.stacksEnd || !c.contributionMark() {
+	share := &c.spentShares[0]
+	if ae.Info.ActorIndex != c.Core.Player.Active() {
+		share = &c.spentShares[1]
+	}
+	if share.decided {
+		return share.flat
+	}
+	share.decided = true
+	if c.Core.F >= c.stacksEnd || !c.contributionMark() || !c.spend(ae.Info.ActorIndex) {
 		return 0
 	}
-	member := c.swirler
-	if kind == 1 {
-		member = int(c.Core.Flags.Custom[reactable.StellarSwirlOwnerKey])
-	}
-	if !c.spend(member) {
-		return 0
-	}
-	c.spentFlat = c.perKilo(a4SSWStep, a4SSWCap)
-	c.logA4(ae.Info.Abil, c.spentFlat)
-	return c.spentFlat
+	share.flat = c.perKilo(a4SSWStep, a4SSWCap)
+	c.logA4(ae.Info.Abil, share.flat)
+	return share.flat
 }
 
 // Stellar Swirl contributions (the reaction and the detonation): A4 flat, C2 CRIT DMG and C6 Elevation.

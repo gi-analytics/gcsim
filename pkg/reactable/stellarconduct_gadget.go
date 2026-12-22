@@ -20,13 +20,16 @@ const (
 	sscStackICDDur         = 0.1 * 60
 	sscMaxStacks           = 12
 	sscThinkInterval       = 4 * 60
-	sscBuffDur             = sscThinkInterval + 1 // one frame higher so it isn't constantly expiring and then reapplying on the same frame
+	sscBuffDur             = 5 * 60               // re-attached on each 4s grant
+	sscShredDur            = sscThinkInterval + 1 // one frame higher so it isn't constantly expiring and then reapplying on the same frame
+	sscRadianceDur         = 2 * 60               // the debuff that carries Radiance
+	sscRadianceInterval    = 60
 
 	// Kit callbacks (Core.Flags.Custom), set by a character that changes how the field grants its buff (Anastasya A4
 	// Lament for the Lost). Zero / unset keeps the default behaviour above.
 	// PolestarInitStacksKey: stacks granted at once when a reaction creates the field (instead of the stored count).
 	// PolestarExtraStacksKey: added to the stored count at every later grant (cap 12).
-	// PolestarBuffDurKey: buff duration in frames (instead of sscBuffDur).
+	// PolestarBuffDurKey: buff and Physical shred duration in frames (instead of sscBuffDur / sscShredDur).
 	PolestarInitStacksKey  = PolestarFieldKey + "-init-stacks"
 	PolestarExtraStacksKey = PolestarFieldKey + "-extra-stacks"
 	PolestarBuffDurKey     = PolestarFieldKey + "-buff-dur"
@@ -53,6 +56,7 @@ type PolestarField struct {
 	mCryo     []float64
 	mElectro  []float64
 	fieldArea info.AttackPattern
+	age       int
 }
 
 func newPolestarField(c *core.Core) *PolestarField {
@@ -64,9 +68,9 @@ func newPolestarField(c *core.Core) *PolestarField {
 	p.mCryo = make([]float64, attributes.EndStatType)
 	p.mElectro = make([]float64, attributes.EndStatType)
 	p.OnThinkInterval = func() { p.refreshBuffs(false) }
-	p.OnKill = p.unsub
+	p.OnKill = p.end
 	// A field that times out stops counting hits too (the counting listener exists only while the field is in star mode).
-	p.OnExpiry = p.unsub
+	p.OnExpiry = p.end
 	p.fieldArea = combat.NewCircleHitOnTarget(p, nil, 15) // R15 shape for the field
 	p.Core.Events.Subscribe(event.OnElementApplied, func(args ...any) {
 		target := args[0].(info.Target)
@@ -102,6 +106,7 @@ func newPolestarField(c *core.Core) *PolestarField {
 		p.Core.Log.NewEvent("Adding polestar field stored stacks", glog.LogElementEvent, -1).Write("new_stacks", int(p.Core.Flags.Custom[sscRecordKey]))
 	}, p.subscriptionKey())
 
+	p.applyRadiance()
 	p.refreshBuffs(true)
 
 	c.Combat.AddGadget(p)
@@ -118,6 +123,18 @@ func (p *PolestarField) subscriptionKey() string {
 	return "stellarconduct-hook-" + p.Pos().String()
 }
 
+// end runs when the field times out or is killed: leaving the field applies Radiance once more.
+func (p *PolestarField) end() {
+	p.applyRadiance()
+	p.unsub()
+}
+
+func (p *PolestarField) applyRadiance() {
+	for _, e := range p.Core.Combat.EnemiesWithinArea(p.fieldArea, nil) {
+		e.AddStatus(StellarConductRadianceKey, sscRadianceDur, true)
+	}
+}
+
 func (p *PolestarField) unsub() {
 	p.Core.Events.Unsubscribe(event.OnElementApplied, p.subscriptionKey())
 }
@@ -132,9 +149,9 @@ func (p *PolestarField) refreshBuffs(created bool) {
 			newStacks = min(newStacks+int(p.Core.Flags.Custom[PolestarExtraStacksKey]), sscMaxStacks)
 		}
 	}
-	buffDur := sscBuffDur
+	buffDur, shredDur := sscBuffDur, sscShredDur
 	if d := int(p.Core.Flags.Custom[PolestarBuffDurKey]); d > 0 {
-		buffDur = d
+		buffDur, shredDur = d, d
 	}
 	p.Core.Flags.Custom[PolestarFieldStacksKey] = float64(newStacks)
 	p.Core.Flags.Custom[sscRecordKey] = 0
@@ -142,7 +159,7 @@ func (p *PolestarField) refreshBuffs(created bool) {
 
 	for _, e := range p.Core.Combat.EnemiesWithinArea(p.fieldArea, nil) {
 		e.AddResistMod(info.ResistMod{
-			Base:  modifier.NewBaseWithHitlag(StellarConductShredKey, buffDur),
+			Base:  modifier.NewBaseWithHitlag(StellarConductShredKey, shredDur),
 			Ele:   attributes.Physical,
 			Value: -0.40,
 		})
@@ -186,5 +203,9 @@ func (p *PolestarField) refreshBuffs(created bool) {
 }
 
 func (p *PolestarField) Tick() {
+	p.age++
+	if p.age%sscRadianceInterval == 0 {
+		p.applyRadiance()
+	}
 	p.Gadget.Tick()
 }

@@ -219,7 +219,9 @@ func (c *char) endCore() {
 	c.changeWindowEnd = 0
 	c.tickSrc++
 	if n > 0 {
-		c.partnerSSC(detonateAbil, coreDetonate[c.TalentLvlSkill()]*float64(n), 0, 0.05)
+		// On a recast the old Core's detonation lands behind the Skill hit of the same frame.
+		mult := coreDetonate[c.TalentLvlSkill()] * float64(n)
+		c.Core.Tasks.Add(func() { c.partnerSSC(detonateAbil, mult, 0, 0.05) }, 0)
 		c.consume(n)
 	}
 }

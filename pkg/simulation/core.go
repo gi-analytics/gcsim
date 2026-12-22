@@ -14,5 +14,6 @@ func NewCore(seed int64, debug bool, cfg *info.ActionList) (*core.Core, error) {
 		DamageMode:        cfg.Settings.DamageMode,
 		EnableHitlag:      cfg.Settings.EnableHitlag,
 		IgnoreBurstEnergy: cfg.Settings.IgnoreBurstEnergy,
+		CritAverage:       cfg.Settings.CritAverage,
 	})
 }
