@@ -2,7 +2,8 @@
 // Filters live in the URL query, so "share view" is just the current address.
 import { loadData, iconUrl } from "./config.js";
 import { panelHtml, draw, prefetch } from "./breakdown.js";
-import { PRESETS, DEFAULT_PRESET, passes, onePerTeam, readPreset, tipHtml, rulesLink, TIPS } from "./presets.js";
+import { onePerTeam } from "./presets.js";
+import { FILTER_DEFAULTS, readFilters, writeFilters, passesFilters, filterHtml, wireFilters } from "./filters.js";
 const tcHref = (file) => `tc.html?result=${encodeURIComponent(file)}`;
 const IMG = iconUrl;
 
@@ -17,34 +18,20 @@ const name = (kind, key) => NAMES[kind]?.[key] ?? cap(key);
 const charName = (k) => name("character_names", k);
 
 // ---------- state <-> URL ----------
-const DEFAULTS = { sort: "dps", beta: "include", preset: DEFAULT_PRESET, r5: false, inc: [], match: "all", exc: [], q: "" };
-let S = { ...DEFAULTS };
+const defaults = () => structuredClone({ sort: "dps", q: "", ...FILTER_DEFAULTS });
+let S = defaults();
 
 function readURL() {
   const p = new URLSearchParams(location.search);
-  const list = (k) => (p.get(k) ? p.get(k).split(",").filter((x) => CAT.chars[x]) : []);
-  const num = (k, lo, hi, d) => { const n = Number(p.get(k)); return p.has(k) && n >= lo && n <= hi ? n : d; };
-  S = {
-    sort: p.get("sort") === "new" ? "new" : "dps",
-    beta: ["only", "none"].includes(p.get("beta")) ? p.get("beta") : "include",
-    ...readPreset(p),
-    inc: list("inc"), match: p.get("match") === "any" ? "any" : "all", exc: list("exc"), q: p.get("q") ?? "",
-  };
+  S = { sort: p.get("sort") === "new" ? "new" : "dps", q: p.get("q") ?? "", ...readFilters(p, CAT.chars) };
 }
 function writeURL() {
   const p = new URLSearchParams();
   if (S.sort !== "dps") p.set("sort", S.sort);
-  if (S.beta !== "include") p.set("beta", S.beta);
-  if (S.preset !== DEFAULT_PRESET) p.set("preset", S.preset);
-  if (S.r5) p.set("r5", "1");
-  if (S.inc.length) p.set("inc", S.inc.join(","));
-  if (S.inc.length && S.match === "any") p.set("match", "any");
-  if (S.exc.length) p.set("exc", S.exc.join(","));
+  writeFilters(p, S);
   if (S.q.trim()) p.set("q", S.q.trim());
   history.replaceState(null, "", p.size ? `?${p}` : location.pathname);
 }
-const activeCount = () => [S.beta !== "include", S.preset !== DEFAULT_PRESET, S.r5, S.inc.length > 0,
-  S.exc.length > 0].filter(Boolean).length;
 
 // ---------- search: "wrio c6", "yae OR fischl", "-bennett" ----------
 // Space-separated terms must all match; OR splits alternatives; "-term" excludes; "c0".."c6" right after a
@@ -73,15 +60,7 @@ const five = (m) => CAT.chars[m.key]?.rarity === 5;
 const fiveW = (m) => CAT.weapons[m.weapon.key]?.rarity === 5;
 function visible() {
   const alts = parseQuery(S.q);
-  const out = TEAMS.filter((t) => {
-    if (S.beta === "only" && t.version !== "beta") return false;
-    if (S.beta === "none" && t.version === "beta") return false;
-    if (!passes(t, S.preset, S.r5)) return false;
-    const keys = t.members.map((m) => m.key);
-    if (S.inc.length && !(S.match === "all" ? S.inc.every((k) => keys.includes(k)) : S.inc.some((k) => keys.includes(k)))) return false;
-    if (S.exc.some((k) => keys.includes(k))) return false;
-    return searchHit(t, alts);
-  });
+  const out = TEAMS.filter((t) => passesFilters(t, S) && searchHit(t, alts));
   return onePerTeam(out).sort((a, b) => (S.sort === "new" ? b.date.localeCompare(a.date) : 0) || b.dps.mean - a.dps.mean);
 }
 
@@ -173,9 +152,7 @@ function team(t, open) {
 const opened = new Set();
 function renderList() {
   const list = visible();
-  const latest = TEAMS.map((t) => t.date).sort().at(-1) ?? "–";
-  document.getElementById("count").innerHTML = `<b>${list.length}</b> simulation${list.length === 1 ? "" : "s"}`;
-  document.getElementById("fstatus").textContent = `Seed data · Draft rotations · updated ${latest}`;
+  document.getElementById("count").innerHTML = `<b>${list.length}</b> run${list.length === 1 ? "" : "s"}`;
   document.getElementById("qcount").innerHTML = `<b class="cyan">${list.length}</b> runs`;
   document.getElementById("teams").innerHTML = list.length
     ? list.map((t) => team(t, opened.has(t.id))).join("")
@@ -201,65 +178,20 @@ async function mountOpen(list) {
   }
 }
 
-// ---------- filter panel ----------
-function seg(key, options) {
-  return `<div class="seg" role="group">${options.map(([v, label]) =>
-    `<button data-seg="${key}" data-v="${v}" aria-pressed="${S[key] === v}">${label}</button>`).join("")}</div>`;
-}
-function charOptions(placeholder) {
-  const keys = Object.keys(CAT.chars).sort((a, b) => charName(a).localeCompare(charName(b)));
-  return `<option value="">${placeholder}</option>` + keys.map((k) => `<option value="${k}">${esc(charName(k))}</option>`).join("");
-}
-const BETA_LABEL = "Beta"; // becomes "Kits" once the kit filter replaces the beta filter
-const CHEV = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
-const ICON_SHARE = `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>`;
-const ICON_RESET = `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>`;
-function pillSelect(label, key, options, title = "") {
-  return `<label class="pill"${title ? ` title="${esc(title)}"` : ""}><span>${label}</span>
-    <select data-sel="${key}" aria-label="${label}">${options.map(([v, l]) =>
-      `<option value="${v}"${S[key] === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>${CHEV}</label>`;
-}
-function filters() {
-  const chips = (key) => S[key].map((k) => `<button class="pick" data-drop="${key}" data-v="${k}" aria-label="Remove ${esc(charName(k))}">${esc(charName(k))} <span aria-hidden="true">×</span></button>`).join("");
-  const presetTip = (TIPS[S.preset] ?? []).join(" ");
-  return `
-    <div class="frow2">
-      <div class="fgrp">
-        ${pillSelect(BETA_LABEL, "beta", [["include", "Include"], ["only", "Only"], ["none", "None"]])}
-        ${pillSelect("Cost", "preset", PRESETS.map((p) => [p.id, p.label]), presetTip)}${rulesLink}
-        <button class="pill" data-r5 role="switch" aria-checked="${S.r5}" aria-pressed="${S.r5}" title="${esc(TIPS.r5.join(" "))}">R5 4★ weapons<span class="sw"></span></button>
-      </div>
-      <div class="fgrp">
-        <span class="seg2" role="group" aria-label="Sort">${[["dps", "DPS"], ["new", "Newest"]].map(([v, l]) =>
-          `<button data-seg="sort" data-v="${v}" aria-pressed="${S.sort === v}">${l}</button>`).join("")}</span>
-        <button class="pill" id="shareview">${ICON_SHARE}<span class="lbl">Share view</span></button>
-        <button class="pill" id="clear">${ICON_RESET}<span class="lbl">Clear all</span></button>
-      </div>
-    </div>
-    <div class="frow2">
-      <div class="fgrp chars">
-        <span class="flab">Characters</span>
-        <span class="cg"><span class="flab sm">Include</span>
-        <label class="sel"><span class="chips">${chips("inc")}</span><select data-add="inc" aria-label="Include character">${charOptions("Select character…")}</select>${CHEV}</label></span>
-        <label class="sel match"><select data-match aria-label="Match"><option value="all"${S.match === "all" ? " selected" : ""}>Match all</option>
-          <option value="any"${S.match === "any" ? " selected" : ""}>Match any</option></select>${CHEV}</label>
-        <span class="cg"><span class="flab sm">Exclude</span>
-        <label class="sel"><span class="chips">${chips("exc")}</span><select data-add="exc" aria-label="Exclude character">${charOptions("Select character…")}</select>${CHEV}</label></span>
-      </div>
-    </div>`;
-}
+// ---------- filter panel (filters.js, shared with the tier list) ----------
 function renderFilters() {
-  document.getElementById("filterbody").innerHTML = filters();
+  document.getElementById("filterbody").innerHTML = filterHtml(S, { chars: CAT.chars, charName });
 }
 
 function wire() {
+  wireFilters(() => S, (clear) => {
+    if (clear) { S = defaults(); document.getElementById("q").value = ""; }
+    renderFilters(); renderList();
+  });
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.r5 !== undefined) { S.r5 = !S.r5; renderFilters(); renderList(); }
-    else if (b.dataset.seg) { S[b.dataset.seg] = b.dataset.v; renderFilters(); renderList(); }
-    else if (b.dataset.drop) { S[b.dataset.drop] = S[b.dataset.drop].filter((k) => k !== b.dataset.v); renderFilters(); renderList(); }
-    else if (b.dataset.toggle) {
+    if (b.dataset.toggle) {
       const id = b.dataset.toggle;
       const wasOpen = opened.has(id);
       opened.clear();
@@ -269,26 +201,12 @@ function wire() {
       await copy(`${location.origin}${location.pathname}#${b.dataset.share}`, b);
     } else if (b.id === "shareview") {
       await copy(location.href, b);
-    } else if (b.id === "clear") {
-      S = { ...DEFAULTS };
-      document.getElementById("q").value = "";
-      renderFilters(); renderList();
     }
   });
   document.addEventListener("mouseover", (e) => {
     const b = e.target.closest?.("[data-toggle]");
     const t = b && TEAMS.find((x) => x.id === b.dataset.toggle);
     if (t) prefetch(t.file).catch(() => {});
-  });
-  document.addEventListener("change", (e) => {
-    const el = e.target;
-    if (el.dataset.add && el.value) {
-      const other = el.dataset.add === "inc" ? "exc" : "inc";
-      S[other] = S[other].filter((k) => k !== el.value);
-      if (!S[el.dataset.add].includes(el.value)) S[el.dataset.add].push(el.value);
-      renderFilters(); renderList();
-    } else if (el.dataset.match !== undefined) { S.match = el.value; renderList(); }
-    else if (el.dataset.sel) { S[el.dataset.sel] = el.value; renderFilters(); renderList(); document.querySelector(`[data-sel="${el.dataset.sel}"]`)?.focus(); }
   });
   document.addEventListener("input", (e) => {
     const el = e.target;

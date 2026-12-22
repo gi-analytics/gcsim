@@ -50,7 +50,7 @@ export function panelHtml(id, members) {
       ${card("Element DPS Distribution", chartBox(`bd-ele-${id}`, 190))}
       ${card("Reaction Damage Distribution", chartBox(`bd-react-${id}`, 190))}
     </div>
-    ${card("Source DPS Ranking (Highest Damaging Skills)", chartBox(`bd-src-${id}`, 330))}
+    ${card("Top skills by DPS", chartBox(`bd-src-${id}`, 330))}
     ${card("Damage Split per Unit by Category", per("bd-cat", (m) => m.label))}
     ${card("Energy Split per Unit by Source", per("bd-en", (m) => m.label))}
     ${card("Damage Over Time", chartBox(`bd-time-${id}`, 330))}

@@ -19,9 +19,6 @@
 <link rel="stylesheet" href="site.css">
 <script defer src="vendor/chart.umd.min.js"></script>
 <style>
-.filters { padding: 14px 18px; margin-bottom: 14px; }
-/* Filters and results strip sit on the darker inset surface (ZZZ Analytics filter panel: --bg-nav) so the team cards stand out. */
-.filters, .results { background: var(--bg-nav); }
 .fhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 10px;
   border-bottom: 1px solid var(--border-main); }
 .fhead h1 { font: 700 13px var(--mono); letter-spacing: 1px; margin: 0; flex: 1; }
@@ -50,102 +47,48 @@ select { background: var(--bg-subcard); border: 1px solid var(--border-main); bo
 .linkbtn { background: none; border: 0; color: var(--text-main); text-decoration: underline; cursor: pointer;
   font: 12px var(--mono); padding: 0; }
 
-/* Filter bar (GI proposal mock): one panel, two rows of pills. */
-.filters.fb { padding: 12px; margin-bottom: 8px; border-radius: 12px; }
-.fb .frow2 { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 12px; }
-.fb .frow2 + .frow2 { margin-top: 12px; }
-.fb .fgrp { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 8px; min-width: 0; }
-.fb .fgrp > .help { margin-left: -2px; }
-.fb .pill { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 10px 0 12px;
-  background: var(--bg-subcard); border: 1px solid var(--border-main); border-radius: 8px; font: 500 13px var(--font);
-  color: var(--text-muted); white-space: nowrap; cursor: pointer; }
-.fb .pill:hover { border-color: var(--text-dim); }
-.fb .pill:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
-.fb .pill select { appearance: none; -webkit-appearance: none; background: none; border: 0; outline: none; padding: 0;
-  margin: 0; font: 700 13px var(--font); color: var(--text-main); cursor: pointer; border-radius: 0; }
-.fb .pill select option { background: var(--bg-nav); color: var(--text-main); }
-.fb .pill > svg, .fb .sel > svg { width: 15px; height: 15px; flex: none; color: var(--text-muted); pointer-events: none; }
-.fb .pill > select { padding-right: 2px; }
-.fb button.pill { color: var(--text-main); font-weight: 700; }
-.fb .sw { width: 32px; height: 18px; border-radius: 9px; background: var(--bg-hover); border: 1px solid var(--border-main);
-  position: relative; flex: none; transition: background .15s; }
-.fb .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
-  background: var(--text-muted); transition: transform .15s, background .15s; }
-.fb button[aria-pressed="true"] .sw { background: var(--accent); border-color: var(--accent); }
-.fb button[aria-pressed="true"] .sw::after { transform: translateX(14px); background: var(--on-accent); }
-.fb .pill svg { flex: none; }
-.fb .pill .ic { width: 15px; height: 15px; color: var(--text-main); }
-.fb .seg2 { display: inline-flex; height: 38px; border: 1px solid var(--border-main); border-radius: 8px; overflow: hidden;
-  background: var(--bg-subcard); }
-.fb .seg2 button { border: 0; background: none; color: var(--text-muted); font: 500 13px var(--font); padding: 0 18px; cursor: pointer; }
-.fb .seg2 button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
-.fb .seg2 button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.fb .flab { font: 700 13px var(--font); color: var(--text-main); }
-.fb .flab.sm { font-weight: 500; }
-.fb .sel { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 3px 10px 3px 6px;
-  background: var(--bg-subcard); border: 1px solid var(--border-main); border-radius: 8px; flex: 1 1 200px; min-width: 0; }
-.fb .sel.match { flex: none; padding-left: 12px; }
-.fb .sel:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
-.fb .sel .chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.fb .sel .chips:empty { display: none; }
-.fb .sel .pick { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-nav); color: var(--text-main);
-  border: 1px solid var(--border-main); border-radius: 6px; font: 600 12px var(--font); padding: 3px 7px; cursor: pointer; }
-.fb .sel .pick:hover { border-color: var(--accent); }
-.fb .sel select { appearance: none; -webkit-appearance: none; flex: 1; min-width: 120px; background: none; border: 0; outline: none;
-  padding: 4px 4px; font: 500 13px var(--font); color: var(--text-muted); cursor: pointer; }
-.fb .sel.match select { flex: none; min-width: 0; font-weight: 700; color: var(--text-main); }
-.fb .sel select option { background: var(--bg-nav); color: var(--text-main); }
-.fb .fgrp.chars { flex: 1 1 100%; flex-wrap: nowrap; }
-.fb .fgrp.chars .sel { flex: 1 1 0; }
-.fb .fgrp.chars .sel.match { flex: none; }
-.fb .cg { display: contents; }
-@media (max-width: 900px) { .fb .cg { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; } .fb .cg .sel { flex: 1; } }
 .fmeta { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap;
-  margin: 0 2px 14px; font: 12px var(--mono); color: var(--text-muted); }
+  margin: 0 2.4px 9.6px; min-height: 20px; font: 12px var(--mono); color: var(--text-muted); }
 .fmeta #count b { color: var(--accent); font-weight: 700; }
-.fmeta #fstatus { font: 600 12px var(--font); cursor: help; }
-@media (max-width: 760px) { .fb #filterbody { margin-top: 0; border-top: 0; } .fb .frow2 > .fgrp { flex: 1 1 100%; }
-  .fb .pill, .fb .seg2 { flex: 1 1 auto; } .fb .pill select { flex: 1; } }
-@media (max-width: 900px) { .fb .fgrp.chars { flex-wrap: wrap; } .fb .fgrp.chars .sel { flex: 1 1 220px; } }
 
-.team { background: var(--bg-card); border: 1px solid var(--border-main); border-radius: 12px;
-  padding: 16px 18px; margin-bottom: 16px; }
+.team { background: var(--bg-card); border: 1px solid var(--border-main); border-radius: 8px;
+  padding: 20px; margin-bottom: 20px; }
 .team.open, .team:target { border-color: var(--border-accent); }
 .thead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-.members { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.member { background: var(--bg-subcard); border: 1px solid var(--border-main); border-radius: 8px; overflow: hidden;
+.members { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.member { background: var(--bg-card); border: 1px solid var(--border-main); border-radius: 8px; overflow: hidden;
   display: flex; flex-direction: column; }
-.mhead { display: flex; gap: 8px; padding: 12px 12px 12px 14px; min-height: 0;
+.mhead { display: flex; gap: 8px; padding: 16px;
   background: linear-gradient(100deg, var(--head-base) 20%, color-mix(in srgb, var(--el) 55%, var(--head-base)) 100%); }
 .mtext { flex: 1; min-width: 0; }
-.mname { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mname { font-size: 16.8px; line-height: 1.5; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cons { font-family: var(--font); }
-.msub { font-size: 12px; color: var(--text-muted); margin: 2px 0 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mshare { font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.portrait { width: 56px; height: 56px; border-radius: 8px; flex: none; object-fit: cover;
+.msub { font-size: 12.5px; line-height: 1.5; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mshare { font-size: 12.5px; line-height: 1.5; font-weight: 800; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.portrait { width: 64px; height: 64px; border-radius: 6px; box-shadow: 0 2px 6px rgb(0 0 0 / .3); flex: none; object-fit: cover;
   background: color-mix(in srgb, var(--el) 30%, var(--bg-card)); }
 .noimg { display: grid; place-items: center; font-weight: 700; color: var(--text-muted); }
-.gear { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-top: 1px solid var(--border-main);
-  flex: 1; }
-.wicon { width: 34px; height: 34px; flex: none; object-fit: contain; }
+.gear { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--border-main);
+  background: var(--bg-subcard); flex: 1; }
+.wicon { width: 36px; height: 36px; flex: none; object-fit: contain; }
 .gtext { flex: 1; min-width: 0; }
-.member .stats { font-size: 11.5px; line-height: 1.45; padding: 6px 12px 8px; border-top: 1px solid var(--border-main); color: var(--text-main); font-weight: 500; }
+.member .stats { font-size: 12px; line-height: 1.5; margin-top: 6.4px; padding: 5.6px 9.6px; background: var(--bg-subcard); border: 1px solid var(--border-main); border-radius: 4px; color: var(--text-main); font-weight: 500; }
 .member .stats span { color: var(--text-muted); font-weight: 600; }
-.wname { font-size: 13px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.wname { font-size: 13.6px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .sets { font-size: 12px; line-height: 1.25; color: var(--text-muted); overflow-wrap: anywhere; }
 .wname, .sets { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .seticons { display: flex; gap: 4px; flex: none; }
-.sicon { width: 24px; height: 24px; object-fit: contain; border-radius: 50%; background: var(--bg-hover); }
+.sicon { width: 22px; height: 22px; object-fit: contain; border-radius: 50%; background: var(--bg-hover); }
 .tfoot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: 12px;
-  background: var(--bg-nav); border: 1px solid var(--border-main); border-radius: 8px; padding: 9px 14px; }
+  background: var(--bg-nav); border: 1px solid var(--border-main); border-radius: 6px; padding: 9.6px 16px; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .brand { color: var(--text-muted); font-size: 13px; }
 .score { justify-self: end; display: flex; align-items: center; gap: 14px; background: none; border: 0;
   cursor: pointer; padding: 0; font-size: 13px; }
 .score b { font-weight: 500; }
 .costv { color: var(--c-orange); }
-.dps { font-size: 19px; font-weight: 700; color: var(--accent); }
-.dps small { font-size: 15px; }
+.dps { font-size: 17.6px; font-weight: 800; color: var(--accent); }
+.dps small { font-size: inherit; }
 .chev { width: 18px; height: 18px; color: var(--text-muted); transition: transform .15s; }
 .score[aria-expanded="true"] .chev { transform: rotate(180deg); }
 
@@ -174,6 +117,15 @@ select { background: var(--bg-subcard); border: 1px solid var(--border-main); bo
 .searchbar input { flex: 1; min-width: 0; background: none; border: 0; outline: none; font-size: 14px; }
 .searchbar kbd { font: 11px var(--mono); border: 1px solid var(--border-main); border-radius: 4px; padding: 1px 6px;
   color: var(--text-muted); }
+.fshelp { width: 26px; height: 26px; padding: 0; border: 1px solid var(--border-main); border-radius: 6px; background: var(--bg-card);
+  color: var(--text-muted); font: 700 12px var(--mono); cursor: pointer; }
+.fshelp:hover { color: var(--text-main); border-color: var(--accent); }
+.syntax { width: min(420px, calc(100vw - 32px)); padding: 18px 20px; border: 1px solid var(--border-main); border-radius: 10px;
+  background: var(--bg-card); color: var(--text-main); box-shadow: 0 12px 40px rgb(0 0 0 / .45); }
+.syntax::backdrop { background: rgb(0 0 0 / .5); }
+.syntax dl { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; margin: 14px 0 0; font-size: 13px; }
+.syntax dt { color: var(--text-muted); } .syntax dd { margin: 0; text-align: right; }
+.syntax kbd { font: 12px var(--mono); border: 1px solid var(--border-main); border-radius: 4px; padding: 2px 7px; }
 .searchbar #qcount { font: 12px var(--mono); color: var(--text-muted); white-space: nowrap; }
 
 @media (max-width: 1100px) { .members { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -222,12 +174,17 @@ select { background: var(--bg-subcard); border: 1px solid var(--border-main); bo
   <section class="panel filters fb" id="filters">
     <div id="filterbody"></div>
   </section>
-  <div class="fmeta"><span id="count"></span><span id="fstatus" title="Seed runs: rotations solved by an optimizer (exported as the actions it performs) plus teams composed from our character templates. Nobody has reviewed them yet; open a team to see its sources, sim checks and the engine cross-check.">Seed data · Draft rotations</span></div>
+  <div class="fmeta"><span id="count"></span></div>
   <div id="teams"></div>
   <div class="searchbar">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-    <input id="q" type="search" placeholder="Search — try “bennett c6”, yae OR fischl, -xingqiu" aria-label="Search teams">
-    <kbd>/</kbd><span id="qcount"></span>
+    <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M380 -320Q271 -320 195.5 -395.5Q120 -471 120 -580Q120 -689 195.5 -764.5Q271 -840 380 -840Q489 -840 564.5 -764.5Q640 -689 640 -580Q640 -536 626 -497Q612 -458 588 -428L812 -204Q823 -193 823 -176Q823 -159 812 -148Q801 -137 784 -137Q767 -137 756 -148L532 -372Q502 -348 463 -334Q424 -320 380 -320ZM380 -400Q455 -400 507.5 -452.5Q560 -505 560 -580Q560 -655 507.5 -707.5Q455 -760 380 -760Q305 -760 252.5 -707.5Q200 -655 200 -580Q200 -505 252.5 -452.5Q305 -400 380 -400Z"/></svg>
+    <input id="q" type="search" placeholder="Search runs (try “Bennett C6”)" aria-label="Search runs">
+    <kbd>/</kbd><button type="button" class="fshelp" popovertarget="syntax" aria-label="Shortcuts and search syntax">?</button><span id="qcount"></span>
+  </div>
+  <div id="syntax" class="syntax" popover>
+    <b>Shortcuts &amp; search</b>
+    <dl><dt>Search runs</dt><dd><kbd>/</kbd></dd><dt>Character</dt><dd><kbd>bennett</kbd></dd><dt>At a constellation</dt><dd><kbd>bennett c6</kbd></dd>
+      <dt>Both characters</dt><dd><kbd>yae odette</kbd></dd><dt>Either character</dt><dd><kbd>yae OR fischl</kbd></dd><dt>Without a character</dt><dd><kbd>-xingqiu</kbd></dd></dl>
   </div>
 </main>
 <script type="module">

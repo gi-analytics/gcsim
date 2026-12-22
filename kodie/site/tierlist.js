@@ -7,11 +7,11 @@
 //   - Four-member teams: a driver has three partners, so driver reliance runs 0-300 (midline 150).
 //   - ZZZ's second chart ranks support duos. Genshin has three support slots, so the second chart ranks single
 //     supports by their best team, with reliance on that team's driver (0-100).
-// Entries with only one partner set are hidden (nothing to compare), as on ZZZ; a toggle shows them while the
-// corpus is small.
+// Entries with only one partner set are hidden (nothing to compare), as on ZZZ. The filter bar is the leaderboard's (filters.js).
 const P = new URLSearchParams(location.search);
 import { loadData, iconUrl } from "./config.js";
-import { PRESETS, DEFAULT_PRESET, passes, onePerTeam, readPreset, tipHtml as presetTip, rulesLink } from "./presets.js";
+import { onePerTeam } from "./presets.js";
+import { FILTER_DEFAULTS, readFilters, writeFilters, passesFilters, filterHtml, wireFilters } from "./filters.js";
 const withData = (href) => href;
 const IMG = iconUrl;
 
@@ -39,8 +39,8 @@ export function partnerCoeff(peak, peakWithout, hasWithout) {
 const driverOf = (t) => t.members[0].key;
 const keys = (t) => t.members.map((m) => m.key);
 
-// Same investment presets and one-run-per-team rule (carry + members) as the leaderboard (presets.js); default C0R0.
-const pool = () => onePerTeam(TEAMS.filter((t) => passes(t, S.preset, S.r5)));
+// Same filters and one-run-per-team rule (carry + members) as the leaderboard; default C0R0.
+const pool = () => onePerTeam(TEAMS.filter((t) => passesFilters(t, S)));
 
 // role "driver": a character's runs are the teams it drives; partners are the other three members.
 // role "support": its runs are the teams it is in but does not drive; the partner is the driver.
@@ -91,56 +91,21 @@ function layout() {
 // ---------- state ----------
 // Hidden elements are per chart, like separate class and duo legends (?hide=pyro,geo&shide=anemo).
 const hiddenFrom = (k) => new Set((P.get(k) ?? "").split(",").filter((e) => ELEMENTS.includes(e)));
-const S = { singles: P.get("singles") === "1", view: P.get("view") === "chart" ? "chart" : "tiers", ...readPreset(P),
+let S = { ...structuredClone(FILTER_DEFAULTS),
   hidden: { driver: hiddenFrom("hide"), support: hiddenFrom("shide") } };
 const CHARTS = {};
 const IMAGES = {};
 function writeURL() {
   const p = new URLSearchParams();
-  if (S.singles) p.set("singles", "1");
-  if (S.view === "chart") p.set("view", "chart");
-  if (S.preset !== DEFAULT_PRESET) p.set("preset", S.preset);
-  if (S.r5) p.set("r5", "1");
+  writeFilters(p, S);
   if (S.hidden.driver.size) p.set("hide", [...S.hidden.driver].join(","));
   if (S.hidden.support.size) p.set("shide", [...S.hidden.support].join(","));
   history.replaceState(null, "", `${location.pathname}${p.size ? "?" + p : ""}`);
 }
 
-// ---------- tier rows ----------
-// Screenshot view: every entry is a labelled portrait in a row, nothing needs hovering. Tiers cut peak team DPS
-// against the top entry shown.
-const TIERS = [["S", 0.95], ["A", 0.85], ["B", 0.75], ["C", 0.6], ["D", 0]];
-const kfmt = (x) => `${(x / 1000).toFixed(x >= 100000 ? 0 : 1)}k`;
-function avatar(key, cls) {
-  const icon = CAT.chars[key]?.icon, el = element(key);
-  return `<span class="${cls}" style="--c:var(--el-${el})">${icon ? `<img src="${IMG(icon)}" alt="" loading="lazy">` : ""}</span>`;
-}
-function tierRows(role, shown) {
-  if (!shown.length) return "";
-  const list = [...shown].sort((a, b) => b.peak - a.peak), top = list[0].peak;
-  const rows = TIERS.map(([t, cut], i) => {
-    const hi = i ? TIERS[i - 1][1] : Infinity;
-    const inTier = list.filter((d) => d.peak >= top * cut && d.peak < top * hi);
-    if (!inTier.length) return "";
-    const cards = inTier.map((d) => {
-      const team = keys(d.best).filter((k) => k !== d.key);
-      const title = `${charName(d.key)}: ${int(d.peak)} DPS with ${team.map(charName).join(", ")}`;
-      return `<div class="tcard" title="${esc(title)}">
-        ${avatar(d.key, "tav")}
-        <b>${esc(charName(d.key))}</b>
-        <span class="tdps">${kfmt(d.peak)}</span>
-        <span class="tteam">${team.map((k) => avatar(k, "tmini")).join("")}</span>
-      </div>`;
-    }).join("");
-    return `<div class="trow"><div class="tlabel t-${t}">${t}</div><div class="tcards">${cards}</div></div>`;
-  }).join("");
-  return `<section class="panel tiers">${rows}
-    <p class="tnote">Peak team DPS against the top ${role === "driver" ? "driver" : "support"}: S ≥95%, A ≥85%, B ≥75%, C ≥60%. Small icons: the rest of that team.</p></section>`;
-}
-
 // ---------- page ----------
 function section(role, all) {
-  const shown = all.filter((d) => S.singles || d.comps > 1);
+  const shown = all.filter((d) => d.comps > 1);
   const hiddenSingles = all.length - shown.length;
   const incomplete = shown.filter((d) => d.missing > 0).length;
   const isDriver = role === "driver";
@@ -157,48 +122,34 @@ function section(role, all) {
       <div class="meta">
         <span><b>${shown.length}</b> ${isDriver ? "drivers" : "supports"}</span>
         ${hiddenSingles ? `<span class="warn"><b>${hiddenSingles}</b> single-team entries hidden</span>` : ""}
-        ${S.view === "chart" && incomplete ? `<span class="warn"><b>${incomplete}</b> with a ${isDriver ? "partner" : "driver"} comparison missing (dashed ring)</span>` : ""}
-        ${S.view === "chart" ? `<span>X: <b class="orange">${isDriver ? "Partner reliance" : "Driver reliance"}</b></span>
-        <span>Y: <b class="cyan">Peak team DPS</b></span>` : ""}
+        ${incomplete ? `<span class="warn"><b>${incomplete}</b> with a ${isDriver ? "partner" : "driver"} comparison missing (dashed ring)</span>` : ""}
+        <span>X: <b class="orange">${isDriver ? "Partner reliance" : "Driver reliance"}</b></span>
+        <span>Y: <b class="cyan">${isDriver ? "Peak DPS" : "Peak team DPS"}</b></span>
       </div>
-      ${S.view === "chart" ? `<details class="method">
+      <details class="method">
         <summary>How reliance is scored</summary>
         <div class="formula">c<sub>p</sub> = 100 · ρ<sub>p</sub> / (ρ<sub>p</sub> + K), &nbsp; ρ<sub>p</sub> = max(0, P − W<sub>p</sub>) / P, &nbsp; K = 0.25</div>
-        <p><b>P</b> = ${isDriver ? "the driver's peak team DPS" : "the support's peak team DPS"}; <b>W<sub>p</sub></b> =
-          ${isDriver ? "its best team DPS without partner p" : "its best team DPS with a different driver"}.
-          ${isDriver ? "A driver's reliance is the sum over the three partners of its best team (0–300)." : "Reliance is on the driver of its best team (0–100)."}
-          A ${isDriver ? "partner" : "driver"} it has never been simmed without gets no score and a dashed ring.</p>
-        <p>${isDriver ? "A team's driver is the character it is built around (listed first in its config), not necessarily its top damage dealer." : "A support is any member other than the character the team is built around."}
-          Same formula and K as ZZZ Analytics. Numbers come from our gcsim runs only (talents 10/10/10,
-          standard substat rolls; iterations per team on its card).</p>
-      </details>` : ""}
+        <p><b>P</b> = ${isDriver ? "the driver's peak DPS" : "the support's peak team DPS"}; <b>W<sub>p</sub></b> = best DPS without that ${isDriver ? "partner" : "driver"}.
+          ${isDriver ? "A team's driver is the character it is built around." : "A support is anyone else on the team."}</p>
+      </details>
     </section>
-    ${S.view === "tiers" ? tierRows(role, shown.filter((d) => !S.hidden[role].has(d.el))) : `<section class="panel chartcard">
+    <section class="panel chartcard">
       ${shown.length
         ? `<div class="chartwrap" style="height:${layout().height}px"><canvas id="chart-${role}" aria-label="${isDriver ? "Drivers" : "Supports"}: peak team DPS against reliance"></canvas></div>`
-        : `<div class="empty muted">No ${isDriver ? "driver" : "support"} has more than one simmed partner set yet. Turn on “show single-team entries” to see them anyway.</div>`}
-    </section>`}
+        : `<div class="empty muted">No ${isDriver ? "drivers" : "supports"} match these filters.</div>`}
+    </section>
     <section class="panel legend" data-role="${role}">${legend}</section>`;
+}
+
+function renderFilters() {
+  document.getElementById("filterbody").innerHTML = filterHtml(S, { chars: CAT.chars, charName, onTierList: true });
 }
 
 function render() {
   const drivers = score("driver"), supports = score("support");
   document.getElementById("page").innerHTML = `
-    <section class="panel bar">
-      <span class="count"><b>${pool().length}</b> teams simmed</span>
-      <span class="chip warn" title="Every rotation is a draft. Most entries have only a handful of teams, so reliance is an early read, not a ranking.">pilot</span>
-      <span class="seg" role="group" aria-label="View"><button data-view="tiers" aria-pressed="${S.view === "tiers"}">Tiers</button><button data-view="chart" aria-pressed="${S.view === "chart"}">Reliance chart</button></span>
-      <label class="toggle"><input type="checkbox" id="singles"${S.singles ? " checked" : ""}> show single-team entries</label>
-      <span class="presetrow"><span class="seg" role="group" aria-label="Investment preset">${PRESETS.map(({ id: v, label }) =>
-        `<button data-preset="${v}" aria-pressed="${S.preset === v}">${label}${presetTip(v, esc)}</button>`).join("")}</span>
-        <button class="seg-toggle" id="r5" aria-pressed="${S.r5}">R5 4★ weapons${presetTip("r5", esc)}</button>${rulesLink}</span>
-    </section>
     ${section("driver", drivers)}
     ${section("support", supports)}`;
-  document.getElementById("singles").onchange = (e) => { S.singles = e.target.checked; writeURL(); render(); };
-  document.querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => { S.preset = b.dataset.preset; writeURL(); render(); }));
-  document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => { S.view = b.dataset.view; writeURL(); render(); }));
-  document.getElementById("r5").onclick = () => { S.r5 = !S.r5; writeURL(); render(); };
   document.querySelectorAll(".legend-item[data-el]").forEach((b) => (b.onclick = () => {
     const el = b.dataset.el, hidden = S.hidden[b.closest(".legend").dataset.role];
     if (hidden.has(el)) hidden.delete(el); else hidden.add(el);
@@ -207,7 +158,7 @@ function render() {
   }));
   for (const c of Object.values(CHARTS)) c.destroy();
   for (const [role, data] of [["driver", drivers], ["support", supports]]) {
-    const shown = data.filter((d) => (S.singles || d.comps > 1) && !S.hidden[role].has(d.el));
+    const shown = data.filter((d) => d.comps > 1 && !S.hidden[role].has(d.el));
     const canvas = document.getElementById(`chart-${role}`);
     if (canvas && shown.length) CHARTS[role] = chart(canvas, role, shown);
     else delete CHARTS[role];
@@ -239,7 +190,7 @@ function portrait(ctx, img, x, y, r) {
 function chart(canvas, role, data) {
   const L = layout();
   const loaded = {};
-  const muted = cssVar("--text-muted", "#8B949E"), grid = cssVar("--border-main", "#30363D");
+  const muted = cssVar("--text-muted", "#8B949E"), grid = cssVar("--border-main", "#30363D"), lines = cssVar("--grid-line", "#21262D");
   // Axes fit the data (Genshin drivers bunch at low reliance on a 0-300 scale, which stacked the portraits).
   const fullX = role === "driver" ? 300 : 100, mid = fullX / 2;
   const rel = data.map((d) => d.reliance);
@@ -260,13 +211,13 @@ function chart(canvas, role, data) {
       layout: { padding: L.pad }, events: [],
       scales: {
         // A little room past 0 and the max so portraits on the edges stay clear of the axis labels.
-        x: { min: xLo - (xHi - xLo) * 0.04, max: xHi + (xHi - xLo) * 0.03, grid: { color: grid },
+        x: { min: xLo - (xHi - xLo) * 0.04, max: xHi + (xHi - xLo) * 0.03, grid: { color: lines },
           afterBuildTicks: (s) => { s.ticks = Array.from({ length: (xHi - xLo) / xStep + 1 }, (_, i) => ({ value: xLo + i * xStep })); },
           title: { display: true, text: role === "driver" ? "Partner Reliance" : "Driver Reliance", color: muted,
             font: { family: "Inter", size: L.axis, weight: "600" } },
           ticks: { color: muted, font: { family: "JetBrains Mono", size: L.tick }, stepSize: xStep, maxRotation: 0 } },
-        y: { min: yMin, max: yMax, grid: { color: grid },
-          title: { display: !L.mobile, text: "Peak Team DPS (Highest Simmed)", color: muted, font: { family: "Inter", size: L.axis, weight: "600" } },
+        y: { min: yMin, max: yMax, grid: { color: lines },
+          title: { display: !L.mobile, text: role === "driver" ? "Peak DPS" : "Peak Team DPS", color: muted, font: { family: "Inter", size: L.axis, weight: "600" } },
           ticks: { color: muted, font: { family: "JetBrains Mono", size: L.tick }, callback: (v) => `${Math.round(v / 1000)}K` } },
       },
       plugins: { legend: { display: false }, tooltip: { enabled: false } },
@@ -521,7 +472,14 @@ function interact(chart, canvas, data, L) {
 export async function start() {
   const load = (f, empty) => loadData(f, empty);
   [TEAMS, CAT, NAMES] = await Promise.all([load("summary.json", []), load("catalog.json", CAT), load("names.json", {})]);
+  S = { ...S, ...readFilters(P, CAT.chars) };
+  renderFilters();
   render();
+  wireFilters(() => S, (clear) => {
+    unpin();
+    if (clear) S = { ...structuredClone(FILTER_DEFAULTS), hidden: { driver: new Set(), support: new Set() } };
+    renderFilters(); writeURL(); render();
+  });
   // Redraw on theme switch (colours are read from CSS variables) and when the layout breakpoint changes.
   new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   let last = JSON.stringify(layout());

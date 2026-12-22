@@ -19,34 +19,33 @@
 <link rel="stylesheet" href="site.css">
 <script src="vendor/chart.umd.min.js"></script>
 <style>
-#page { display: flex; flex-direction: column; gap: 16px; }
-.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 14px;
-  font: 12px var(--mono); color: var(--text-muted); }
-.bar .count { flex: 1; }
-.bar b { color: var(--text-main); }
-.toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.toggle input { accent-color: var(--accent); margin: 0; }
-.intro { padding: 18px 20px; }
+#page { display: flex; flex-direction: column; gap: 24px; margin-bottom: 32px; }
+.filters.fb { margin-bottom: 24px; }
+.intro { padding: 20px; }
 .intro h2 { font-size: 24px; font-weight: 800; margin: 0 0 8px; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 13px; color: var(--text-muted); }
 .meta b { color: var(--text-main); }
 .meta .warn, .meta .warn b, .warn { color: var(--c-orange); }
 .orange, .meta b.orange { color: var(--c-orange); }
 .cyan, .meta b.cyan { color: var(--accent); }
-.method { margin-top: 12px; font-size: 13px; color: var(--text-muted); }
-.method summary { cursor: pointer; color: var(--text-main); font-weight: 600; }
+.method { margin-top: 11px; max-width: 74ch; font-size: 13px; color: var(--text-muted); }
+.method summary { display: inline-flex; align-items: center; gap: 6.4px; cursor: pointer; list-style: none; font-size: 12.8px; font-weight: 700; user-select: none; }
+.method summary::-webkit-details-marker { display: none; }
+.method summary::before { content: "+"; font-family: var(--mono); color: var(--c-orange); }
+.method[open] summary::before { content: "−"; }
+.method summary:hover { color: var(--text-main); }
 .method p { margin: 8px 0 0; max-width: 820px; }
 .method b { color: var(--text-main); }
 .formula { font: 13px var(--mono); color: var(--text-main); background: var(--bg-subcard); border: 1px solid var(--border-main);
   border-radius: 6px; padding: 10px 12px; margin-top: 10px; overflow-x: auto; white-space: nowrap; }
-.chartcard { padding: 20px; }
+.chartcard { padding: 24px; }
 .chartwrap { position: relative; width: 100%; }
 .chartwrap canvas { touch-action: manipulation; }
 .ptlayer { position: absolute; inset: 0; pointer-events: none; }
 .ptlayer .pt { position: absolute; border-radius: 50%; outline: none; }
 .ptlayer .pt:focus-visible { box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--accent); }
 .empty { text-align: center; padding: 40px 12px; }
-.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px; }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 16px; }
 .legend-item { display: flex; align-items: center; gap: 7px; background: none; border: 1px solid var(--c);
   border-radius: 999px; padding: 5px 12px; cursor: pointer; font-weight: 700; font-size: 13px; }
 .legend-item i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 35%, transparent); }
@@ -78,7 +77,10 @@
 </style>
 </head>
 <body>
-<main class="shell-main"><div id="page"></div></main>
+<main class="shell-main">
+  <section class="panel filters fb" id="filters"><div id="filterbody"></div></section>
+  <div id="page"></div>
+</main>
 <script type="module">
 import { shell } from "./shell.js";
 import { start } from "./tierlist.js";
