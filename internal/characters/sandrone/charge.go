@@ -1,6 +1,7 @@
 package sandrone
 
 import (
+	"errors"
 	"fmt"
 	"math"
 
@@ -90,7 +91,21 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 		return action.Info{}, fmt.Errorf("cannot use both 'beams' and 'frames'")
 	}
 
-	if okFrames {
+	// hold=N: the button is let go N frames after the press, behind everything that happens on that frame (its Decoding Power tick still counts)
+	hold, okHold := p["hold"]
+	if okHold && (okBeams || okFrames) {
+		return action.Info{}, errors.New("cannot use 'hold' together with 'beams' or 'frames'")
+	}
+	if okHold && hold < windup+firstTick {
+		return action.Info{}, fmt.Errorf("hold must be at least %v frames", windup+firstTick)
+	}
+
+	if okHold {
+		c.caToBeams = false
+		c.caLength = hold - windup - firstTick
+		c.caBeamsRemaining = math.MaxInt
+		c.Core.Tasks.Add(func() { c.Core.Tasks.Add(c.releaseCA, 0) }, hold)
+	} else if okFrames {
 		c.caToBeams = false
 		c.caLength = frames
 		c.caBeamsRemaining = math.MaxInt

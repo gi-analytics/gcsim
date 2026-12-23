@@ -1,0 +1,59 @@
+package sandrone
+
+import (
+	"testing"
+
+	"github.com/genshinsim/gcsim/pkg/avatar"
+	"github.com/genshinsim/gcsim/pkg/core"
+	"github.com/genshinsim/gcsim/pkg/core/action"
+	"github.com/genshinsim/gcsim/pkg/core/attributes"
+	"github.com/genshinsim/gcsim/pkg/core/event"
+	"github.com/genshinsim/gcsim/pkg/core/info"
+	"github.com/genshinsim/gcsim/pkg/core/keys"
+	"github.com/genshinsim/gcsim/pkg/enemy"
+	"github.com/genshinsim/gcsim/pkg/testhelper"
+)
+
+// charge[hold=241]: held 12f past the third beam's gain (229f). The next action opens exactly then, and the sweep at 237f still comes.
+func TestHoldLetsGoAfterThatManyFrames(t *testing.T) {
+	for _, tc := range []struct {
+		params          map[string]int
+		open, lastSweep int
+	}{{map[string]int{"beams": 3}, 229, 219}, {map[string]int{"hold": 241}, 241, 237}} {
+		c, _ := core.New(core.Opt{Seed: 1})
+		c.Combat.SetPlayer(avatar.New(c, info.Point{}, 1))
+		e := enemy.New(c, info.EnemyProfile{Level: 100, Resist: make(map[attributes.Element]float64), Pos: info.Coord{R: 1}})
+		c.Combat.AddEnemy(e)
+		c.Combat.DefaultTarget = e.Key()
+		idx, err := c.AddChar(testhelper.DefaultProfile(keys.Sandrone, testhelper.TestWeaponKey))
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.Player.SetActive(idx)
+		if err := c.Init(); err != nil {
+			t.Fatal(err)
+		}
+		start, open, sweep := c.F, -1, -1
+		c.Events.Subscribe(event.OnEnemyDamage, func(args ...any) {
+			if args[1].(*info.AttackEvent).Info.Abil == "Sweeping Fire" {
+				sweep = c.F - start
+			}
+		}, "hold-test")
+		if err := c.Player.Exec(action.ActionCharge, keys.Sandrone, tc.params); err != nil {
+			t.Fatal(err)
+		}
+		for range 300 {
+			c.F++
+			c.Tick()
+			if open < 0 && c.Player.ReadyCheck(action.ActionSkill, keys.Sandrone, nil) == nil {
+				open = c.F - start
+			}
+		}
+		if open != tc.open || sweep != tc.lastSweep {
+			t.Errorf("%v: next action from %df, last sweep at %df; want %df and %df", tc.params, open, sweep, tc.open, tc.lastSweep)
+		}
+	}
+	if _, err := (&char{}).ChargeAttack(map[string]int{"hold": 100, "beams": 1}); err == nil {
+		t.Error("hold and beams together must be refused")
+	}
+}
