@@ -68,3 +68,7 @@ kodie/bin/
 # Site build output and local wasm (built from this repo by kodie/tools/build-site.mjs)
 kodie/dist/
 kodie/site/wasm/
+
+# Wiki data and pictures (built by kodie/tools/build-wiki.mjs and wiki-art.py, served from R2)
+kodie/wiki/
+kodie/cache/

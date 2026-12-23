@@ -15,12 +15,12 @@ const img = (icon, cls, alt) => (iconUrl(icon)
 const STAT = { "hp%": "HP%", "atk%": "ATK%", "def%": "DEF%", em: "EM", er: "ER", cr: "CR", cd: "CD", heal: "Heal",
   hp: "Flat HP", atk: "Flat ATK", def: "Flat DEF", "phys%": "Phys DMG" };
 const SUB_ORDER = ["cr", "cd", "atk%", "hp%", "def%", "em", "er", "atk", "hp", "def"];
-const statLabel = (k) => STAT[k] ?? (k.endsWith("%") ? `${cap(k.slice(0, -1))} DMG` : k.toUpperCase());
+export const statLabel = (k) => STAT[k] ?? (k.endsWith("%") ? `${cap(k.slice(0, -1))} DMG` : k.toUpperCase());
+export const subText = (subs) => Object.entries(subs ?? {}).filter(([, n]) => n > 2)
+  .sort(([a], [b]) => (SUB_ORDER.indexOf(a) >>> 0) - (SUB_ORDER.indexOf(b) >>> 0)).map(([k, n]) => `${n} ${statLabel(k)}`).join(" / ");
 function statBox(m) {
   if (!m.mains && !m.subs) return "";
-  const subs = Object.entries(m.subs ?? {}).filter(([, n]) => n > 2)
-    .sort(([a], [b]) => (SUB_ORDER.indexOf(a) >>> 0) - (SUB_ORDER.indexOf(b) >>> 0))
-    .map(([k, n]) => `${n} ${esc(statLabel(k))}`).join(" / ");
+  const subs = esc(subText(m.subs));
   return `<div class="stats">${m.mains ? `<div><span>Mainstats:</span> ${m.mains.map((k) => esc(statLabel(k))).join(" / ")}</div>` : ""}${
     subs ? `<div><span>Substats:</span> ${subs}</div>` : ""}</div>`;
 }

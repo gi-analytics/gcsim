@@ -1,0 +1,89 @@
+// node --test kodie/tools/build-wiki.test.mjs
+import assert from "node:assert/strict";
+import test from "node:test";
+import { abyss, character, clean, enemy, fill, monthAfter, slug, theater, traits, wanted, weapon } from "./build-wiki.mjs";
+
+test("game text becomes {kind|text}, and nothing raw is left", () => {
+  assert.equal(clean("<color=#FFD780FF>Normal Attack</color>\\nDeals <color=#FFACFFFF>Electro DMG</color>."), "{h|Normal Attack}\nDeals {electro|Electro DMG}.");
+  assert.equal(clean("ATK is increased by <color=#99FFFFFF>28%</color>, dealing <color=#99FFFFFF>Cryo DMG</color>"), "ATK is increased by {n|28%}, dealing {cryo|Cryo DMG}");
+  assert.equal(clean("#{LAYOUT_MOBILE#Tap}{LAYOUT_PC#Press}{LAYOUT_PS#Press} to enter {LINK#N1}Nightsoul's Blessing{/LINK}"), "Press to enter Nightsoul's Blessing");
+  assert.equal(clean("Heals.\\n\\n<i>Some flavour text.</i>"), "Heals.");
+  assert.equal(clean("<color=#FFD780FF>never closed"), "never closed");
+  assert.throws(() => clean("{NEW_CODE#1} text"), /unknown code/);
+  assert.throws(() => clean("<b>text</b>"), /unknown tag/);
+  assert.throws(() => clean("<color=#123456FF>text</color>"), /unknown text colour/);
+});
+
+test("talent numbers are written as in the game", () => {
+  assert.equal(fill("{param1:F1P}", [0.842011]), "84.2%");
+  assert.equal(fill("{param1:P}/{param2:P}", [2.948, 3.6822]), "295%/368%");
+  assert.equal(fill("{param1:F1}s", [10]), "10s");
+  assert.equal(fill("{param1:F2P} ATK+{param2:I}/s", [0.0452, 387.6]), "4.52% ATK+388/s");
+  assert.throws(() => fill("{param1:X}", [1]), /unknown number format/);
+});
+
+test("names make readable addresses", () => {
+  assert.equal(slug("Yumemizuki Mizuki"), "yumemizuki-mizuki");
+  assert.equal(slug("\"Ultimate Overlord's Mega Magic Sword\""), "ultimate-overlords-mega-magic-sword");
+  assert.equal(slug("Traveler (Anemo)"), "traveler-anemo");
+});
+
+// Values of the game's own files; the expected ones are what the game shows at level 90.
+const flat = (v) => Object.fromEntries(Array.from({ length: 100 }, (_, i) => [i + 1, v]));
+test("Varesa at level 90: 12,699 HP, 356 ATK, 782 DEF, 24.2% CRIT Rate with her ascension bonus", () => {
+  const up = { fight_prop_base_hp: 4059.6965, fight_prop_base_defense: 249.8769, fight_prop_base_attack: 113.922714, fight_prop_critical: 0.192 };
+  const talent = { name: "x", desc: "", promote: { 0: { level: 1, desc: ["DMG|{param1:P}", ""], param: [1] } } };
+  const c = character({ name: "Varesa", chara_info: { region: "ASSOC_TYPE_NATLAN" }, base_hp: 988.59283, base_atk: 27.7438, base_def: 60.84711, crit_rate: 0.05, crit_dmg: 0.5, elemental_mastery: 0,
+    stats_modifier: { hp: flat(8.739), atk: flat(8.739), def: flat(8.739), ascension: Array(6).fill(up) }, skills: [talent, talent, talent],
+    passives: [{ unlock: 1, name: "A", desc: "old", special_desc: "new" }, { unlock: 0, name: "", desc: "" }], constellations: [{ name: "B", desc: "same" }] });
+  assert.deepEqual(c.passives, [{ u: "A1", n: "A", d: "new", base: "old" }]); // the upgraded text first, blank entries left out
+  assert.deepEqual(c.cons, [{ n: "B", d: "same" }]);
+  assert.deepEqual(c.stats.find(([l]) => l === "90/90"), ["90/90", 12699, 356, 782, "0", "24.2%", "50%", "100%"]);
+  assert.deepEqual(c.names, ["HP", "ATK", "DEF", "Elemental Mastery", "CRIT Rate", "CRIT DMG", "Energy Recharge"]);
+  assert.deepEqual(c.bonus, ["CRIT Rate", "19.2%"]);
+  assert.equal(c.region, "Natlan");
+  assert.deepEqual(c.talents[0].r, [["DMG", "100%"]]);
+});
+
+test("Vivid Notions at level 90: 674 ATK, 44.1% CRIT DMG; one text per refinement", () => {
+  const w = weapon({ stats_modifier: { atk: { base: 47.537, levels: flat(10.258) }, fight_prop_critical_hurt: { base: 0.096, levels: flat(4.594) } },
+    ascension: Object.fromEntries([1, 2, 3, 4, 5, 6].map((a) => [a, { fight_prop_base_attack: 186.7 }])), refinement: { 1: { name: "P", desc: "a" }, 2: { name: "P", desc: "b" } } });
+  assert.deepEqual(w.stats.at(-1), ["90/90", 674, "44.1%"]);
+  assert.deepEqual(w.texts, ["a", "b"]);
+});
+
+test("enemies list each resistance set once, the Archive entry first", () => {
+  const res = (v) => ({ fire: v, water: 0.1, grass: 0.1, elec: 0.1, wind: 0.1, ice: 0.1, rock: 0.1, physical: 0.1 });
+  const prop = [{ type: "FIGHT_PROP_BASE_HP", grow_curve: "GROW_CURVE_HP_2" }, { type: "FIGHT_PROP_BASE_ATTACK", grow_curve: "GROW_CURVE_ATTACK_2" }, { type: "FIGHT_PROP_BASE_DEFENSE" }];
+  const e = enemy({ child: { 1: { sub_hurt: res(0.5), base: { hp: 1, atk: 1, def: 1 }, prop }, 2: { sub_hurt: res(0.1), base: { hp: 9, atk: 9, def: 9 }, prop }, 3: { sub_hurt: res(0.5), base: { hp: 1, atk: 1, def: 1 }, prop } } }, "2");
+  assert.deepEqual(e.res.map((r) => r[0]), [10, 50]);
+  assert.deepEqual(e.base, [9, 9, 9]);
+  assert.deepEqual(e.curve, ["HP_2", "ATTACK_2", ""]);
+});
+
+test("an Abyss goal the page can't name stops the build", () => {
+  const floor = (type) => ({ leyline: { desc: "" }, floor: { 12: { buff: [], room: { 1: { level: 95, type, cond: [[2, 180]], first: [], second: [] } } } } });
+  assert.equal(abyss(floor("TOWER_COND_CHALLENGE_LEFT_TIME_MORE_THAN"), () => ({})).floors[0].rooms[0].goal, "time");
+  assert.throws(() => abyss(floor("SOMETHING_NEW"), () => ({})), /unknown Abyss goal/);
+});
+
+test("endgame enemies list the resistances that are not 10%, and DEF at their level", () => {
+  const t = traits({ sub_hurt: { fire: 0.1, water: 0.7, grass: 0.1, elec: 0.1, wind: 0.7, ice: 0.1, rock: 0.1, physical: 0 }, base: { def: 500 }, prop: [{ type: "FIGHT_PROP_BASE_DEFENSE", grow_curve: "GROW_CURVE_DEFENSE" }] }, 90);
+  assert.deepEqual(t, { def: 950, res: [["hydro", 70], ["anemo", 70], ["physical", 0]] });
+});
+
+test("Stygian recommendations name the elements", () => {
+  assert.deepEqual(wanted(["{SPRITE_PRESET#11022} Reactions | {SPRITE_PRESET#11001} Characters", "{SPRITE_PRESET#11007} characters"]), ["cryo", "dendro"]);
+  assert.deepEqual(wanted(undefined), []);
+});
+
+test("undated Theater seasons are the months after the last dated one", () => {
+  assert.equal(monthAfter("2027-02-01 03:59:59", 0), "February 2027");
+  assert.equal(monthAfter("2027-12-01 03:59:59", 1), "January 2028");
+  assert.equal(monthAfter("2027-02-16 03:59:59", 0), "");
+});
+
+test("a guest nobody knows is kept, not dropped", () => {
+  const t = theater({ avatar_config: { element_list: [2], buff_avatar_list: [{ id: 1, desc: "" }], invite_avatar_list: [1, 999] }, difficulty_config: {} }, () => ({}), (id) => (id === 1 ? "venti" : "?"));
+  assert.deepEqual(t.guest, ["venti", "?"]);
+});
