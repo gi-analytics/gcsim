@@ -21,7 +21,6 @@ const (
 	skillActivateDmgRadius        = 5.5
 	skillActivatePoise            = 30
 	skillActivateDurability       = 25
-	skillCdDelay                  = 23
 	skillCd                       = 15 * 60
 	skillParticleGenerations      = 4
 	skillParticleGenerationIcd    = 0.5 * 60
@@ -128,7 +127,8 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 
 	c.c2ShredTask(c.Core.F)
 
-	c.SetCDWithDelay(action.ActionSkill, skillCd, skillCdDelay)
+	// the cooldown starts with the press, before the activation hit, so with Sacrificial Fragments that hit can already reset it
+	c.SetCD(action.ActionSkill, skillCd)
 
 	return action.Info{
 		Frames:          frames.NewAbilFunc(skillFrames),
