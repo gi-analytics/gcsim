@@ -137,7 +137,7 @@ func (c *char) burstInit() {
 		if c.StatusIsActive(energyNAICDKey) {
 			return
 		}
-		c.AddStatus(energyNAICDKey, 0.1*60, true)
+		c.AddICD(energyNAICDKey, 0.1*60, true)
 		c.gainFightingSpirit(1.5)
 	}, "mavuika-fighting-spirit-na")
 }

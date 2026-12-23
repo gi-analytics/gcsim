@@ -95,7 +95,7 @@ func (c *char) skillRecastWhite() action.Info {
 
 	if !c.StatusIsActive(energyIcdKey) {
 		c.AddEnergy("durin-skill", skillEnergy[c.TalentLvlSkill()])
-		c.AddStatus(energyIcdKey, 6*60, true)
+		c.AddICD(energyIcdKey, 6*60, true)
 	}
 
 	return action.Info{
@@ -130,7 +130,7 @@ func (c *char) skillRecastBlack() action.Info {
 	c.AddStatus(blackKey, 30*60, true)
 	if !c.StatusIsActive(energyIcdKey) {
 		c.AddEnergy("durin-skill", skillEnergy[c.TalentLvlSkill()])
-		c.AddStatus(energyIcdKey, 6*60, true)
+		c.AddICD(energyIcdKey, 6*60, true)
 	}
 
 	return action.Info{
@@ -148,7 +148,7 @@ func (c *char) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(particleICDKey) {
 		return
 	}
-	c.AddStatus(particleICDKey, 0.3*60, true)
+	c.AddICD(particleICDKey, 0.3*60, true)
 
 	count := 4.0
 	c.Core.QueueParticle(c.Base.Key.String(), count, attributes.Pyro, c.ParticleDelay)

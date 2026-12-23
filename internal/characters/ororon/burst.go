@@ -20,10 +20,8 @@ const (
 )
 
 func init() {
-	burstFrames = frames.InitAbilSlice(62) // Q -> N1/CA/E/Walk
-	burstFrames[action.ActionDash] = 59
-	burstFrames[action.ActionJump] = 60
-	burstFrames[action.ActionSwap] = 61
+	burstFrames = frames.InitAbilSlice(60)
+	burstFrames[action.ActionDash] = 58
 }
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {

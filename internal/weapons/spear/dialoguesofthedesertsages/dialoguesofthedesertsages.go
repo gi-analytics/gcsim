@@ -39,7 +39,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		char.AddStatus(icdKey, icd, true)
+		char.AddICD(icdKey, icd, true)
 		char.AddEnergy(energySrc, energyRestore)
 	}, fmt.Sprintf("dialoguesofthedesertsages-%v", char.Base.Key.String()))
 

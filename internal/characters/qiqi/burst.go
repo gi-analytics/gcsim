@@ -16,11 +16,7 @@ var burstFrames []int
 const burstHitmark = 82
 
 func init() {
-	burstFrames = frames.InitAbilSlice(115) // Q -> D
-	burstFrames[action.ActionAttack] = 113  // Q -> N1
-	burstFrames[action.ActionSkill] = 113   // Q -> E
-	burstFrames[action.ActionJump] = 114    // Q -> J
-	burstFrames[action.ActionSwap] = 112    // Q -> Swap
+	burstFrames = frames.InitAbilSlice(110) // the 110f clip; its after-state takes every next action from the start
 }
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {
@@ -96,7 +92,7 @@ func (c *char) burstInit() {
 			return
 		}
 		// do nothing if talisman still on icd
-		if e.GetTag(talismanICDKey) >= c.Core.F {
+		if e.GetTag(talismanICDKey) > c.Core.F {
 			return
 		}
 

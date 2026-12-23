@@ -44,7 +44,7 @@ func (c *char) c1() {
 		if c.StatusIsActive(c1ICDKey) {
 			return
 		}
-		c.AddStatus(c1ICDKey, 10*60, true)
+		c.AddICD(c1ICDKey, 10*60, true)
 
 		active := c.Core.Player.ByIndex(atk.Info.ActorIndex)
 		active.AddEnergy("chev-c1", 6)
@@ -65,7 +65,7 @@ func (c *char) c2() info.AttackCBFunc {
 		if c.StatusIsActive(c2ICDKey) {
 			return
 		}
-		c.AddStatus(c2ICDKey, 10*60, true)
+		c.AddICD(c2ICDKey, 10*60, true)
 
 		ai := info.AttackInfo{
 			ActorIndex: c.Index(),

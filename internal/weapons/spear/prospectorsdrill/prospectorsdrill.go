@@ -79,7 +79,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 		// add icd
-		char.AddStatus(icdKey, icdDuration, true)
+		char.AddICD(icdKey, icdDuration, true)
 
 		// consume symbols
 		count := w.stacks

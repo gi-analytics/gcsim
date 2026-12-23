@@ -13,12 +13,12 @@ type char struct {
 	particleGenerationsRemaining    int
 	dreamDrifterExtensionsRemaining int
 	cloudAttack                     info.AttackInfo
-	cloudSnap                       info.Snapshot
 	cloudSrc                        int
 	cloudTravel                     int
 	cloudSkipTicks                  int
 	a4Buff                          []float64
 	c1EM                            float64
+	c1Ready                         int
 	c2Buff                          []float64
 	c2ShredTaskSrc                  int
 	c4EnergyGenerationsRemaining    int

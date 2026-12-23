@@ -39,7 +39,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 
-		char.AddStatus(buffICDKey, 12*60, true)
+		char.AddICD(buffICDKey, 12*60, true)
 		char.AddStatus(chargeExtensionKey, 12*60, true)
 		char.AddStatMod(character.StatMod{
 			Base: modifier.NewBaseWithHitlag(buffKey, 6*60),

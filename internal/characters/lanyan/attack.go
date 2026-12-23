@@ -137,6 +137,7 @@ func (c *char) reathermoonRingsDetail(abilName string, hitmarks []int) {
 		Durability:         25,
 		HitlagFactor:       0.01,
 		CanBeDefenseHalted: true,
+		IsDeployable:       true, // the rings are bullets of their own: their hits freeze the target, not her
 	}
 	if c.Base.Ascension >= 4 {
 		ai.FlatDmg = c.Stat(attributes.EM) * 3.09

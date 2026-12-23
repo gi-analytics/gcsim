@@ -24,7 +24,7 @@ func (c *Traveler) a4Init() {
 			return
 		}
 
-		c.AddStatus(a4OnReactICD, 12*60, true)
+		c.AddICD(a4OnReactICD, 12*60, true)
 		c.AddEnergy("travelerpyro-a4-energy", 5)
 	}
 

@@ -37,6 +37,7 @@ const (
 	cloudThinkInterval            = 15
 	dreamDrifterStateKey          = "dreamdrifter-state"
 	cloudDriverKey                = "mizuki-cloud-driver"
+	dreamDrifterBuffRemover       = 42 // the Swirl bonus stays 0.7s after the state
 	dreamDrifterBaseDuration      = 5 * 60
 	dreamDrifterSwirlBuffKey      = "mizuki-swirl-buff"
 	mizukiSwapOutKey              = "mizuki-exit"
@@ -141,8 +142,6 @@ func (c *char) applyDreamDrifterEffect() {
 	c.AddStatus(dreamDrifterStateKey, dreamDrifterBaseDuration, true)
 
 	c.startCloudAttacks()
-
-	c.c1Task(c.cloudSrc, skillHitmark+2)
 }
 
 func (c *char) skillInit() {
@@ -150,7 +149,7 @@ func (c *char) skillInit() {
 		char.AddReactBonusMod(character.ReactBonusMod{
 			Base: modifier.NewBase(dreamDrifterSwirlBuffKey, -1),
 			Amount: func(ai info.AttackInfo) float64 {
-				if !c.StatusIsActive(dreamDrifterStateKey) {
+				if !c.driftedWithin(dreamDrifterBuffRemover) {
 					return 0
 				}
 				// These flags imply AOE Swirl, in which case this Swirl DMG bonus does not apply because
@@ -190,7 +189,6 @@ func (c *char) skillInit() {
 }
 
 func (c *char) startCloudAttacks() {
-	// clouds DMG snapshots on activation
 	c.cloudAttack = info.AttackInfo{
 		ActorIndex:   c.Index(),
 		Abil:         cloudDmgName,
@@ -204,7 +202,6 @@ func (c *char) startCloudAttacks() {
 		Mult:         cloudDMG[c.TalentLvlSkill()],
 		HitlagFactor: 0.05,
 	}
-	c.cloudSnap = c.Snapshot(&c.cloudAttack)
 
 	// The launches follow the cloud driver's own duration, not Dreamdrifter's.
 	c.cloudSrc = c.Core.F
@@ -224,7 +221,7 @@ func (c *char) particleCB(a info.AttackCB) {
 	}
 
 	if c.particleGenerationsRemaining > 0 {
-		c.AddStatus(skillParticleGenerationIcdKey, skillParticleGenerationIcd, false)
+		c.AddICD(skillParticleGenerationIcdKey, skillParticleGenerationIcd, false)
 		c.particleGenerationsRemaining--
 		c.Core.QueueParticle(c.Base.Key.String(), 1, attributes.Anemo, c.ParticleDelay)
 	}
@@ -256,10 +253,12 @@ func (c *char) cloudTask(src, hitmark int) {
 			c.cloudSkipTicks = 0
 			return
 		}
-		c.Core.QueueAttackWithSnap(
+		c.c1Mark()
+		// each cloud reads live stats, no snapshot at the press
+		c.Core.QueueAttack(
 			c.cloudAttack,
-			c.cloudSnap,
 			combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, cloudExplosionRadius),
+			c.cloudTravel,
 			c.cloudTravel,
 			c.particleCB,
 		)

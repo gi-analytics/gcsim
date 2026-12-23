@@ -58,7 +58,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			stacks = 3
 		}
 
-		char.AddStatus(buffIcd, 0.3*60, true)
+		char.AddICD(buffIcd, 0.3*60, true)
 		switch atk.Info.AttackTag {
 		case attacks.AttackTagNormal, attacks.AttackTagExtra:
 			char.AddAttackMod(character.AttackMod{

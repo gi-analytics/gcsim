@@ -62,7 +62,7 @@ func (c *char) a1cb(cb info.AttackCB) {
 		return
 	}
 
-	c.AddStatus(a1IcdKey, 0.1*60, true)
+	c.AddICD(a1IcdKey, 0.1*60, true)
 	c.nightsoulState.GeneratePoints(35)
 	if c.nightsoulState.Points() >= c.nightsoulState.MaxPoints {
 		c.a4MaxPoints(cb.Target, cb.AttackEvent)
@@ -107,6 +107,6 @@ func (c *char) a4MaxPoints(t info.Target, ae *info.AttackEvent) {
 	if c.StatusIsActive(a4IcdKey) {
 		return
 	}
-	c.AddStatus(a4IcdKey, 14*60, true)
+	c.AddICD(a4IcdKey, 14*60, true)
 	c.Core.Events.Emit(event.OnNightsoulBurst, t, ae)
 }

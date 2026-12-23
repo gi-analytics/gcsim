@@ -51,7 +51,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			w.buff[attributes.DmgP] = 0
 		}
 		// every 0.3s
-		char.AddStatus(icdKey, 18, true)
+		char.AddICD(icdKey, 18, true)
 
 		if w.stacks < 7 {
 			w.stacks++

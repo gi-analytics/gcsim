@@ -66,7 +66,7 @@ func (c *char) revelationInit() {
 			return
 		}
 
-		c.AddStatus(revelationICDKey, 3.5*60, true)
+		c.AddICD(revelationICDKey, 3.5*60, true)
 
 		ai := info.AttackInfo{
 			ActorIndex: c.Index(),

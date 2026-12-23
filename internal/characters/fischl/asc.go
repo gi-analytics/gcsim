@@ -42,7 +42,7 @@ func (c *char) a4() {
 		if active.StatusIsActive(a4IcdKey) {
 			return
 		}
-		active.AddStatus(a4IcdKey, 0.5*60, true)
+		active.AddICD(a4IcdKey, 0.5*60, true)
 
 		ai := info.AttackInfo{
 			ActorIndex: c.Index(),

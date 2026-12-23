@@ -62,7 +62,7 @@ func (c *char) c1RevelationCB(a info.AttackCB) {
 		return
 	}
 
-	c.AddStatus(c1ICDKey, 6*60, true)
+	c.AddICD(c1ICDKey, 6*60, true)
 
 	c.AddEnergy(c1Key, 6)
 }

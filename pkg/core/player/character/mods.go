@@ -46,6 +46,12 @@ type (
 
 // Add.
 
+// AddICD holds a cooldown of dur frames as a status: the effect can trigger again exactly dur frames later. A status is still
+// active on its last frame, so it lasts one frame less.
+func (c *CharWrapper) AddICD(key string, dur int, hitlag bool) {
+	c.AddStatus(key, max(dur-1, 0), hitlag)
+}
+
 func (c *CharWrapper) AddStatus(key string, dur int, hitlag bool) {
 	mod := Status{
 		Base: modifier.Base{

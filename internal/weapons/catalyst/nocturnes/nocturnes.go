@@ -96,7 +96,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 func nocturneBuff(char *character.CharWrapper, energy float64, hpBuff, critBuff []float64) {
 	if !char.StatusIsActive(ICDKey) {
 		char.AddEnergy("nocturnes-curtain-call", energy)
-		char.AddStatus(ICDKey, 18*60, true)
+		char.AddICD(ICDKey, 18*60, true)
 	}
 
 	char.AddStatMod(character.StatMod{

@@ -55,7 +55,7 @@ func (c *char) a1(ai *info.AttackInfo, snap *info.Snapshot) info.AttackCBFunc {
 		}
 		// remove A1 and apply CD
 		c.DeleteStatus(a1Status)
-		c.AddStatus(a1ICDKey, a1ICD, true)
+		c.AddICD(a1ICDKey, a1ICD, true)
 
 		// heal
 		c.Core.Player.Heal(info.HealInfo{

@@ -40,7 +40,7 @@ func (c *char) a1Init() {
 			return
 		}
 
-		c.AddStatus(a1ICDKey, 2.8*60, true)
+		c.AddICD(a1ICDKey, 2.8*60, true)
 		c.a1Increase = true
 	}
 
@@ -139,5 +139,5 @@ func (c *char) a4Heal() {
 		Bonus:   c.Stat(attributes.Heal),
 	})
 
-	c.AddStatus(a4ICDKey, 2.8*60, true)
+	c.AddICD(a4ICDKey, 2.8*60, true)
 }

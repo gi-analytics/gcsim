@@ -57,7 +57,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		char.AddStatus(icdKey, 900, true) // 15 sec
+		char.AddICD(icdKey, 900, true) // 15 sec
 		ai := info.AttackInfo{
 			ActorIndex: char.Index(),
 			Abil:       "Aquila Favonia",

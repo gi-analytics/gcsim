@@ -104,7 +104,7 @@ func (w *Weapon) onChangeHP() {
 		w.stacks++
 	}
 
-	w.char.AddStatus(buffIcd, 0.3*60, true)
+	w.char.AddICD(buffIcd, 0.3*60, true)
 	w.char.AddAttackMod(character.AttackMod{
 		Base: modifier.NewBaseWithHitlag(buffKey, 4*60),
 		Amount: func(atk *info.AttackEvent, t info.Target) []float64 {
@@ -120,6 +120,6 @@ func (w *Weapon) onChangeHP() {
 
 	if w.stacks == 3 && !w.char.StatusIsActive(energyIcd) {
 		w.char.AddEnergy("eternalflow-energy", 7+float64(w.refine)*1)
-		w.char.AddStatus(energyIcd, 12*60, true)
+		w.char.AddICD(energyIcd, 12*60, true)
 	}
 }

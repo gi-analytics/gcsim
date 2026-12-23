@@ -29,7 +29,7 @@ func (c *char) c1Init() {
 		if c.StatusIsActive(c1IcdKey) {
 			return
 		}
-		c.AddStatus(c1IcdKey, 18*60, true)
+		c.AddICD(c1IcdKey, 18*60, true)
 		c.AddEnergy(c1Key, 15)
 	}
 

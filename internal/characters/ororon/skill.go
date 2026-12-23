@@ -14,13 +14,7 @@ var skillFrames []int
 const skillHitmark = 31
 
 func init() {
-	skillFrames = frames.InitAbilSlice(31) // E -> Dash
-	skillFrames[action.ActionAttack] = 30
-	skillFrames[action.ActionCharge] = 30
-	skillFrames[action.ActionBurst] = 30
-	skillFrames[action.ActionJump] = 30
-	skillFrames[action.ActionWalk] = 30
-	skillFrames[action.ActionSwap] = 29
+	skillFrames = frames.InitAbilSlice(28) // 0.71 of the 40f clip, for every next action
 }
 
 func (c *char) Skill(p map[string]int) (action.Info, error) {

@@ -65,7 +65,7 @@ func (c *char) c1(ai *info.AttackInfo, snap *info.Snapshot) (info.AttackCBFunc, 
 		}
 		// remove C1 and apply CD
 		c.DeleteStatus(c1Status)
-		c.AddStatus(c1ICDKey, c1ICD, true)
+		c.AddICD(c1ICDKey, c1ICD, true)
 
 		// E extension
 		c.c1SkillExtension()

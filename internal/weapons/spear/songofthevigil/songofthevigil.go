@@ -33,7 +33,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(energyICDKey) {
 			return
 		}
-		char.AddStatus(energyICDKey, 9*60, true)
+		char.AddICD(energyICDKey, 9*60, true)
 		char.AddEnergy("song-of-the-vigil-energy", energy)
 	}
 

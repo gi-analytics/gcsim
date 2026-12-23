@@ -69,13 +69,13 @@ func (c *char) offFieldInit() {
 			return
 		}
 		if !c.cleaner && !c.StatusIsActive(willICDKey) {
-			c.AddStatus(willICDKey, willICD, false)
+			c.AddICD(willICDKey, willICD, false)
 			c.will = min(willMax, c.will+offFieldWill)
 		}
 		if c.StatusIsActive(coordinatedKey) {
 			return
 		}
-		c.AddStatus(coordinatedKey, coordinatedCD, false)
+		c.AddICD(coordinatedKey, coordinatedCD, false)
 		ai := info.AttackInfo{
 			ActorIndex: c.Index(),
 			Abil:       "Storm Anchor Coordinated Attack",

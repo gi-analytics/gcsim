@@ -44,7 +44,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		char.AddStatus(icdKey, icdDur+icdExt, true)
+		char.AddICD(icdKey, icdDur+icdExt, true)
 
 		active := c.Player.ActiveChar()
 		// When TTDS mod is active, don't reapply

@@ -34,7 +34,7 @@ func (c *char) c2() {
 		if c.StatusIsActive(c2Icd) {
 			return
 		}
-		c.AddStatus(c2Icd, 2*60, true)
+		c.AddICD(c2Icd, 2*60, true)
 
 		c.restoreShield(0.4)
 	}, "lanyan-c2")

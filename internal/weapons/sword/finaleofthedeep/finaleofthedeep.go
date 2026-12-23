@@ -50,7 +50,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		char.AddStatus(icdKey, icd, true)
+		char.AddICD(icdKey, icd, true)
 
 		char.AddStatMod(character.StatMod{
 			Base:         modifier.NewBaseWithHitlag("finaleofthedeep-atk-boost", duration),

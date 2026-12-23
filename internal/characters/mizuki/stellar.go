@@ -19,6 +19,7 @@ const (
 	dreamDrifterBuffICDKey = "dreamdrifter-buff-icd"
 	// The swirl listener that sets the Vast Be the Dream mark outlives the Dreamdrifter state by 0.7s.
 	vastDriverRemover    = 42
+	partyEMRemover       = 15 // the party EM stays 0.25s after the state
 	revelationShareEMKey = "mizuki-revelation-share-em"
 )
 
@@ -76,7 +77,7 @@ func (c *char) revelationInit() {
 			return
 		}
 
-		if !c.vastDriverActive() {
+		if !c.driftedWithin(vastDriverRemover) {
 			return
 		}
 		// The swirl listener adds the mark only when the caster's mark cooldown and mark flag are both 0;
@@ -85,7 +86,7 @@ func (c *char) revelationInit() {
 		if c.StatusIsActive(dreamDrifterBuffICDKey) || c.StatusIsActive(dreamDrifterBuffKey) {
 			return
 		}
-		c.AddStatus(dreamDrifterBuffICDKey, 2.5*60, true)
+		c.AddICD(dreamDrifterBuffICDKey, 2.5*60, true)
 		c.QueueCharTask(func() {
 			c.AddStatus(dreamDrifterBuffKey, -1, false)
 			c.Core.Log.NewEvent("Dream Drifter state enhanced", glog.LogCharacterEvent, c.Index())
@@ -107,7 +108,7 @@ func (c *char) revelationInit() {
 			Base:  modifier.NewBase(revelationShareEMKey, -1),
 			Extra: true,
 			Amount: func() []float64 {
-				if c.StatusIsActive(dreamDrifterStateKey) {
+				if c.driftedWithin(partyEMRemover) {
 					return c.revelationBuff
 				}
 				return nil
@@ -116,15 +117,15 @@ func (c *char) revelationInit() {
 	}
 }
 
-// vastDriverActive: Dreamdrifter is active or ended (expired or cancelled) less than 0.7s ago.
-func (c *char) vastDriverActive() bool {
+// driftedWithin: Dreamdrifter is active or ended (expired or cancelled) less than the given frames ago.
+func (c *char) driftedWithin(frames int) bool {
 	if c.StatusIsActive(dreamDrifterStateKey) {
 		return true
 	}
-	if e := c.StatusExpiry(dreamDrifterStateKey); e > 0 && c.Core.F < e+vastDriverRemover {
+	if e := c.StatusExpiry(dreamDrifterStateKey); e > 0 && c.Core.F < e+frames {
 		return true
 	}
-	return c.Core.F < c.driftCancelF+vastDriverRemover
+	return c.Core.F < c.driftCancelF+frames
 }
 
 func (c *char) revelationShareEM(src int) {

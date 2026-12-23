@@ -30,7 +30,7 @@ func (c *Traveler) makeA1CB() info.AttackCBFunc {
 		count++
 		droplet := c.newDroplet()
 		c.Core.Combat.AddGadget(droplet)
-		c.AddStatus(a1ICDKey, 60, true)
+		c.AddICD(a1ICDKey, 60, true)
 	}
 }
 

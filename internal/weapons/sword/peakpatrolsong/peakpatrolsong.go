@@ -89,7 +89,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			}
 		}
 
-		char.AddStatus(icdKey, icdDur, true)
+		char.AddICD(icdKey, icdDur, true)
 	}, fmt.Sprintf("peakpatrolsong-hit-%v", char.Base.Key.String()))
 
 	return w, nil

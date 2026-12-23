@@ -170,7 +170,7 @@ func (c *char) arkhe(delay int) info.AttackCBFunc {
 		if c.StatusIsActive(arkheICDKey) {
 			return
 		}
-		c.AddStatus(arkheICDKey, 10*60, true)
+		c.AddICD(arkheICDKey, 10*60, true)
 
 		aiArkhe := info.AttackInfo{
 			ActorIndex: c.Index(),
@@ -235,7 +235,7 @@ func (c *char) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(particleICDKey) {
 		return
 	}
-	c.AddStatus(particleICDKey, 10*60, false) // chev has 10s particle icd, not hitlag extendable
+	c.AddICD(particleICDKey, 10*60, false) // chev has 10s particle icd, not hitlag extendable
 	c.Core.QueueParticle(c.Base.Key.String(), 4, attributes.Pyro, c.ParticleDelay)
 }
 

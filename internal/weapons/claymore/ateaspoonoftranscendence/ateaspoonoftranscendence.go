@@ -68,7 +68,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 
 		w.stacks = min(w.stacks+1, 3)
 
-		char.AddStatus(stackGainICDKey, 0.2*60, true)
+		char.AddICD(stackGainICDKey, 0.2*60, true)
 
 		char.AddReactBonusMod(character.ReactBonusMod{
 			Base: modifier.NewBaseWithHitlag(stellarBuffKey, 5*60),

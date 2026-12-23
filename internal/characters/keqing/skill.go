@@ -155,7 +155,7 @@ func (c *char) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(particleICDKey) {
 		return
 	}
-	c.AddStatus(particleICDKey, 0.6*60, true)
+	c.AddICD(particleICDKey, 0.6*60, true)
 
 	count := 2.0
 	if c.Core.Rand.Float64() < 0.5 {

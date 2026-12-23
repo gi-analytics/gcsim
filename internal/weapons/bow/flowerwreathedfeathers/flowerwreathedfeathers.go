@@ -63,7 +63,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(icdStatus) {
 			return
 		}
-		char.AddStatus(icdStatus, 0.5*60, true)
+		char.AddICD(icdStatus, 0.5*60, true)
 
 		w.leaveSrc = -1
 		if w.stacks < 6 {

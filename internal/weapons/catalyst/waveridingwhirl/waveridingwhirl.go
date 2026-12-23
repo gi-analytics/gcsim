@@ -51,7 +51,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(buffICD) {
 			return
 		}
-		char.AddStatus(buffICD, ICDDur, true)
+		char.AddICD(buffICD, ICDDur, true)
 
 		char.AddStatMod(character.StatMod{
 			Base:         modifier.NewBaseWithHitlag(buffKey, buffDur),

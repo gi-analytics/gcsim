@@ -66,7 +66,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		case 2:
 			if !char.StatusIsActive(energyICDKey) {
 				char.AddEnergy("beyond-the-chrysalis-energy", energy)
-				char.AddStatus(energyICDKey, 4*60, true)
+				char.AddICD(energyICDKey, 4*60, true)
 			}
 		}
 		w.buffCount = (w.buffCount + 1) % 3

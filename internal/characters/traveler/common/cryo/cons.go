@@ -46,7 +46,7 @@ func (c *Traveler) c1Init() {
 			return
 		}
 
-		c.AddStatus(c1ICDKey, 0.5*60, true)
+		c.AddICD(c1ICDKey, 0.5*60, true)
 
 		c.AddEnergy(c1Key, 5)
 	}, c1Key)

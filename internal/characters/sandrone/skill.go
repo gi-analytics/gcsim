@@ -102,6 +102,6 @@ func (c *char) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(skillParticleICDKey) {
 		return
 	}
-	c.AddStatus(skillParticleICDKey, 2.5*60, true)
+	c.AddICD(skillParticleICDKey, 2.5*60, true)
 	c.Core.QueueParticle(c.Base.Key.String(), 1, attributes.Cryo, c.ParticleDelay)
 }

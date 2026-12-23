@@ -118,7 +118,7 @@ func (c *char) a1StellarCACB(a info.AttackCB) {
 		return
 	}
 
-	c.AddStatus(a1StellarHealICDKey, 2*60, true)
+	c.AddICD(a1StellarHealICDKey, 2*60, true)
 
 	// heal
 	c.Core.Player.Heal(info.HealInfo{

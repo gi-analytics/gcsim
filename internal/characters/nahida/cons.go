@@ -151,7 +151,7 @@ func (c *char) makeC6CB() info.AttackCBFunc {
 		if c.StatusIsActive(c6ICDKey) {
 			return
 		}
-		c.AddStatus(c6ICDKey, 0.2*60, true)
+		c.AddICD(c6ICDKey, 0.2*60, true)
 
 		ai := info.AttackInfo{
 			ActorIndex: c.Index(),

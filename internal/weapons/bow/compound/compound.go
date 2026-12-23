@@ -75,7 +75,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		}
 
 		// trigger cd
-		char.AddStatus(icdKey, cd, true)
+		char.AddICD(icdKey, cd, true)
 		char.AddStatus(stackKey, stackDuration, true)
 
 		// buff lasts 6 * 60 = 360 frames

@@ -91,7 +91,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		char.AddStatus(icdKey, icd, true)
+		char.AddICD(icdKey, icd, true)
 		if w.stacks > 0 {
 			w.stacks--
 			w.updateBuff()

@@ -76,7 +76,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		}
 
 		char.AddEnergy("moonglow", 0.6)
-		char.AddStatus(icdKey, icd, true)
+		char.AddICD(icdKey, icd, true)
 	}, fmt.Sprintf("moonglow-energy-%v", char.Base.Key.String()))
 
 	return w, nil

@@ -123,7 +123,7 @@ func (w *Weapon) onChangeHP() {
 		w.stacks++
 	}
 
-	w.char.AddStatus(buffIcd, 0.3*60, true)
+	w.char.AddICD(buffIcd, 0.3*60, true)
 	w.char.AddAttackMod(character.AttackMod{
 		Base: modifier.NewBaseWithHitlag(buffKey, 4*60),
 		Amount: func(atk *info.AttackEvent, t info.Target) []float64 {

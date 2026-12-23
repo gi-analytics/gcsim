@@ -60,7 +60,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(onHitICDKey) {
 			return
 		}
-		char.AddStatus(onHitICDKey, 5*60, true)
+		char.AddICD(onHitICDKey, 5*60, true)
 		char.AddStatMod(character.StatMod{
 			Base:         modifier.NewBaseWithHitlag("exaiphanes-blade-atk", 8*60),
 			AffectedStat: attributes.ATKP,

@@ -49,7 +49,7 @@ func (c *char) arkheCB(a info.AttackCB) {
 	if c.StatusIsActive(arkheIcdKeys[c.arkhe]) {
 		return
 	}
-	c.AddStatus(arkheIcdKeys[c.arkhe], 6*60, true)
+	c.AddICD(arkheIcdKeys[c.arkhe], 6*60, true)
 
 	// calc attack pos
 	player := c.Core.Combat.Player()

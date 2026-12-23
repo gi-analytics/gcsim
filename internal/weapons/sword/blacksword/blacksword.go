@@ -63,7 +63,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 				Bonus:   char.Stat(attributes.Heal),
 			})
 			// trigger cd
-			char.AddStatus(icdKey, 300, true) // every 5s
+			char.AddICD(icdKey, 300, true) // every 5s
 		}
 	}, fmt.Sprintf("black-sword-%v", char.Base.Key.String()))
 	return w, nil

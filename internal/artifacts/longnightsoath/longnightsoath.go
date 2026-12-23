@@ -94,7 +94,7 @@ func (s *Set) pc4() {
 		if s.char.StatusIsActive(info.icdStatus) {
 			return
 		}
-		s.char.AddStatus(info.icdStatus, 1*60, true)
+		s.char.AddICD(info.icdStatus, 1*60, true)
 
 		for i := 0; i < info.stacks; i++ {
 			s.stacks.Add(6 * 60)

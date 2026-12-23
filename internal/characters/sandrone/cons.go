@@ -139,7 +139,7 @@ func (c *char) c4Init() {
 			return
 		}
 
-		c.AddStatus(c4ICDKey, 4*60, true)
+		c.AddICD(c4ICDKey, 4*60, true)
 
 		ai := info.AttackInfo{
 			ActorIndex:       c.Index(),

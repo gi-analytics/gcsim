@@ -39,7 +39,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 
-		if c.F <= buffIcd {
+		if c.F < buffIcd {
 			return
 		}
 

@@ -260,7 +260,7 @@ func (c *Traveler) skillParticleCB(a info.AttackCB) {
 	if c.StatusIsActive(particleICDKey) {
 		return
 	}
-	c.AddStatus(particleICDKey, 0.3*60, true)
+	c.AddICD(particleICDKey, 0.3*60, true)
 
 	count := 3.0
 	if c.Core.Rand.Float64() < 0.33 {
@@ -305,7 +305,7 @@ func (c *Traveler) torrentSurge(hitmark, spiritHitmark int) {
 		}
 
 		c.Core.QueueAttack(ai, hitbox, spiritHitmark, spiritHitmark)
-		c.AddStatus(spiritbreathThornICDKey, 9*60, true)
+		c.AddICD(spiritbreathThornICDKey, 9*60, true)
 	}
 }
 
@@ -337,5 +337,5 @@ func (c *Traveler) skillLosingHP(ai *info.AttackInfo) {
 		c.Core.Log.NewEvent("travelerhydro a4 adding dmg bonus", glog.LogCharacterEvent, c.Index()).
 			Write("dmg bonus", c.a4Bonus)
 	}
-	c.AddStatus(skillLosingHPICDKey, 0.9*60, true)
+	c.AddICD(skillLosingHPICDKey, 0.9*60, true)
 }

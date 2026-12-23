@@ -111,7 +111,7 @@ func (w *Weapon) onEquipChangeHP() {
 		w.skillStacks++
 	}
 
-	w.char.AddStatus(skillBuffIcd, 0.2*60, true)
+	w.char.AddICD(skillBuffIcd, 0.2*60, true)
 	w.buffSkill[attributes.DmgP] = (0.06 + 0.02*float64(w.refine)) * float64(w.skillStacks)
 	w.char.AddAttackMod(character.AttackMod{
 		Base: modifier.NewBaseWithHitlag(skillBuffKey, 6*60),
@@ -142,7 +142,7 @@ func (w *Weapon) onOtherChangeHP() {
 	hpp := (0.105 + float64(w.refine)*0.035) * float64(w.hpStacks)
 	val := make([]float64, attributes.EndStatType)
 	val[attributes.HPP] = hpp
-	w.char.AddStatus(hpBuffIcd, 0.2*60, true)
+	w.char.AddICD(hpBuffIcd, 0.2*60, true)
 	w.char.AddStatMod(character.StatMod{
 		Base:         modifier.NewBaseWithHitlag(hpBuffKey, 6*60),
 		AffectedStat: attributes.HPP,

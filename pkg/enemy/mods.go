@@ -10,6 +10,11 @@ import (
 )
 
 // Add.
+// AddICD holds a cooldown of dur frames as a status, see CharWrapper.AddICD.
+func (e *Enemy) AddICD(key string, dur int, hitlag bool) {
+	e.AddStatus(key, max(dur-1, 0), hitlag)
+}
+
 func (e *Enemy) AddStatus(key string, dur int, hitlag bool) {
 	mod := info.Status{
 		Base: modifier.Base{

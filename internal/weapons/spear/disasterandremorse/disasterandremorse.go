@@ -86,7 +86,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 
-		char.AddStatus(procICD, 18*60, true)
+		char.AddICD(procICD, 18*60, true)
 		char.AddStatus(pathOfConflict, 17*60, true)
 
 		char.AddAttackMod(unforgivableMod)
@@ -119,7 +119,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 				return
 			}
 
-			char.AddStatus(naCaICD, 0.1*60, true)
+			char.AddICD(naCaICD, 0.1*60, true)
 			char.ExtendStatus(irreparable, 60)
 
 		case attacks.AttackTagElementalArt,
@@ -129,7 +129,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 				return
 			}
 
-			char.AddStatus(skillBurstICD, 0.1*60, true)
+			char.AddICD(skillBurstICD, 0.1*60, true)
 			char.ExtendStatus(unforgivable, 60)
 		}
 	}, key+"-extend")

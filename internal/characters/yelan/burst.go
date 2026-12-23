@@ -86,7 +86,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 
 func (c *char) burstWaveWrapper() {
 	c.summonExquisiteThrow()
-	c.AddStatus(burstICDKey, 60, true)
+	c.AddICD(burstICDKey, 60, true)
 }
 
 func (c *char) summonExquisiteThrow() {

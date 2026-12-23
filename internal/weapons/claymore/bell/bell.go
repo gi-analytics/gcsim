@@ -42,7 +42,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		char.AddStatus(icdKey, 2700, true)
+		char.AddICD(icdKey, 2700, true)
 
 		c.Player.Shields.Add(&shield.Tmpl{
 			ActorIndex: char.Index(),

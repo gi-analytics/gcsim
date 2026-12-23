@@ -21,19 +21,15 @@ const (
 )
 
 func init() {
-	skillPressFrames = frames.InitAbilSlice(34) // Tap E -> E
-	skillPressFrames[action.ActionAttack] = 33  // Tap E -> N1
-	skillPressFrames[action.ActionBurst] = 33   // Tap E -> Q
+	skillPressFrames = frames.InitAbilSlice(33) // Tap E -> N1 / E / Q
 	skillPressFrames[action.ActionDash] = 11    // Tap E -> D
 	skillPressFrames[action.ActionJump] = 11    // Tap E -> J
 	skillPressFrames[action.ActionSwap] = 16    // Tap E -> Swap
 
-	skillHoldFrames = frames.InitAbilSlice(49)            // Hold E -> E
-	skillHoldFrames[action.ActionAttack] = 36             // Hold E -> N1
-	skillHoldFrames[action.ActionBurst] = 37              // Hold E -> Q
-	skillHoldFrames[action.ActionDash] = 31               // Hold E -> D
-	skillHoldFrames[action.ActionJump] = 31               // Hold E -> J
-	skillHoldFrames[action.ActionSwap] = skillHoldHitmark // Hold E -> Swap (actual: 23)
+	skillHoldFrames = frames.InitAbilSlice(35) // Hold E -> N1 / E / Q
+	skillHoldFrames[action.ActionDash] = 29    // Hold E -> D
+	skillHoldFrames[action.ActionJump] = 29    // Hold E -> J
+	skillHoldFrames[action.ActionSwap] = 23    // Hold E -> Swap: the paws still leave at 29f
 }
 
 func (c *char) Skill(p map[string]int) (action.Info, error) {
@@ -90,7 +86,7 @@ func (c *char) skillHold() (action.Info, error) {
 	return action.Info{
 		Frames:          frames.NewAbilFunc(skillHoldFrames),
 		AnimationLength: skillHoldFrames[action.InvalidAction],
-		CanQueueAfter:   skillHoldHitmark, // earliest cancel
+		CanQueueAfter:   skillHoldFrames[action.ActionSwap], // earliest cancel
 		State:           action.SkillState,
 	}, nil
 }

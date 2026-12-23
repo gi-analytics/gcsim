@@ -59,7 +59,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		char.AddStatus(icdKey, 15*60, true)
+		char.AddICD(icdKey, 15*60, true)
 		e.AddStatus(debuffKey, 10*60, true)
 	}, fmt.Sprintf("toukaboushigure-%v", char.Base.Key.String()))
 

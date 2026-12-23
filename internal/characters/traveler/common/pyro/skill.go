@@ -233,7 +233,7 @@ func (c *Traveler) scorchingThresholdOnDamage() {
 		c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, radius),
 			scorchingThresholdHitmarkDelay, scorchingThresholdHitmarkDelay, c.particleCB)
 
-		c.AddStatus(scorchingThresholdICDKey, scorchingThresholdICD, true)
+		c.AddICD(scorchingThresholdICDKey, scorchingThresholdICD, true)
 	}, "travelerpyro-scorching-threshold")
 }
 
@@ -244,7 +244,7 @@ func (c *Traveler) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(particleICDKey) {
 		return
 	}
-	c.AddStatus(particleICDKey, int(2.9*60), true)
+	c.AddICD(particleICDKey, int(2.9*60), true)
 
 	count := 1.0
 	c.Core.QueueParticle(c.Base.Key.String(), count, attributes.Pyro, c.ParticleDelay)

@@ -64,7 +64,7 @@ func (c *char) revelationEnhanceDMG() (float64, info.AttackCBFunc) {
 		return 0, nil
 	}
 
-	c.AddStatus(revelationICDKey, 2.5*60, true)
+	c.AddICD(revelationICDKey, 2.5*60, true)
 
 	c.DeleteStatus(revelationKey)
 

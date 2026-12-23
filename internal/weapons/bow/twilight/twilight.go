@@ -56,7 +56,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		char.AddStatus(icdKey, icd, true)
+		char.AddICD(icdKey, icd, true)
 		cycle++
 		cycle %= 3
 		c.Log.NewEvent("fading twillight cycle changed", glog.LogWeaponEvent, char.Index()).

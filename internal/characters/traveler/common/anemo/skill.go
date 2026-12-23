@@ -93,7 +93,7 @@ func (c *Traveler) pressParticleCB(a info.AttackCB) {
 	if c.StatusIsActive(pressParticleICDKey) {
 		return
 	}
-	c.AddStatus(pressParticleICDKey, 0.6*60, true)
+	c.AddICD(pressParticleICDKey, 0.6*60, true)
 	c.Core.QueueParticle(c.Base.Key.String(), 2, attributes.Anemo, c.ParticleDelay)
 }
 
@@ -248,7 +248,7 @@ func (c *Traveler) holdParticleCB(a info.AttackCB) {
 	if c.StatusIsActive(holdParticleICDKey) {
 		return
 	}
-	c.AddStatus(holdParticleICDKey, 0.6*60, true)
+	c.AddICD(holdParticleICDKey, 0.6*60, true)
 	count := 3.0
 	if c.Core.Rand.Float64() < 0.33 {
 		count = 4

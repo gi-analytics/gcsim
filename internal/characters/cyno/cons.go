@@ -12,14 +12,18 @@ import (
 )
 
 const (
-	c1Key       = "cyno-c1"
-	c1RevKey    = "cyno-together-we-rise"
-	c2Key       = "cyno-c2"
-	c2ICD       = c2Key + "-icd"
-	c2RevICDKey = c2Key + "-revelation-icd"
-	c4RevICDKey = "cyno-c4-revelation-icd"
-	c6Key       = "cyno-c6"
-	c6ICDKey    = c6Key + "-icd"
+	c1Key    = "cyno-c1"
+	c1RevKey = "cyno-together-we-rise"
+	// Together We Rise: held for 2s it can be handed to the next character on the field for 20s, checked every 0.2s
+	c1ThinkStep     = 12
+	c1ThinkInterval = 120
+	c1HandOverDur   = 20 * 60
+	c2Key           = "cyno-c2"
+	c2ICD           = c2Key + "-icd"
+	c2RevICDKey     = c2Key + "-revelation-icd"
+	c4RevICDKey     = "cyno-c4-revelation-icd"
+	c6Key           = "cyno-c6"
+	c6ICDKey        = c6Key + "-icd"
 )
 
 // After using Sacred Rite: Wolf's Swiftness, Cyno's Normal Attack SPD will be increased by 20% for 10s.
@@ -59,10 +63,16 @@ func (c *char) c1Init() {
 		}
 
 		dur := c.StatusDuration(c1RevKey)
+		handOver := c.Core.F < c.c1HandOverEnd
+		c.c1HandOverEnd = 0
+		c.c1Src++
 		if dur <= 0 {
 			return
 		}
 		c.DeleteStatus(c1RevKey)
+		if !handOver {
+			return
+		}
 		nextChar := c.Core.Player.ByIndex(next)
 		c.addC1RevelationBuff(nextChar, dur)
 	}, "cyno-c1-revelation")
@@ -77,10 +87,36 @@ func (c *char) c1RevelationOnPactsworn(dur int) {
 	if c.Base.Cons < 1 {
 		return
 	}
-	if !c.isStellarRadiance() {
+	if !c.revelation {
 		return
 	}
+	// The effect is held while both the state and Radiance last, whichever starts first: the mod covers the state and its
+	// EM follows Radiance (riseActive).
 	c.addC1RevelationBuff(c.CharWrapper, dur)
+	c.c1Src++
+	c.c1Think(c.c1Src, 0)
+}
+
+// c1Think: every 2s of holding the effect arms its hand-over to the next character on the field for 20s.
+func (c *char) c1Think(src, held int) {
+	if src != c.c1Src || !c.StatusIsActive(c1RevKey) {
+		return
+	}
+	switch {
+	case !c.isStellarRadiance():
+		held = 0
+	case held > 0 && held%c1ThinkInterval == 0:
+		c.c1HandOverEnd = c.Core.F + c1HandOverDur
+		held += c1ThinkStep
+	default:
+		held += c1ThinkStep
+	}
+	c.QueueCharTask(func() { c.c1Think(src, held) }, c1ThinkStep)
+}
+
+// riseActive: ch is affected by Together We Rise. Cyno's own needs Radiance; the character he handed it to keeps it.
+func (c *char) riseActive(ch *character.CharWrapper) bool {
+	return ch.StatusIsActive(c1RevKey) && (ch.Index() != c.Index() || c.isStellarRadiance())
 }
 
 func (c *char) addC1RevelationBuff(ch *character.CharWrapper, dur int) {
@@ -88,6 +124,9 @@ func (c *char) addC1RevelationBuff(ch *character.CharWrapper, dur int) {
 		Base:         modifier.NewBaseWithHitlag(c1RevKey, dur),
 		AffectedStat: attributes.EM,
 		Amount: func() []float64 {
+			if !c.riseActive(ch) {
+				return nil
+			}
 			return c.c1EM
 		},
 	})
@@ -117,7 +156,7 @@ func (c *char) makeC2CB() info.AttackCBFunc {
 		if c.StatusIsActive(c2ICD) {
 			return
 		}
-		c.AddStatus(c2ICD, 0.1*60, true)
+		c.AddICD(c2ICD, 0.1*60, true)
 
 		if !c.StatModIsActive(c2Key) {
 			c.c2Stacks = 0
@@ -168,7 +207,7 @@ func (c *char) c2Init() {
 		}
 
 		ch := c.Core.Player.ByIndex(atk.Info.ActorIndex)
-		if !ch.StatModIsActive(c1RevKey) {
+		if !c.riseActive(ch) {
 			return
 		}
 
@@ -177,7 +216,7 @@ func (c *char) c2Init() {
 		if ch.StatusIsActive(c2RevICDKey) {
 			return
 		}
-		ch.AddStatus(c2RevICDKey, 0.1*60, true)
+		ch.AddICD(c2RevICDKey, 0.1*60, true)
 
 		c.c2RevStacks = min(c.c2RevStacks+1, 5)
 	}, "cyno-c2-revelation")
@@ -189,7 +228,7 @@ func (c *char) c2Init() {
 				if ai.AttackTag != attacks.AttackTagDirectStellarConduct {
 					return 0
 				}
-				if !ch.StatusIsActive(c1RevKey) {
+				if !c.riseActive(ch) {
 					return 0
 				}
 
@@ -223,14 +262,14 @@ func (c *char) c4Init() {
 
 			ch := c.Core.Player.ByIndex(atk.Info.ActorIndex)
 
-			if !ch.StatusIsActive(c1RevKey) {
+			if !c.riseActive(ch) {
 				return
 			}
 
 			if c.StatusIsActive(c4RevICDKey) {
 				return
 			}
-			c.AddStatus(c4RevICDKey, 18*60, true)
+			c.AddICD(c4RevICDKey, 18*60, true)
 			c.AddEnergy("cyno-c4-revelation", 20)
 			return
 		}
@@ -309,12 +348,12 @@ func (c *char) makeC6CB() info.AttackCBFunc {
 		if c.StatusIsActive(c6ICDKey) {
 			return
 		}
-		c.AddStatus(c6ICDKey, 0.4*60, true)
+		c.AddICD(c6ICDKey, 0.4*60, true)
 		c.c6Stacks--
 
 		var ai info.AttackInfo
 
-		if c.revelation && c.StatusIsActive(c1RevKey) {
+		if c.revelation && c.riseActive(c.CharWrapper) {
 			ai = info.AttackInfo{
 				ActorIndex:       c.Index(),
 				Abil:             "Raiment: Just Scales (C6)" + stellarConductText,

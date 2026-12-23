@@ -45,7 +45,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		}
 		// add flowrider status and proc flowrider icd
 		char.AddStatus(effectKey, 15*60, true)
-		char.AddStatus(effectIcdKey, 12*60, true)
+		char.AddICD(effectIcdKey, 12*60, true)
 		// reset icd
 		if char.StatusIsActive(dmgIcdKey) {
 			char.DeleteStatus(dmgIcdKey)
@@ -93,7 +93,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if w.procCount == 3 {
 			char.DeleteStatus(effectKey)
 		} else {
-			char.AddStatus(dmgIcdKey, 2*60, true)
+			char.AddICD(dmgIcdKey, 2*60, true)
 		}
 	}, fmt.Sprintf("endoftheline-dmg-%v", char.Base.Key.String()))
 

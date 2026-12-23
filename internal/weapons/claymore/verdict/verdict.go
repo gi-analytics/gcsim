@@ -76,7 +76,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(lcrSealGainICDKey) {
 			return
 		}
-		char.AddStatus(lcrSealGainICDKey, 60, true)
+		char.AddICD(lcrSealGainICDKey, 60, true)
 		gainSeal()
 	}, fmt.Sprintf("verdict-seal-%v", char.Base.Key.String()))
 

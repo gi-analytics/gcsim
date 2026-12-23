@@ -65,7 +65,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if t.HP()/t.MaxHP() > 0.3 {
 			return
 		}
-		char.AddStatus(icdKey, 1800, true)
+		char.AddICD(icdKey, 1800, true)
 
 		for _, char := range c.Player.Chars() {
 			char.AddStatMod(character.StatMod{

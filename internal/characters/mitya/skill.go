@@ -99,6 +99,6 @@ func (c *char) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(particleICDKey) {
 		return
 	}
-	c.AddStatus(particleICDKey, particleICDFrames, true)
+	c.AddICD(particleICDKey, particleICDFrames, true)
 	c.Core.QueueParticle(c.Base.Key.String(), particleCount, attributes.Electro, c.ParticleDelay)
 }

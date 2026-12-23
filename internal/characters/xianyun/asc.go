@@ -126,6 +126,6 @@ func (c *char) a4() {
 			Write("addition", amt)
 
 		ae.Info.FlatDmg += amt
-		c.AddStatus(a4ICDKey, 0.4*60, true)
+		c.AddICD(a4ICDKey, 0.4*60, true)
 	}, "xianyun-starwicker-hook")
 }

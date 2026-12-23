@@ -46,7 +46,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		c.Log.NewEvent("amenoma proc'd", glog.LogWeaponEvent, char.Index()).
 			Write("index", index)
 
-		char.AddStatus(icdKey, 300, true) // 5 sec icd
+		char.AddICD(icdKey, 300, true) // 5 sec icd
 	}, fmt.Sprintf("amenoma-skill-%v", char.Base.Key.String()))
 
 	// TODO: this used to be on postburst. make sure nothing broke here

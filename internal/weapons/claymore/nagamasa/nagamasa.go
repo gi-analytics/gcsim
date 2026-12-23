@@ -54,7 +54,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		char.AddStatus(icdKey, 600, true)
+		char.AddICD(icdKey, 600, true)
 		char.AddEnergy("nagamasa", -3)
 		for i := 120; i <= 360; i += 120 {
 			// use char queue for hitlag

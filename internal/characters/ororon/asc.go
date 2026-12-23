@@ -60,7 +60,7 @@ func (c *char) a1Init() {
 		if c.StatusIsActive(a1GainIcdKey) {
 			return
 		}
-		c.AddStatus(a1GainIcdKey, 0.3*60, true)
+		c.AddICD(a1GainIcdKey, 0.3*60, true)
 
 		c.nightsoulState.GeneratePoints(5)
 		c.SetTag(a1ElectroHydroKey, c.Tag(a1ElectroHydroKey)+1)
@@ -105,7 +105,7 @@ func (c *char) a1NightSoulAttack(atk *info.AttackEvent) {
 	if c.StatusIsActive(a1DamageIcdKey) {
 		return
 	}
-	c.AddStatus(a1DamageIcdKey, 1.8*60, true)
+	c.AddICD(a1DamageIcdKey, 1.8*60, true)
 	if !c.nightsoulState.HasBlessing() {
 		c.a1EnterBlessing()
 	}
@@ -185,7 +185,7 @@ func (c *char) a4Init() {
 		if c.StatusIsActive(a4IcdKey) {
 			return
 		}
-		c.AddStatus(a4IcdKey, 60, true)
+		c.AddICD(a4IcdKey, 60, true)
 
 		active.AddEnergy(a4Key, 3)
 		if active.Index() != c.Index() {

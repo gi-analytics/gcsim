@@ -113,7 +113,7 @@ func (c *char) particleCB(a info.AttackCB) {
 	if a.Target.Type() != info.TargettableEnemy || c.StatusIsActive(particleKey) {
 		return
 	}
-	c.AddStatus(particleKey, particleICD, false)
+	c.AddICD(particleKey, particleICD, false)
 	c.Core.QueueParticle(c.Base.Key.String(), particleCount, attributes.Electro, c.ParticleDelay)
 }
 

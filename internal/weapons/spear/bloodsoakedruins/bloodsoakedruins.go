@@ -73,7 +73,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(energyIcdKey) {
 			return
 		}
-		char.AddStatus(energyIcdKey, 14*60, true)
+		char.AddICD(energyIcdKey, 14*60, true)
 		char.AddEnergy("bloodsoakedruins", energyRestore)
 	}, fmt.Sprintf("bloodsoakedruins-lunarcharged-%v", char.Base.Key.String()))
 

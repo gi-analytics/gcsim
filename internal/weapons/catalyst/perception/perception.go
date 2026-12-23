@@ -85,7 +85,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		char.AddStatus(icdKey, cd, true)
+		char.AddICD(icdKey, cd, true)
 		w.snap = char.Snapshot(&w.ai)
 
 		enemy := c.Combat.ClosestEnemyWithinArea(

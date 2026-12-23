@@ -125,7 +125,7 @@ func (c *char) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(triKarmaParticleICD) {
 		return
 	}
-	c.AddStatus(triKarmaParticleICD, 7*60, true)
+	c.AddICD(triKarmaParticleICD, 7*60, true)
 	c.Core.QueueParticle(c.Base.Key.String(), 3, attributes.Dendro, c.ParticleDelay)
 }
 
@@ -188,7 +188,7 @@ func (c *char) triggerTriKarmaDamageIfAvail(t *enemy.Enemy) {
 	if !t.StatusIsActive(skillMarkKey) {
 		return
 	}
-	c.AddStatus(skillICDKey, c.triKarmaInterval, true) // TODO: this is affected by hitlag?
+	c.AddICD(skillICDKey, c.triKarmaInterval, true) // TODO: this is affected by hitlag?
 	done := false
 	for _, v := range c.Core.Combat.Enemies() {
 		e, ok := v.(*enemy.Enemy)

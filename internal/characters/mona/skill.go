@@ -93,7 +93,7 @@ func (c *char) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(particleICDKey) {
 		return
 	}
-	c.AddStatus(particleICDKey, 1*60, false)
+	c.AddICD(particleICDKey, 1*60, false)
 
 	count := 3.0
 	if c.Core.Rand.Float64() < .33 {

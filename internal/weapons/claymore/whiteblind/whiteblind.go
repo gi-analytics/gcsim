@@ -49,7 +49,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			w.stacks = 0
 		}
 
-		char.AddStatus(icdKey, 30, true)
+		char.AddICD(icdKey, 30, true)
 
 		if w.stacks < 4 {
 			w.stacks++

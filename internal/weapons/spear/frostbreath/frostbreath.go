@@ -34,7 +34,7 @@ func (w *Weapon) Init() error {
 		if char.StatusIsActive(energyICDKey) {
 			return
 		}
-		char.AddStatus(energyICDKey, 0.3*60, true)
+		char.AddICD(energyICDKey, 0.3*60, true)
 		char.AddEnergy(energyKey, energy)
 	}
 
@@ -48,7 +48,7 @@ func (w *Weapon) Init() error {
 			return
 		}
 
-		w.char.AddStatus(buffICDKey, 16*60, true)
+		w.char.AddICD(buffICDKey, 16*60, true)
 
 		w.char.AddStatMod(character.StatMod{
 			Base:         modifier.NewBaseWithHitlag(buffKey, 15*60),

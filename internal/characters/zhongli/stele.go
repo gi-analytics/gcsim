@@ -144,7 +144,7 @@ func (c *char) particleCB() info.AttackCBFunc {
 		if c.StatusIsActive(particleICDKey) {
 			return
 		}
-		c.AddStatus(particleICDKey, 1.5*60, true)
+		c.AddICD(particleICDKey, 1.5*60, true)
 		if c.Core.Rand.Float64() < 0.5 {
 			c.Core.QueueParticle(c.Base.Key.String(), 1, attributes.Geo, c.ParticleDelay) // TODO: this used to be +20
 		}

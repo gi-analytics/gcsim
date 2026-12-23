@@ -146,7 +146,7 @@ func (c *char) burstInit() {
 			return
 		}
 
-		c.AddStatus(burstICDKey, 3*60, true)
+		c.AddICD(burstICDKey, 3*60, true)
 		c.projections += 1
 
 		char := c.Core.Player.Chars()[ae.Info.ActorIndex]

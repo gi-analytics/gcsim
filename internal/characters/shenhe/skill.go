@@ -168,7 +168,7 @@ func (c *char) holdParticleCB(a info.AttackCB) {
 	if c.StatusIsActive(holdParticleICDKey) {
 		return
 	}
-	c.AddStatus(holdParticleICDKey, 0.5*60, true)
+	c.AddICD(holdParticleICDKey, 0.5*60, true)
 	// Particle spawn timing is a bit later than press E
 	c.Core.QueueParticle(c.Base.Key.String(), 4, attributes.Cryo, c.ParticleDelay)
 }

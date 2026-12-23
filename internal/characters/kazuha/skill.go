@@ -69,7 +69,7 @@ func (c *char) makeParticleCB(count float64) info.AttackCBFunc {
 		if c.StatusIsActive(particleICDKey) {
 			return
 		}
-		c.AddStatus(particleICDKey, 0.2*60, true)
+		c.AddICD(particleICDKey, 0.2*60, true)
 		c.Core.QueueParticle(c.Base.Key.String(), count, attributes.Anemo, c.ParticleDelay)
 	}
 }

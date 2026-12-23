@@ -39,7 +39,7 @@ func (c *char) c1Init() {
 			return
 		}
 
-		c.AddStatus(c1ICDKey, 6*60, true)
+		c.AddICD(c1ICDKey, 6*60, true)
 
 		char := c.Core.Player.Chars()[ae.Info.ActorIndex]
 
@@ -190,7 +190,7 @@ func (c *char) c4OnUpgrade(char *character.CharWrapper) {
 	if char.StatusIsActive(c4ICDKey) {
 		return
 	}
-	char.AddStatus(c4ICDKey, 16*60, true)
+	char.AddICD(c4ICDKey, 16*60, true)
 	char.AddStatus(c4Key, 20*60, true)
 	char.Tags[c4Key] = 8
 }

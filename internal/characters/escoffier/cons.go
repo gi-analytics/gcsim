@@ -201,7 +201,7 @@ func (c *char) c6Init() {
 			return
 		}
 
-		c.AddStatus(c6ICDKey, c6ICD, true)
+		c.AddICD(c6ICDKey, c6ICD, true)
 		ai := info.AttackInfo{
 			ActorIndex: c.Index(),
 			Abil:       "Special-Grade Frozen Parfait (C6)",

@@ -61,7 +61,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		// have extra damage.
 		if !char.StatusIsActive(icdKey) {
 			char.AddStatus(buffKey, 600, true)
-			char.AddStatus(icdKey, 720, true)
+			char.AddICD(icdKey, 720, true)
 			procCount = 12
 			return
 		}

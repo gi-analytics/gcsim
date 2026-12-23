@@ -195,7 +195,7 @@ func (c *char) makeParticleCB(burst bool) info.AttackCBFunc {
 		if c.StatusIsActive(particleICDKey) {
 			return
 		}
-		c.AddStatus(particleICDKey, 0.5*60, true)
+		c.AddICD(particleICDKey, 0.5*60, true)
 
 		var count float64
 		if burst {

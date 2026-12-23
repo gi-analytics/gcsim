@@ -43,7 +43,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 
-		char.AddStatus(icdKey, icdDuration, true)
+		char.AddICD(icdKey, icdDuration, true)
 		char.ModifyHPDebtByRatio(0.25)
 	}, fmt.Sprintf("crimsonmoonssemblance-hit-%v", char.Base.Key.String()))
 

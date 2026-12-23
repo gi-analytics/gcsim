@@ -34,7 +34,7 @@ func (c *char) makeC2CB() info.AttackCBFunc {
 			return
 		}
 		if c.Core.Rand.Float64() < 0.5 {
-			c.AddStatus(c2ICDKey, 5*60, true)
+			c.AddICD(c2ICDKey, 5*60, true)
 			c.Core.QueueParticle("keqing-c2", 1, attributes.Electro, c.ParticleDelay)
 			c.Core.Log.NewEvent("keqing c2 proc'd", glog.LogCharacterEvent, c.Index())
 		}

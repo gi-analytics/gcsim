@@ -82,7 +82,7 @@ func (c *char) c4cb() func(a info.AttackCB) {
 			Bonus:   c.Stat(attributes.Heal),
 		})
 
-		c.AddStatus(c4Icd, c4IcdDur, true)
+		c.AddICD(c4Icd, c4IcdDur, true)
 	}
 }
 

@@ -135,29 +135,21 @@ func (c *char) c1StellarHit(e *enemy.Enemy) {
 	c.Core.QueueAttack(ai, ap, 0, 0)
 }
 
-func (c *char) c1Task(src, hitmark int) {
-	if c.Base.Cons < 1 {
+// c1Mark applies the effect with a cloud launch, at most once every 3.5s, not on a timer of its own from the press.
+func (c *char) c1Mark() {
+	if c.Base.Cons < 1 || c.Core.F < c.c1Ready {
 		return
 	}
+	c.c1Ready = c.Core.F + c1Interval
 
-	c.QueueCharTask(func() {
-		if c.cloudSrc != src {
-			return
+	c.c1EM = c.Stat(attributes.EM)
+	area := combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, c1Range)
+	for _, target := range c.Core.Combat.EnemiesWithinArea(area, nil) {
+		if e, ok := target.(*enemy.Enemy); ok {
+			// is it even possible to verify if it is affected by hitlag?
+			e.AddStatus(c1Key, c1Duration, true)
 		}
-		if !c.StatusIsActive(dreamDrifterStateKey) {
-			return
-		}
-
-		c.c1EM = c.Stat(attributes.EM)
-		area := combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, c1Range)
-		for _, target := range c.Core.Combat.EnemiesWithinArea(area, nil) {
-			if e, ok := target.(*enemy.Enemy); ok {
-				// is it even possible to verify if it is affected by hitlag?
-				e.AddStatus(c1Key, c1Duration, true)
-			}
-		}
-		c.c1Task(src, c1Interval)
-	}, hitmark)
+	}
 }
 
 // When Yumemizuki Mizuki enters the Dreamdrifter state, every Elemental Mastery point she has will increase all nearby

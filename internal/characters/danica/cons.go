@@ -101,7 +101,7 @@ func (c *char) c4Init() {
 		if c.StatusIsActive(c4ICDKey) || !c.aegisUp() {
 			return
 		}
-		c.AddStatus(c4ICDKey, c4ICD, false)
+		c.AddICD(c4ICDKey, c4ICD, false)
 		for _, char := range c.Core.Player.Chars() {
 			if char.Index() != active {
 				char.AddEnergy("danica-c4", c4Energy)

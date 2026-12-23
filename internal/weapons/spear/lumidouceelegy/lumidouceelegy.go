@@ -90,7 +90,7 @@ func (w *Weapon) bonusCB() {
 	}
 
 	if w.stacks == 2 && !w.char.StatusIsActive(energyICDKey) {
-		w.char.AddStatus(energyICDKey, 12*60, true)
+		w.char.AddICD(energyICDKey, 12*60, true)
 		w.char.AddEnergy(energyKey, float64(w.refine)+11.0)
 	}
 

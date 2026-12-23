@@ -56,7 +56,7 @@ func (c *char) c1Energy() {
 	if c.Base.Cons < 1 || c.StatusIsActive(c1EnergyICDKey) {
 		return
 	}
-	c.AddStatus(c1EnergyICDKey, c1EnergyICD, false)
+	c.AddICD(c1EnergyICDKey, c1EnergyICD, false)
 	c.AddEnergy("mitya-c1", c1Energy)
 }
 

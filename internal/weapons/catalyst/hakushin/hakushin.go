@@ -78,7 +78,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			}
 
 			for ele := range w.elementICD {
-				char.AddStatus(fmt.Sprintf(icdKey, ele), 60, true)
+				char.AddICD(fmt.Sprintf(icdKey, ele), 60, true)
 			}
 			if len(w.elementICD) > 0 {
 				c.Log.NewEvent("hakushin proc'd", glog.LogWeaponEvent, char.Index()).

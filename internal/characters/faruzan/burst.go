@@ -71,27 +71,20 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 	c.burstSrc = c.Core.F
 	currSrc := c.burstSrc
 
+	// The pulses come from the three corners of the path, 6m from its centre and 6m wide each. An enemy fought inside the
+	// path is taken to be hit by all of them.
 	player := c.Core.Combat.Player()
-	playerPos := player.Pos()
-	direction := player.Direction()
-	gadgetPositions := []info.Point{
-		info.CalcOffsetPoint(playerPos, info.Point{X: 5.19, Y: 10.5}, direction),
-		info.CalcOffsetPoint(playerPos, info.Point{X: -5.19, Y: 10.5}, direction),
-		info.CalcOffsetPoint(playerPos, info.Point{Y: 1.5}, direction),
-	}
-	count := 0
+	pathCentre := info.CalcOffsetPoint(player.Pos(), info.Point{Y: 7.5}, player.Direction())
 	for i := 137; i <= duration; i += 120 {
-		gadgetPos := gadgetPositions[count%3].Pos()
 		c.Core.Tasks.Add(func() {
 			if c.burstSrc != currSrc {
 				return
 			}
-			enemies := c.Core.Combat.EnemiesWithinArea(combat.NewCircleHitOnTarget(gadgetPos, nil, 6), nil)
+			enemies := c.Core.Combat.EnemiesWithinArea(combat.NewCircleHitOnTarget(pathCentre, nil, 9), nil)
 			for _, e := range enemies {
 				applyBurstShred(e)
 			}
 		}, 43+i)
-		count += 1
 	}
 
 	burstArea := combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 40)

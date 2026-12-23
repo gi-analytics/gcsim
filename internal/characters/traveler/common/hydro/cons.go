@@ -51,7 +51,7 @@ func (c *Traveler) makeC4CB() info.AttackCBFunc {
 		}
 
 		c.c4()
-		c.AddStatus(c4ICDKey, 2*60, true)
+		c.AddICD(c4ICDKey, 2*60, true)
 	}
 }
 

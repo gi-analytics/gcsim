@@ -124,7 +124,7 @@ func (c *char) c2Init() {
 			return
 		}
 		c.DeleteStatus(c2HexereiPostBurstCAKey)
-		c.AddStatus(c2icdkey, 5*60, true)
+		c.AddICD(c2icdkey, 5*60, true)
 
 		c.doCA(trg, 53)
 	}, "mona-c2-followup")

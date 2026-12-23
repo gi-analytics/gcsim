@@ -66,7 +66,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			},
 		})
 
-		char.AddStatus(stackGainICDKey, 0.1*60, true)
+		char.AddICD(stackGainICDKey, 0.1*60, true)
 
 		oldestStatModKey := fmt.Sprintf("whitelake-frostfeather-atk-%v", (w.stackCounter+1)%3+1)
 
@@ -94,7 +94,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 		char.AddEnergy("whitelake-frostfeather-energy", energy)
-		char.AddStatus(energyICDKey, 3.5*60, true)
+		char.AddICD(energyICDKey, 3.5*60, true)
 	}
 
 	onStellarReaction := func(args ...any) {

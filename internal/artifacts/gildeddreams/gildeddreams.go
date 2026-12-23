@@ -85,7 +85,7 @@ func NewSet(c *core.Core, char *character.CharWrapper, count int, param map[stri
 			if char.StatusIsActive(icdKey) {
 				return
 			}
-			char.AddStatus(icdKey, 8*60, true)
+			char.AddICD(icdKey, 8*60, true)
 
 			char.AddStatMod(character.StatMod{
 				Base:         modifier.NewBaseWithHitlag("gd-4pc", 8*60),

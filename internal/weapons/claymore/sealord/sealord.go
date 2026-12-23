@@ -57,7 +57,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if atk.Info.AttackTag != attacks.AttackTagElementalBurst {
 			return
 		}
-		char.AddStatus(icdKey, 900, true)
+		char.AddICD(icdKey, 900, true)
 		ai := info.AttackInfo{
 			ActorIndex: char.Index(),
 			Abil:       "Luxurious Sea-Lord Proc",

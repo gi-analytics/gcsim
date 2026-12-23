@@ -21,17 +21,18 @@ const (
 	// mark minus the bullet's 0.41s delay = 7.4f after the cast.
 	skillActiveKey      = "qiqi-e-active"
 	skillActiveBirth    = 7
+	// The Herald heals the active character at its birth and every 5s for 15.3s.
+	skillHealInterval   = 5 * 60
+	skillHealTicks      = 4
 	skillActiveDuration = 17 * 60
 	skillICDKey         = "qiqi-e-icd"
 	skillParticleICDKey = "qiqi-particle-icd"
 )
 
 func init() {
-	skillFrames = frames.InitAbilSlice(58) // E -> Q
-	skillFrames[action.ActionAttack] = 57  // E -> N1
+	skillFrames = frames.InitAbilSlice(56) // the 56f clip; its after-state takes N1 / E / Q / swap from the start
 	skillFrames[action.ActionDash] = 6     // E -> D
 	skillFrames[action.ActionJump] = 5     // E -> J
-	skillFrames[action.ActionSwap] = 57    // E -> Swap
 }
 
 // Using the Icevein Talisman, Qiqi brings forth the Herald of Frost, dealing Cryo DMG to
@@ -55,6 +56,10 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 			return
 		}
 		c.AddStatus(skillActiveKey, skillActiveDuration, false)
+		c.skillHealSnapshot = c.Snapshot(&info.AttackInfo{ActorIndex: c.Index(), Abil: "Herald of Frost (Heal)"})
+		for i := range skillHealTicks {
+			c.Core.Tasks.Add(c.skillHealTickTask(src), i*skillHealInterval)
+		}
 	}, skillActiveBirth)
 
 	// Initial damage
@@ -73,27 +78,9 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 			HitlagFactor:       0.05,
 			HitlagHaltFrames:   0.05 * 60,
 			CanBeDefenseHalted: true,
+			IsDeployable:       true, // the Herald's hit, not hers: it freezes the target only
 		}
 		snap := c.Snapshot(&ai)
-
-		// One healing proc happens immediately on cast
-		c.Core.Player.Heal(info.HealInfo{
-			Caller:  c.Index(),
-			Target:  c.Core.Player.Active(),
-			Message: "Herald of Frost (Tick)",
-			Src:     c.healSnapshot(&snap, skillHealContPer, skillHealContFlat, c.TalentLvlSkill()),
-			Bonus:   snap.Stats[attributes.Heal],
-		})
-
-		// Healing and damage instances are snapshot
-		// Separately cloned snapshots are fed into each function to ensure nothing interferes with each other
-
-		// Queue up continuous healing instances
-		// No exact frame data on when the healing ticks happen. Just roughly guessing here
-		// Healing ticks happen 3 additional times during the skill - assume ticks are roughly 4.5s apart
-		// so in sec (0 = skill cast), 1, 5.5, 10, 14.5
-		c.skillHealSnapshot = snap
-		c.Core.Tasks.Add(c.skillHealTickTask(src), 4.5*60)
 
 		// Queue up damage swipe instances.
 		// No exact frame data on when the damage ticks happen. Just roughly guessing here
@@ -107,7 +94,6 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 		aiTick := ai
 		aiTick.Abil = "Herald of Frost: Skill Damage"
 		aiTick.Mult = skillDmgCont[c.TalentLvlSkill()]
-		aiTick.IsDeployable = true // ticks still apply hitlag but is a deployable so doesnt affect qiqi
 
 		snapTick := c.Snapshot(&aiTick)
 
@@ -159,10 +145,6 @@ func (c *char) skillDmgTickTask(src int, ai *info.AttackInfo, snap *info.Snapsho
 // Handles skill auto healing ticks
 func (c *char) skillHealTickTask(src int) func() {
 	return func() {
-		if !c.StatusIsActive(skillBuffKey) {
-			return
-		}
-
 		// TODO: Not sure how this interacts with sac sword... Treat it as only one instance can be up at a time for now
 		if c.skillLastUsed > src {
 			return
@@ -175,9 +157,6 @@ func (c *char) skillHealTickTask(src int) func() {
 			Src:     c.healSnapshot(&c.skillHealSnapshot, skillHealContPer, skillHealContFlat, c.TalentLvlSkill()),
 			Bonus:   c.skillHealSnapshot.Stats[attributes.Heal],
 		})
-
-		// Queue next instance
-		c.Core.Tasks.Add(c.skillHealTickTask(src), 4.5*60)
 	}
 }
 
@@ -215,7 +194,7 @@ func (c *char) skillInit() {
 			return
 		}
 
-		char.AddStatus(skillICDKey, 2.2*60, true)
+		char.AddICD(skillICDKey, 2.2*60, true)
 
 		ai := info.AttackInfo{
 			ActorIndex:         c.Index(),
@@ -268,6 +247,6 @@ func (c *char) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(skillParticleICDKey) {
 		return
 	}
-	c.AddStatus(skillParticleICDKey, 6*60, true)
+	c.AddICD(skillParticleICDKey, 6*60, true)
 	c.Core.QueueParticle(c.Base.Key.String(), 2, attributes.Cryo, c.ParticleDelay)
 }

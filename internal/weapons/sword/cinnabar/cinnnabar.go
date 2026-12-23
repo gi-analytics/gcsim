@@ -48,7 +48,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if !char.StatusIsActive(durationKey) {
 			// TODO: we're assuming icd starts after the effect
 			char.QueueCharTask(func() {
-				char.AddStatus(icdKey, 90, false) // icd lasts for 1.5s
+				char.AddICD(icdKey, 90, false) // icd lasts for 1.5s
 			}, 6) // icd starts 6 frames after
 			char.AddStatus(durationKey, 6, false)
 		}

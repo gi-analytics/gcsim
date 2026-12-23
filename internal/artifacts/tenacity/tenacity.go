@@ -59,7 +59,7 @@ func NewSet(c *core.Core, char *character.CharWrapper, count int, param map[stri
 			if char.StatusIsActive(icdKey) {
 				return
 			}
-			char.AddStatus(icdKey, icd, true)
+			char.AddICD(icdKey, icd, true)
 
 			for _, this := range s.core.Player.Chars() {
 				this.AddStatMod(character.StatMod{

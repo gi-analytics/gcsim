@@ -102,7 +102,7 @@ func (c *char) a4Init() {
 		// TODO: Being generous for now and not putting it on CD if there is a conflict
 		if e.StatusExpiry(talismanKey) < c.Core.F+360 {
 			e.AddStatus(talismanKey, 360, true)
-			c.AddStatus(a4ICDKey, cd, true)
+			c.AddICD(a4ICDKey, cd, true)
 			c.Core.Log.NewEvent(
 				"Qiqi A4 Adding Talisman",
 				glog.LogCharacterEvent,

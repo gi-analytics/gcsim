@@ -125,7 +125,7 @@ func (c *char) pressParticleCB(a info.AttackCB) {
 	if c.StatusIsActive(pressParticleICDKey) {
 		return
 	}
-	c.AddStatus(pressParticleICDKey, 0.3*60, true)
+	c.AddICD(pressParticleICDKey, 0.3*60, true)
 
 	count := 2.0
 	if c.Core.Rand.Float64() < 0.25 {
@@ -238,6 +238,6 @@ func (c *char) holdParticleCB(a info.AttackCB) {
 	if c.StatusIsActive(holdParticleICDKey) {
 		return
 	}
-	c.AddStatus(holdParticleICDKey, 1.5*60, true)
+	c.AddICD(holdParticleICDKey, 1.5*60, true)
 	c.Core.QueueParticle(c.Base.Key.String(), 3, attributes.Pyro, c.ParticleDelay)
 }

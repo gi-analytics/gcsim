@@ -45,7 +45,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 
-		char.AddStatus(icdKey, 14*60, true)
+		char.AddICD(icdKey, 14*60, true)
 		w.src = c.F
 		w.dist = 0
 		w.buff[attributes.ATKP] = w.minBonus

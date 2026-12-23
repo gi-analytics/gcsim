@@ -48,7 +48,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			},
 		})
 
-		char.AddStatus(stackGainICDKey, 0.2*60, true)
+		char.AddICD(stackGainICDKey, 0.2*60, true)
 
 		w.stackCounter++
 		w.stackCounter %= 2

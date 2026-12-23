@@ -75,7 +75,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		}
 		c.QueueAttack(ai, combat.NewCircleHitOnTarget(trg, nil, 3), 0, 1)
 
-		char.AddStatus(icdKey, cd, true)
+		char.AddICD(icdKey, cd, true)
 	}, fmt.Sprintf("skyward-harp-%v", char.Base.Key.String()))
 
 	return w, nil

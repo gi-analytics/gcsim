@@ -30,7 +30,7 @@ func (c *char) c1(points float64) {
 	}
 
 	c.AddEnergy("iansan-c1", 15)
-	c.AddStatus(c1ICDKey, 18*60, true)
+	c.AddICD(c1ICDKey, 18*60, true)
 	c.c1Points = 0
 }
 

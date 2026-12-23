@@ -97,7 +97,7 @@ func (c *char) astralGlowGainCB(a info.AttackCB) {
 		return
 	}
 
-	c.AddStatus(astralGlowICDKey, 0.1*60, false) // 0.1s ICD
+	c.AddICD(astralGlowICDKey, 0.1*60, false) // 0.1s ICD
 
 	if c.astralGlowStacks < 3 {
 		c.astralGlowStacks++
@@ -133,7 +133,7 @@ func (c *char) triggerOmenRefresh(t *enemy.Enemy) {
 
 	t.SetTag(omenKey, omenRefreshCount-1)
 
-	t.AddStatus(omenRefreshICDKey, 0.5*60, true) // 0.5s ICD
+	t.AddICD(omenRefreshICDKey, 0.5*60, true) // 0.5s ICD
 
 	omenExp := t.StatusExpiry(omenKey)
 

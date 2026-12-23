@@ -95,7 +95,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		char.AddStatus(icdKey, 0.3*60, true)
+		char.AddICD(icdKey, 0.3*60, true)
 
 		previous := w.stacks
 		w.stacks += 2

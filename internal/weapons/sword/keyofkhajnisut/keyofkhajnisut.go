@@ -97,7 +97,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			}
 		}
 
-		char.AddStatus(icdKey, cd, true)
+		char.AddICD(icdKey, cd, true)
 	}, "khaj-nisut-"+char.Base.Key.String())
 
 	return w, nil

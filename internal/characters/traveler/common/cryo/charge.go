@@ -122,7 +122,7 @@ func (c *Traveler) chargeAttackTruemoon() func(*info.AttackInfo, *info.AttackPat
 	}
 
 	// the ICD seems to be added on hitmark (ICD lasts 914f for Lumine) but gets checked on CA start
-	c.AddStatus(chargeTrueMoonICDKey, 15*60+chargeHitmarks[c.gender][0], true)
+	c.AddICD(chargeTrueMoonICDKey, 15*60+chargeHitmarks[c.gender][0], true)
 	c.trueMoonStacks = 0
 	c.frostglowStacks = min(c.frostglowStacks+2, frostglowMax)
 
@@ -179,7 +179,7 @@ func (c *Traveler) trueMoonInit() {
 			return
 		}
 
-		c.AddStatus(trueMoonStackICDKey, 2*60, true)
+		c.AddICD(trueMoonStackICDKey, 2*60, true)
 
 		// TODO: the stacks only last 30s
 		c.trueMoonStacks = min(c.trueMoonStacks+1, 3)

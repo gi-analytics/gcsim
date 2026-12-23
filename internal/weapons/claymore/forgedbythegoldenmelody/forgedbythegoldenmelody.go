@@ -61,7 +61,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 
-		char.AddStatus(contraICDKey, 12*60, true)
+		char.AddICD(contraICDKey, 12*60, true)
 
 		w.applyBuff(true, 12*60)
 	}

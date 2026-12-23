@@ -70,7 +70,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 		if c.StatusIsActive(skillAlignedICDKey) {
 			return
 		}
-		c.AddStatus(skillAlignedICDKey, skillAlignedICD, true)
+		c.AddICD(skillAlignedICDKey, skillAlignedICD, true)
 		aiBlade := info.AttackInfo{
 			// TODO: Apply Arkhe
 			ActorIndex: c.Index(),
@@ -112,7 +112,7 @@ func (c *char) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(particleICDKey) {
 		return
 	}
-	c.AddStatus(particleICDKey, 0.2*60, false)
+	c.AddICD(particleICDKey, 0.2*60, false)
 	c.Core.QueueParticle(c.Base.Key.String(), 4, attributes.Cryo, c.ParticleDelay)
 }
 

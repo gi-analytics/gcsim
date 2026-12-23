@@ -86,7 +86,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			},
 		})
 
-		char.AddStatus(icdKey, 60, true)
+		char.AddICD(icdKey, 60, true)
 	}, fmt.Sprintf("newbough-verdant-%v", char.Base.Key.String()))
 
 	return w, nil

@@ -64,7 +64,7 @@ func (c *char) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(particleICDKey) {
 		return
 	}
-	c.AddStatus(particleICDKey, particleICD, true)
+	c.AddICD(particleICDKey, particleICD, true)
 	c.Core.QueueParticle(c.Base.Key.String(), 1, attributes.Cryo, c.ParticleDelay)
 }
 
@@ -75,7 +75,7 @@ func (c *char) chillingPenalty(a info.AttackCB) {
 	if c.StatusIsActive(skillLoseHPICDKey) {
 		return
 	}
-	c.AddStatus(skillLoseHPICDKey, skillLoseHPICD, true)
+	c.AddICD(skillLoseHPICDKey, skillLoseHPICD, true)
 	c.Core.Player.Drain(info.DrainInfo{
 		ActorIndex: c.Index(),
 		Abil:       "Chilling Penalty",

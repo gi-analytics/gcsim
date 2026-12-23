@@ -49,7 +49,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 		if c.Rand.Float64() < prob {
-			char.AddStatus(icdKey, 600, true)
+			char.AddICD(icdKey, 600, true)
 			ai := info.AttackInfo{
 				ActorIndex: char.Index(),
 				Abil:       "Starsilver Proc",

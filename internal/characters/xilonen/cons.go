@@ -176,7 +176,7 @@ func (c *char) applyC6() {
 	if c.StatusIsActive(c6IcdKey) {
 		return
 	}
-	c.AddStatus(c6IcdKey, 15*60, true)
+	c.AddICD(c6IcdKey, 15*60, true)
 	c.c6FlatDmg() // sets c6 key
 
 	// "pause" Nightsoul's Blessing time limit countdown

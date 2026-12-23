@@ -47,7 +47,7 @@ func (c *char) c4energy() {
 	if c.StatusIsActive(c4IcdKey) {
 		return
 	}
-	c.AddStatus(c4IcdKey, 5*60, true)
+	c.AddICD(c4IcdKey, 5*60, true)
 	c.AddEnergy(c4Key, 4)
 }
 
@@ -73,7 +73,7 @@ func (c *char) c6cb(a info.AttackCB) {
 		return
 	}
 
-	c.AddStatus(c6IcdKey, 0.1*60, true)
+	c.AddICD(c6IcdKey, 0.1*60, true)
 
 	switch c.arkhe {
 	case ousia:

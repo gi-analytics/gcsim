@@ -83,7 +83,7 @@ func NewSet(c *core.Core, char *character.CharWrapper, count int, param map[stri
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		char.AddStatus(icdKey, icd, true)
+		char.AddICD(icdKey, icd, true)
 		char.ReduceActionCooldown(action.ActionSkill, 60)
 		c.Log.NewEvent("thunderfury 4pc proc", glog.LogArtifactEvent, char.Index()).
 			Write("reaction", atk.Info.Abil).

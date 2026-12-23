@@ -50,7 +50,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 		if c.Rand.Float64() < prob {
-			char.AddStatus(icdKey, icd, true)
+			char.AddICD(icdKey, icd, true)
 
 			ai := info.AttackInfo{
 				ActorIndex: char.Index(),

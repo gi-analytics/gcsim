@@ -99,7 +99,7 @@ func (c *char) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(particleICDKey) {
 		return
 	}
-	c.AddStatus(particleICDKey, 0.1*60, true)
+	c.AddICD(particleICDKey, 0.1*60, true)
 	if c.Core.Rand.Float64() < .67 {
 		// TODO: this delay used to be 120
 		c.Core.QueueParticle(c.Base.Key.String(), 1, attributes.Electro, c.ParticleDelay)

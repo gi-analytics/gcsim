@@ -62,7 +62,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 
-		char.AddStatus(icdKey, 15*60, true)
+		char.AddICD(icdKey, 15*60, true)
 		w.stacks = 4
 
 		char.AddAttackMod(character.AttackMod{
@@ -108,7 +108,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		}
 
 		c.Log.NewEvent("Surf's Up gained stack", glog.LogWeaponEvent, char.Index())
-		char.AddStatus(gainStackIcd, 1.5*60, true)
+		char.AddICD(gainStackIcd, 1.5*60, true)
 	}, fmt.Sprintf("surfs-up-vape-%v", char.Base.Key.String()))
 
 	// Lose stack on NA
@@ -141,7 +141,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		}
 
 		c.Log.NewEvent("Surf's Up lost stack", glog.LogWeaponEvent, char.Index())
-		char.AddStatus(loseStackIcd, 1.5*60, true)
+		char.AddICD(loseStackIcd, 1.5*60, true)
 	}, fmt.Sprintf("surfs-up-dmg-%v", char.Base.Key.String()))
 
 	return w, nil

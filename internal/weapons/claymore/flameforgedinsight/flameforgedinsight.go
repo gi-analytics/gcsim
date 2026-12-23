@@ -50,7 +50,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 
-		char.AddStatus(icdKey, 15*60, true)
+		char.AddICD(icdKey, 15*60, true)
 		char.AddEnergy("flameforgedinsight", energy)
 
 		char.AddStatMod(character.StatMod{

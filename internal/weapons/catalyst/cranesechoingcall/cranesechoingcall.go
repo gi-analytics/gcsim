@@ -69,7 +69,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(energyIcdKey) {
 			return
 		}
-		char.AddStatus(energyIcdKey, energyIcd, true)
+		char.AddICD(energyIcdKey, energyIcd, true)
 		char.AddEnergy(energySrc, energyRestore)
 	}, fmt.Sprintf("crane-onhit-%v", char.Base.Key.String()))
 

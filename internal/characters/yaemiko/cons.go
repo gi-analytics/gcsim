@@ -208,7 +208,7 @@ func (c *char) c4() {
 	if c.StatusIsActive(c4EnergyIcdKey) {
 		return
 	}
-	c.AddStatus(c4EnergyIcdKey, 5*60, true)
+	c.AddICD(c4EnergyIcdKey, 5*60, true)
 	c.AddEnergy(c4Key, 8)
 }
 

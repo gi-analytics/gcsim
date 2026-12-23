@@ -75,7 +75,7 @@ func (w *Weapon) addEvent(name string, tags ...attacks.AttackTag) {
 		if w.char.StatusIsActive(icd) {
 			return
 		}
-		w.char.AddStatus(icd, 0.1*60, true)
+		w.char.AddICD(icd, 0.1*60, true)
 
 		if !w.char.StatusIsActive(name) {
 			stacks = 0

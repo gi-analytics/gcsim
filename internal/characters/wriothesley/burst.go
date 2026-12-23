@@ -48,7 +48,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		if c.StatusIsActive(burstOusiaICDKey) {
 			return
 		}
-		c.AddStatus(burstOusiaICDKey, 10*60, true)
+		c.AddICD(burstOusiaICDKey, 10*60, true)
 
 		aiOusia := info.AttackInfo{
 			ActorIndex:       c.Index(),

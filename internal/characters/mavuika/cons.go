@@ -144,7 +144,7 @@ func (c *char) c6RingCB() func(a info.AttackCB) {
 		if c.StatusIsActive(c6IcdKey) {
 			return
 		}
-		c.AddStatus(c6IcdKey, 0.5*60, true)
+		c.AddICD(c6IcdKey, 0.5*60, true)
 		ai := info.AttackInfo{
 			ActorIndex:     c.Index(),
 			Abil:           "Flamestrider (C6)",

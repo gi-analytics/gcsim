@@ -59,7 +59,7 @@ func (c *char) checkc6(check1HP bool) {
 		},
 	})
 
-	c.AddStatus(c6ICDKey, 3600, false)
+	c.AddICD(c6ICDKey, 3600, false)
 }
 
 // Upon defeating an enemy affected by a Blood Blossom that Hu Tao applied

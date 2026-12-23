@@ -56,7 +56,7 @@ func (c *char) a1() {
 			return
 		}
 
-		c.AddStatus(a1ICDKey, a1ICD, true)
+		c.AddICD(a1ICDKey, a1ICD, true)
 
 		c.ExtendStatus(dreamDrifterStateKey, dreamDrifterDurationExtension)
 		c.ExtendStatus(cloudDriverKey, dreamDrifterDurationExtension)
@@ -97,13 +97,7 @@ func (c *char) a4() {
 			return
 		}
 
-		// ICD
-		if c.StatusIsActive(a4ICDKey) {
-			return
-		}
-		c.AddStatus(a4ICDKey, a4ICD, true)
-
-		// Only when enemy is hit by Pyro, Hydro, Cryo, Electro
+		// Only when enemy is hit by Pyro, Hydro, Cryo, Electro attacks: anything else does not start the ICD either
 		switch atk.Info.Element {
 		case attributes.Electro:
 		case attributes.Hydro:
@@ -112,6 +106,15 @@ func (c *char) a4() {
 		default:
 			return
 		}
+		if atk.Info.AttackTag.IsReaction() && !atk.Info.AttackTag.IsDirect() {
+			return
+		}
+
+		// ICD
+		if c.StatusIsActive(a4ICDKey) {
+			return
+		}
+		c.AddICD(a4ICDKey, a4ICD, true)
 
 		c.AddStatMod(character.StatMod{
 			Base:         modifier.NewBaseWithHitlag(a4Key, a4Duration), // 4s

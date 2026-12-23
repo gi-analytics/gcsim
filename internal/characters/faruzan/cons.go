@@ -76,7 +76,7 @@ func (c *char) c6Init() {
 		if c.StatusIsActive(c6ICDKey) {
 			return
 		}
-		c.AddStatus(c6ICDKey, 180, false)
+		c.AddICD(c6ICDKey, 180, false)
 		enemy := args[0].(*enemy.Enemy)
 		c.pressurizedCollapse(enemy.Pos())
 	}, "faruzan-c6-hook")

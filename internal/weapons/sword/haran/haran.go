@@ -65,7 +65,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			wavespikeStacks = maxWavespikeStacks
 		}
 		c.Log.NewEvent("Haran gained a wavespike stack", glog.LogWeaponEvent, char.Index()).Write("stack", wavespikeStacks)
-		char.AddStatus(icdKey, 18, true)
+		char.AddICD(icdKey, 18, true)
 	}
 
 	mDmg := make([]float64, attributes.EndStatType)

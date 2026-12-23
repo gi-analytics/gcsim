@@ -35,7 +35,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		char.AddStatus(icdKey, icd, true) // 10s icd
+		char.AddICD(icdKey, icd, true) // 10s icd
 		char.AddEnergy("rightfulreward", refund)
 	}, fmt.Sprintf("rightfulreward-%v", char.Base.Key.String()))
 	return w, nil

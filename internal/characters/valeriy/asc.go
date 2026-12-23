@@ -103,7 +103,7 @@ func (c *char) c1(consumed float64) {
 	if c.Base.Cons < 1 || c.StatusIsActive(c1Key) {
 		return
 	}
-	c.AddStatus(c1Key, c1ICD, false)
+	c.AddICD(c1Key, c1ICD, false)
 	extra := c1PerTen * (min(max(consumed, momentumMortarMin), momentumMax) - momentumMortarMin) / 10
 	c.AddEnergy("valeriy-c1", c1Energy+extra)
 }

@@ -18,6 +18,8 @@ type char struct {
 	burstSrc       int
 	c1AtkSpd       []float64
 	c1EM           []float64
+	c1Src          int // the running hand-over check
+	c1HandOverEnd  int
 	c2Stacks       int
 	c2RevStacks    int
 	c4Counter      int

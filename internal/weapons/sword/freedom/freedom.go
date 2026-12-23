@@ -69,13 +69,13 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 
-		char.AddStatus(icdKey, icd, true)
+		char.AddICD(icdKey, icd, true)
 		stacks++
 		c.Log.NewEvent("freedomsworn gained sigil", glog.LogWeaponEvent, char.Index()).
 			Write("sigil", stacks)
 		if stacks == 2 {
 			stacks = 0
-			char.AddStatus(cdKey, cd, true)
+			char.AddICD(cdKey, cd, true)
 			for _, char := range c.Player.Chars() {
 				// Attack buff snapshots so it needs to be in a separate mod
 				char.AddStatMod(character.StatMod{

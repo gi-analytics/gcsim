@@ -57,7 +57,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 
-		char.AddStatus(ICDKey, ICDDur, true)
+		char.AddICD(ICDKey, ICDDur, true)
 		char.AddStatus("starcallerswatch", buffDur, true)
 
 		src := c.F

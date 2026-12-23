@@ -113,7 +113,7 @@ func (c *char) makeParticleCB(counter int) info.AttackCBFunc {
 		if c.StatusIsActive(particleICDKey) {
 			return
 		}
-		c.AddStatus(particleICDKey, 0.4*60, true)
+		c.AddICD(particleICDKey, 0.4*60, true)
 
 		// 2 if no hit, 3 if 1 hit, 4 if perfect
 		c.Core.QueueParticle(c.Base.Key.String(), 2+float64(counter), attributes.Electro, c.ParticleDelay)

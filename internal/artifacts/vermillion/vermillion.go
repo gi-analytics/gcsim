@@ -99,7 +99,7 @@ func NewSet(c *core.Core, char *character.CharWrapper, count int, param map[stri
 			return
 		}
 		s.stacks++
-		char.AddStatus(icdKey, icd, true)
+		char.AddICD(icdKey, icd, true)
 		s.updateBuff()
 		c.Log.NewEvent("Vermillion stack gained", glog.LogArtifactEvent, char.Index()).Write("stacks", s.stacks)
 	}, "Stack-on-hurt")

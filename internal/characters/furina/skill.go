@@ -328,7 +328,7 @@ func (c *char) particleCB(ac info.AttackCB) {
 		return
 	}
 
-	c.AddStatus(particleICDKey, 2.5*60, true)
+	c.AddICD(particleICDKey, 2.5*60, true)
 	c.Core.QueueParticle(c.Base.Key.String(), 1, attributes.Hydro, c.ParticleDelay)
 }
 

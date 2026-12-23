@@ -66,7 +66,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(BuffICDKey) {
 			return
 		}
-		char.AddStatus(BuffICDKey, BuffICDDur, true)
+		char.AddICD(BuffICDKey, BuffICDDur, true)
 		w.extended = 0
 
 		char.AddStatMod(character.StatMod{
@@ -111,7 +111,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		}
 
 		w.extended++
-		char.AddStatus(ExtendICDKey, ExtendICDDur, true)
+		char.AddICD(ExtendICDKey, ExtendICDDur, true)
 		char.ExtendStatus(BuffKey, ExtendDur)
 	}, fmt.Sprintf("%v-athousandblazingsuns-damage", char.Base.Key.String()))
 

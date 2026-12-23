@@ -142,7 +142,7 @@ func (c *char) skillCB(a info.AttackCB) {
 	if c.StatusIsActive(particleKey) {
 		return
 	}
-	c.AddStatus(particleKey, particleICD, false)
+	c.AddICD(particleKey, particleICD, false)
 	c.Core.QueueParticle(c.Base.Key.String(), particleCount, attributes.Hydro, c.ParticleDelay)
 }
 

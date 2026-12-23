@@ -49,7 +49,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(reactIcdKey) {
 			return
 		}
-		char.AddStatus(reactIcdKey, 2*60, true)
+		char.AddICD(reactIcdKey, 2*60, true)
 		w.addStacks(3)
 	}
 	c.Events.Subscribe(event.OnBurning, func(args ...any) {
@@ -78,7 +78,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(skillIcdKey) {
 			return
 		}
-		char.AddStatus(skillIcdKey, .5*60, false)
+		char.AddICD(skillIcdKey, .5*60, false)
 
 		w.addStacks(1)
 	}, fmt.Sprintf("fangofthemountainking-ondmg-%v", char.Base.Key.String()))

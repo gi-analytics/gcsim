@@ -86,7 +86,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			Mult:       sunfireMult,
 		}
 		c.QueueAttack(ai, combat.NewCircleHitOnTarget(t, nil, 3.5), 0.25*60, 0.25*60, w.applyDebuff)
-		char.AddStatus(icdKey, 10*60, true)
+		char.AddICD(icdKey, 10*60, true)
 	}, fmt.Sprintf("scion-%v", char.Base.Key.String()))
 	return w, nil
 }

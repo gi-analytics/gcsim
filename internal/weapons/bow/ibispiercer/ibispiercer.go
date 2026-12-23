@@ -71,7 +71,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		}
 
 		// trigger cd
-		char.AddStatus(icdKey, cd, true)
+		char.AddICD(icdKey, cd, true)
 
 		// add buff
 		char.AddStatMod(character.StatMod{

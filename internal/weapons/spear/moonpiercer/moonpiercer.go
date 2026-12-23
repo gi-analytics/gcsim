@@ -59,7 +59,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		char.AddStatus(icdKey, 1200, true)
+		char.AddICD(icdKey, 1200, true)
 		c.Log.NewEvent("moonpiercer proc'd", glog.LogWeaponEvent, char.Index())
 		if pickupDelay <= 0 {
 			c.Log.NewEvent("moonpiercer leaf ignored", glog.LogWeaponEvent, char.Index())

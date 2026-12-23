@@ -162,7 +162,7 @@ func (c *Traveler) naCaPlungeCB(a info.AttackCB) {
 		return
 	}
 
-	c.AddStatus(skillICDKey, skillSscICD, true)
+	c.AddICD(skillICDKey, skillSscICD, true)
 	c.queueCrystal(skillSscDelay)
 }
 
@@ -181,7 +181,7 @@ func (c *Traveler) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(particleICDKey) {
 		return
 	}
-	c.AddStatus(particleICDKey, 0.3*60, true)
+	c.AddICD(particleICDKey, 0.3*60, true)
 
 	c.Core.QueueParticle(c.Base.Key.String(), 3, attributes.Cryo, c.ParticleDelay)
 }

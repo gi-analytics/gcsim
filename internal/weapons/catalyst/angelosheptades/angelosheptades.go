@@ -91,7 +91,7 @@ func NewWeapon(core *core.Core, char *character.CharWrapper, p info.WeaponProfil
 			return
 		}
 
-		char.AddStatus(angelosHeptadesEnergyICDKey, 14*60, true)
+		char.AddICD(angelosHeptadesEnergyICDKey, 14*60, true)
 		char.AddEnergy(angelosHeptadesEnergyKey, energyAmount)
 	}, fmt.Sprintf("angelos-heptades-shielded-%v", char.Base.Key.String()))
 	return w, nil

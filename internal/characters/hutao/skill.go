@@ -88,7 +88,7 @@ func (c *char) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(paramitaEnergyICD) {
 		return
 	}
-	c.AddStatus(paramitaEnergyICD, 5*60, true)
+	c.AddICD(paramitaEnergyICD, 5*60, true)
 
 	count := 2.0
 	if c.Core.Rand.Float64() < 0.5 {

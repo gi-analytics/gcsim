@@ -63,7 +63,7 @@ func (c *Traveler) a4() {
 			return
 		}
 
-		c.AddStatus(a4ICDKey, 300, true)
+		c.AddICD(a4ICDKey, 300, true)
 
 		for i := range 5 {
 			c.QueueCharTask(func() {
