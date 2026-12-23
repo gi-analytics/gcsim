@@ -16,9 +16,8 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CDN = "https://static.nanoka.cc";
 const FACES = JSON.parse(fs.readFileSync(path.join(here, "wiki-faces.json"), "utf8")); // where the face is in each splash, as fractions; the headers follow it
-const FORMS = JSON.parse(fs.readFileSync(path.join(here, "wiki-forms.json"), "utf8")); // Abyss and Stygian versions of enemies that are not in the enemy list: resistances and base stats by monster id
+const FORMS = JSON.parse(fs.readFileSync(path.join(here, "wiki-forms.json"), "utf8")); // versions of enemies for endgame that are not in the enemy list: resistances and base stats by monster id, from the game's enemy table
 // Stygian bosses per season, in battlefield order: [monster id, HP multiplier on Fearless, on Dire, 1 if the easier versions have other resistances].
-// [0, HP on Fearless, HP on Dire] when the boss has no entry of its own in the data yet.
 const STYGIAN = JSON.parse(fs.readFileSync(path.join(here, "wiki-stygian.json"), "utf8"));
 // Theater bosses per season: {act: HP multiplier on the hardest modes}, where guides published the HP.
 const THEATER_HP = JSON.parse(fs.readFileSync(path.join(here, "wiki-theater.json"), "utf8"));
@@ -189,7 +188,7 @@ export function stygian(t, foe, known = [], baseHp = () => 0) {
       n: l.difficulty_config.name, lv: shownLevel(l),
       bosses: Object.values(l.level_config).map((b, i) => {
         const [id, fearless, dire, easier] = known[i] ?? [], n = l.difficulty_config.name, lv = shownLevel(l), top = { Fearless: fearless, Dire: dire }[n];
-        const hp = id ? baseHp(id) * CURVES.HP_2[lv - 1] * ({ Hard: 1.2, Menacing: 4 }[n] ?? top ?? 0) : top;
+        const hp = id ? baseHp(id) * CURVES.HP_2[lv - 1] * ({ Hard: 1.2, Menacing: 4 }[n] ?? top ?? 0) : 0;
         return { ...foe({ ...(id && (top || !easier) ? { id } : {}), name: b.name, icon: b.icon }, lv, hp), d: clean(b.desc), fx: b.monster_buff_name_list.map((n, i) => [n, clean(b.monster_buff_desc_list[i])]), ...(wanted(b.recommend_list).length ? { rec: wanted(b.recommend_list) } : {}) };
       }),
     })).reverse(),
