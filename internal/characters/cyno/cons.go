@@ -62,11 +62,11 @@ func (c *char) c1Init() {
 			return
 		}
 
-		dur := c.StatusDuration(c1RevKey)
+		held := c.StatusDuration(c1RevKey) > 0
 		handOver := c.Core.F < c.c1HandOverEnd
 		c.c1HandOverEnd = 0
 		c.c1Src++
-		if dur <= 0 {
+		if !held {
 			return
 		}
 		c.DeleteStatus(c1RevKey)
@@ -74,7 +74,8 @@ func (c *char) c1Init() {
 			return
 		}
 		nextChar := c.Core.Player.ByIndex(next)
-		c.addC1RevelationBuff(nextChar, dur)
+		// the next character gets the time that was last written down, up to 0.2s more than is left
+		c.addC1RevelationBuff(nextChar, c.c1Timer)
 	}, "cyno-c1-revelation")
 }
 
@@ -97,11 +98,13 @@ func (c *char) c1RevelationOnPactsworn(dur int) {
 	c.c1Think(c.c1Src, 0)
 }
 
-// c1Think: every 2s of holding the effect arms its hand-over to the next character on the field for 20s.
+// c1Think: every 2s of holding the effect arms its hand-over to the next character on the field for 20s. Every 0.2s it writes
+// down how long the state still lasts.
 func (c *char) c1Think(src, held int) {
 	if src != c.c1Src || !c.StatusIsActive(c1RevKey) {
 		return
 	}
+	c.c1Timer = c.StatusDuration(c1RevKey)
 	switch {
 	case !c.isStellarRadiance():
 		held = 0
@@ -117,6 +120,12 @@ func (c *char) c1Think(src, held int) {
 // riseActive: ch is affected by Together We Rise. Cyno's own needs Radiance; the character he handed it to keeps it.
 func (c *char) riseActive(ch *character.CharWrapper) bool {
 	return ch.StatusIsActive(c1RevKey) && (ch.Index() != c.Index() || c.isStellarRadiance())
+}
+
+// extendRise: Cyno's own effect lasts as long as the state it belongs to.
+func (c *char) extendRise(ext int) {
+	c.ExtendStatus(c1RevKey, ext)
+	c.c1Timer += ext
 }
 
 func (c *char) addC1RevelationBuff(ch *character.CharWrapper, dur int) {

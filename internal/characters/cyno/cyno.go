@@ -20,6 +20,7 @@ type char struct {
 	c1EM           []float64
 	c1Src          int // the running hand-over check
 	c1HandOverEnd  int
+	c1Timer        int // remaining time of the state as last written (every 0.2s)
 	c2Stacks       int
 	c2RevStacks    int
 	c4Counter      int

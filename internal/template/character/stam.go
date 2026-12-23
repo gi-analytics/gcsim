@@ -93,7 +93,7 @@ func (c *Character) DashLength() int {
 	switch c.CharBody {
 	case info.BodyBoy, info.BodyLoli:
 		return 21
-	case info.BodyMale:
+	case info.BodyMale, info.BodyGirl:
 		return 19
 	case info.BodyLady:
 		return 22

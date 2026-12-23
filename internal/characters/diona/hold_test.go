@@ -1,6 +1,7 @@
 package diona
 
 import (
+	"slices"
 	"testing"
 
 	_ "github.com/genshinsim/gcsim/internal/characters/xiangling"
@@ -17,7 +18,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/testhelper"
 )
 
-// A held Skill lets Diona leave the field 23f after the press; the five paws still fly.
+// A held Skill lets Diona leave the field 23f after the press; the five paws still fly, three of them 0.05s behind the other two.
 func TestHoldSwapsBeforeThePaws(t *testing.T) {
 	c, _ := core.New(core.Opt{Seed: 1})
 	c.Combat.SetPlayer(avatar.New(c, info.Point{}, 1))
@@ -35,10 +36,10 @@ func TestHoldSwapsBeforeThePaws(t *testing.T) {
 	if err := c.Init(); err != nil {
 		t.Fatal(err)
 	}
-	paws := 0
+	start, paws := c.F, []int{}
 	c.Events.Subscribe(event.OnEnemyDamage, func(args ...any) {
 		if args[1].(*info.AttackEvent).Info.Abil == "Icy Paw" {
-			paws++
+			paws = append(paws, c.F-start)
 		}
 	}, "diona-test")
 	run := func(frames int) {
@@ -62,7 +63,7 @@ func TestHoldSwapsBeforeThePaws(t *testing.T) {
 		t.Fatal(err)
 	}
 	run(120)
-	if paws != 5 {
-		t.Errorf("%d paws hit after the swap, want 5", paws)
+	if want := []int{34, 34, 37, 37, 37}; !slices.Equal(paws, want) {
+		t.Errorf("paws hit %v frames after the press, want %v", paws, want)
 	}
 }

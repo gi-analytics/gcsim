@@ -195,13 +195,13 @@ func (c *char) crownTick(src int) {
 		return
 	}
 	lvl := c.TalentLvlSkill()
-	c.Core.Tasks.Add(func() {
-		c.cryoHit("Palestar Crown", attacks.AttackTagElementalArt, attacks.ICDTagAnastasyaCrown, attacks.ICDGroupAnastasyaCrown, 25, crownCryo[lvl], 0, nil)
-	}, crownStage1)
-	// Stage 1 is planned with the attack; stages 2 and 3 depend on the state at their frame and land behind that frame's planned hits.
+	// every stage lands behind the hits that were already planned for its frame
 	last := func(delay int, stage func()) {
 		c.Core.Tasks.Add(func() { c.Core.Tasks.Add(stage, 0) }, delay)
 	}
+	last(crownStage1, func() {
+		c.cryoHit("Palestar Crown", attacks.AttackTagElementalArt, attacks.ICDTagAnastasyaCrown, attacks.ICDGroupAnastasyaCrown, 25, crownCryo[lvl], 0, nil)
+	})
 	last(crownStage2, func() {
 		if c.radiance() != radianceNone {
 			c.stellarHit("Palestar Crown", crownSSC[lvl], crownSSw[lvl], true, 1, crownHalt)

@@ -229,6 +229,7 @@ func (c *char) landBlade(kind bladeKind, index int, ssw bool, stint int) {
 		ai.ICDGroup = attacks.ICDGroupDefault
 		ai.HitlagHaltFrames = 0.05 * 60
 		ai.HitlagFactor = 0.05
+		ai.IsDeployable = true // the blade is an object of its own: its hit does not stop Vesna
 	case bladeTranspose:
 		ai.Abil = "Windborne Sword: Transpose Spirit Blade"
 		ai.AttackTag = attacks.AttackTagNone

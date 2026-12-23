@@ -62,7 +62,7 @@ func (c *char) makeParticleCB() info.AttackCBFunc {
 
 func (c *char) skillPress() (action.Info, error) {
 	c.QueueCharTask(c.revelationOnSkill, revelationDelay)
-	c.pawsPewPew(skillPressHitmark, c.skillTravel, 2)
+	c.pawsPewPew(skillPressHitmark, c.skillTravel, pressPawDelays)
 	c.QueueCharTask(func() {
 		c.SetCD(action.ActionSkill, 360)
 	}, skillPressHitmark)
@@ -77,7 +77,7 @@ func (c *char) skillPress() (action.Info, error) {
 
 func (c *char) skillHold() (action.Info, error) {
 	c.QueueCharTask(c.revelationOnSkill, revelationDelay)
-	c.pawsPewPew(skillHoldHitmark, c.skillTravel, 5)
+	c.pawsPewPew(skillHoldHitmark, c.skillTravel, holdPawDelays)
 
 	c.QueueCharTask(func() {
 		c.SetCD(action.ActionSkill, 900)
@@ -91,7 +91,15 @@ func (c *char) skillHold() (action.Info, error) {
 	}, nil
 }
 
-func (c *char) pawsPewPew(f, travel, pawCount int) {
+// Frames each paw lands after the first one. The paws of a cast leave together, but every second kind of bullet waits 0.05s before it flies.
+var (
+	pressPawDelays = []int{0, 3}
+	holdPawDelays  = []int{0, 0, 3, 3, 3}
+	coopPawDelays  = []int{0, 3, 3}
+)
+
+func (c *char) pawsPewPew(f, travel int, delays []int) {
+	pawCount := len(delays)
 	bonus := 1.0
 	if pawCount == 5 {
 		bonus = 1.75 // bonus if firing off 5
@@ -159,7 +167,7 @@ func (c *char) pawsPewPew(f, travel, pawCount int) {
 		Mult:       paw[c.TalentLvlSkill()],
 	}
 
-	for i := range pawCount {
+	for _, delay := range delays {
 		done := false
 		cb := pawCB(done)
 		c.Core.QueueAttack(
@@ -171,7 +179,7 @@ func (c *char) pawsPewPew(f, travel, pawCount int) {
 				0.5,
 			),
 			0,
-			travel+f-5+i,
+			travel+f-5+delay,
 			cb,
 			c.makeParticleCB(),
 		)

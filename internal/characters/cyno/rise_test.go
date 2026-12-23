@@ -17,7 +17,7 @@ import (
 )
 
 // C1 Together We Rise: +200 EM while Pactsworn Pathclearer and Radiance: Stellar-Conduct both last, whichever starts first.
-// Held for 2s, it goes to the next character on the field for the state's remaining time.
+// Held for 2s, it goes to the next character on the field for the state's remaining time as it was last written (every 0.2s).
 func TestTogetherWeRiseFollowsRadiance(t *testing.T) {
 	c, _ := core.New(core.Opt{Seed: 1})
 	c.Combat.SetPlayer(avatar.New(c, info.Point{}, 1))
@@ -68,6 +68,9 @@ func TestTogetherWeRiseFollowsRadiance(t *testing.T) {
 	c.Events.Emit(event.OnCharacterSwap, idx, next)
 	want("handed over after 2s", other.Stat(attributes.EM), otherBase+200)
 	want("Cyno off the field", cy.Stat(attributes.EM), base)
-	run(379)
-	want("the state would have ended", other.Stat(attributes.EM), otherBase)
+	// 379 frames of state, swapped out at 242; the last write was at 240
+	run(138)
+	want("the state itself is over, the time last written is not", other.Stat(attributes.EM), otherBase+200)
+	run(2)
+	want("the time last written is over", other.Stat(attributes.EM), otherBase)
 }

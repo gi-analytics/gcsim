@@ -87,10 +87,10 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 			case action.ActionDash, action.ActionSwap, action.ActionJump:
 				return max(drain, skillFrames[next])
 			}
-			return max(drain, 1)
+			return drain
 		},
 		AnimationLength: skillFrames[action.InvalidAction],
-		CanQueueAfter:   1, // earliest cancel
+		CanQueueAfter:   0, // earliest cancel
 		State:           action.SkillState,
 	}, nil
 }

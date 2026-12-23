@@ -63,7 +63,7 @@ func (c *char) tryBurstPPSlide(hitmark int) {
 	duration := c.StatusDuration(burstKey)
 	if 0 < duration && duration < hitmark {
 		c.ExtendStatus(burstKey, hitmark-duration+1)
-		c.ExtendStatus(c1RevKey, hitmark-duration+1)
+		c.extendRise(hitmark - duration + 1)
 		c.Core.Log.NewEvent("pp slide activated", glog.LogCharacterEvent, c.Index()).
 			Write("expiry", c.StatusExpiry(burstKey))
 	}

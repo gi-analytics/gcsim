@@ -80,7 +80,7 @@ func (c *char) revelationInit() {
 			Mult:       paw[c.TalentLvlSkill()],
 		}
 
-		for i := range 3 {
+		for _, delay := range coopPawDelays {
 			c.Core.QueueAttack(
 				ai,
 				combat.NewCircleHit(
@@ -90,7 +90,7 @@ func (c *char) revelationInit() {
 					0.5,
 				),
 				0,
-				c.skillTravel+i,
+				c.skillTravel+delay,
 			)
 		}
 	}
