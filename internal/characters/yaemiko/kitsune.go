@@ -144,15 +144,10 @@ func (c *char) kitsuneTick(totem *kitsune) func() {
 				IgnoreDefPercent: c.c6DefIgnore(),
 			}
 
-			c.Core.QueueAttack(
-				ai,
-				combat.NewCircleHitOnTarget(pos, nil, 0.5),
-				1,
-				1,
-				c.particleCB,
-				revCB,
-				c.c4MakeCB(),
-			)
+			// lands behind the hits that were already planned for that frame, like every periodic hit
+			c.Core.Tasks.Add(func() {
+				c.Core.QueueAttackLast(ai, combat.NewCircleHitOnTarget(pos, nil, 0.5), c.particleCB, revCB, c.c4MakeCB())
+			}, 1)
 		}
 
 		// try to target an enemy first
