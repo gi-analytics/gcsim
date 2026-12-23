@@ -1,19 +1,22 @@
 // The filter bar shared by the leaderboard and the tier list, as on ZZZ Analytics: same controls, same URL parameters.
 import { PRESETS, DEFAULT_PRESET, passes, readPreset, rulesLink, TIPS } from "./presets.js";
+import { hasSustain } from "./sustain.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-export const FILTER_DEFAULTS = { beta: "include", preset: DEFAULT_PRESET, r5: false, inc: [], match: "all", exc: [] };
+export const FILTER_DEFAULTS = { beta: "include", sustain: "include", preset: DEFAULT_PRESET, r5: false, inc: [], match: "all", exc: [] };
 
 export function readFilters(p, known) {
   const list = (k) => (p.get(k) ? p.get(k).split(",").filter((x) => known[x]) : []);
   return {
     beta: ["only", "none"].includes(p.get("beta")) ? p.get("beta") : "include",
+    sustain: ["only", "none"].includes(p.get("sustain")) ? p.get("sustain") : "include",
     ...readPreset(p),
     inc: list("inc"), match: p.get("match") === "any" ? "any" : "all", exc: list("exc"),
   };
 }
 export function writeFilters(p, S) {
   if (S.beta !== "include") p.set("beta", S.beta);
+  if (S.sustain !== "include") p.set("sustain", S.sustain);
   if (S.preset !== DEFAULT_PRESET) p.set("preset", S.preset);
   if (S.r5) p.set("r5", "1");
   if (S.inc.length) p.set("inc", S.inc.join(","));
@@ -23,6 +26,7 @@ export function writeFilters(p, S) {
 export function passesFilters(t, S) {
   if (S.beta === "only" && t.version !== "beta") return false;
   if (S.beta === "none" && t.version === "beta") return false;
+  if (S.sustain !== "include" && hasSustain(t) !== (S.sustain === "only")) return false;
   if (!passes(t, S.preset, S.r5)) return false;
   const keys = t.members.map((m) => m.key);
   if (S.inc.length && !(S.match === "all" ? S.inc.every((k) => keys.includes(k)) : S.inc.some((k) => keys.includes(k)))) return false;
@@ -30,9 +34,9 @@ export function passesFilters(t, S) {
 }
 
 // How many filters differ from the default, and the one-line summary phones show while the panel is folded.
-const activeCount = (S) => (S.beta !== "include") + (S.preset !== DEFAULT_PRESET) + (S.r5 ? 1 : 0) + S.inc.length + S.exc.length;
+const activeCount = (S) => (S.beta !== "include") + (S.sustain !== "include") + (S.preset !== DEFAULT_PRESET) + (S.r5 ? 1 : 0) + S.inc.length + S.exc.length;
 const summary = (S, charName) => [PRESETS.find((p) => p.id === S.preset)?.label,
-  { include: "beta included", only: "beta only", none: "no beta" }[S.beta], S.r5 ? "R5 4★" : "",
+  { include: "beta included", only: "beta only", none: "no beta" }[S.beta], { only: "with sustain", none: "sustainless" }[S.sustain], S.r5 ? "R5 4★" : "",
   S.inc.length ? `with ${S.inc.map(charName).join(S.match === "any" ? " or " : ", ")}` : "",
   S.exc.length ? `without ${S.exc.map(charName).join(", ")}` : ""].filter(Boolean).join(" · ");
 
@@ -63,6 +67,8 @@ export function filterHtml(S, { chars, charName, onTierList = false }) {
         ${pillSelect(S, BETA_LABEL, "beta", [["include", "Include"], ["only", "Only"], ["none", "None"]])}
         ${pillSelect(S, "Cost", "preset", PRESETS.map((p) => [p.id, p.label]), presetTip)}${rulesLink}
         <button class="pill" data-r5 role="switch" aria-checked="${S.r5}" aria-pressed="${S.r5}" title="${esc(TIPS.r5.join(" "))}">R5 4★ weapons<span class="sw"></span></button>
+        <span class="seg2 tight" role="group" aria-label="Sustain" title="Sustain: someone in the team heals or shields">${[["include", "All"], ["only", "Sustain"], ["none", "Sustainless"]].map(([v, l]) =>
+          `<button data-seg="sustain" data-v="${v}" aria-pressed="${S.sustain === v}">${l}</button>`).join("")}</span>
       </div>
       <div class="fgrp acts">
         ${onTierList ? "" : `<span class="seg2" role="group" aria-label="Sort">${[["dps", "DPS"], ["new", "Newest"]].map(([v, l]) =>
