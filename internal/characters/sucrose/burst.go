@@ -75,12 +75,11 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 	}
 
 	for i := 137; i <= duration+5; i += 113 {
-		c.Core.QueueAttackWithSnap(ai, snap, ap, i, cb)
-
 		c.Core.Tasks.Add(func() {
+			c.Core.QueueAttackLastWithSnap(ai, snap, ap, cb)
 			if c.qAbsorb != attributes.NoElement {
 				aiAbs.Element = c.qAbsorb
-				c.Core.QueueAttackWithSnap(aiAbs, snapAbs, ap, 0)
+				c.Core.QueueAttackLastWithSnap(aiAbs, snapAbs, ap)
 			}
 			// check if absorbed
 		}, i)

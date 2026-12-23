@@ -87,7 +87,9 @@ func (c *char) offFieldInit() {
 			Durability: 25,
 			Mult:       coordinated[c.TalentLvlSkill()],
 		}
-		c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 3), coordinatedDelay, coordinatedDelay)
+		c.Core.Tasks.Add(func() {
+			c.Core.QueueAttackLast(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 3))
+		}, coordinatedDelay)
 	}, "danica-off-field")
 }
 

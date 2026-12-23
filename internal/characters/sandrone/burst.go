@@ -50,7 +50,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 	)
 
 	for _, delay := range burstHitmarks {
-		c.QueueCharTask(func() { c.Core.QueueAttack(ai, ap, 0, 0) }, delay)
+		c.QueueCharTask(func() { c.Core.QueueAttackLast(ai, ap) }, delay)
 	}
 
 	c.QueueCharTask(func() {

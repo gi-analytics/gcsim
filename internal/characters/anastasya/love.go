@@ -198,7 +198,11 @@ func (c *char) crownTick(src int) {
 	c.Core.Tasks.Add(func() {
 		c.cryoHit("Palestar Crown", attacks.AttackTagElementalArt, attacks.ICDTagAnastasyaCrown, attacks.ICDGroupAnastasyaCrown, 25, crownCryo[lvl], 0, nil)
 	}, crownStage1)
-	c.Core.Tasks.Add(func() {
+	// Stage 1 is planned with the attack; stages 2 and 3 depend on the state at their frame and land behind that frame's planned hits.
+	last := func(delay int, stage func()) {
+		c.Core.Tasks.Add(func() { c.Core.Tasks.Add(stage, 0) }, delay)
+	}
+	last(crownStage2, func() {
 		if c.radiance() != radianceNone {
 			c.stellarHit("Palestar Crown", crownSSC[lvl], crownSSw[lvl], true, 1, crownHalt)
 		} else {
@@ -206,11 +210,11 @@ func (c *char) crownTick(src int) {
 		}
 		// the third stage exists only while To the New World's handler does
 		if c.Core.F < c.qEnd {
-			c.Core.Tasks.Add(func() {
+			last(crownStage3-crownStage2, func() {
 				c.stellarHit("Palestar Crown Additional", crownExtraSSC[c.TalentLvlBurst()], crownExtraSSw[c.TalentLvlBurst()], true, 1, 0)
-			}, crownStage3-crownStage2)
+			})
 		}
-	}, crownStage2)
+	})
 	c.Core.Tasks.Add(func() { c.crownTick(src) }, crownInterval)
 }
 

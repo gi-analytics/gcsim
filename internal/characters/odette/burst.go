@@ -69,7 +69,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 			aiCopy.PoiseDMG = 30
 		}
 
-		c.QueueCharTask(func() { c.Core.QueueAttack(aiCopy, ap, 0, 0) }, delay)
+		c.QueueCharTask(func() { c.Core.QueueAttackLast(aiCopy, ap) }, delay)
 	}
 
 	c.QueueCharTask(func() {

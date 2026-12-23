@@ -56,7 +56,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		for i := range 6 {
 			c.Core.Tasks.Add(func() {
 				// attack
-				c.Core.QueueAttackWithSnap(ai, snap, ap, 0)
+				c.Core.QueueAttackLastWithSnap(ai, snap, ap)
 				// heal
 				if !c.Core.Combat.Player().IsWithinArea(c.burstBuffArea) {
 					return

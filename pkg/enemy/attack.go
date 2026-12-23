@@ -62,6 +62,7 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 	}
 
 	dmg, crit := e.attack(atk, evt, grpMult)
+	e.attachElement(atk)
 
 	// delay damage event to end of the frame
 	e.Core.Combat.Tasks.Add(func() {
@@ -240,6 +241,32 @@ func (e *Enemy) tryHPDropParticle() (float64, attributes.Element) {
 	return e.prof.ParticleDropCount * float64(count), e.prof.ParticleElement
 }
 
+// attachElement leaves the hit's element on the enemy when it did not react. It happens right after the hit, not with the
+// damage event at the end of the frame: of two hits on one frame, the second meets the first one's element.
+func (e *Enemy) attachElement(atk *info.AttackEvent) {
+	if atk.Info.Durability <= 0 || atk.Reacted || atk.Info.Element == attributes.Physical {
+		return
+	}
+	existing := e.loggedAuras()
+	applied := atk.Info.Durability
+	e.AttachOrRefill(atk)
+	if !e.Core.Flags.LogDebug {
+		return
+	}
+	e.Core.Log.NewEvent(
+		"application",
+		glog.LogElementEvent,
+		atk.Info.ActorIndex,
+	).
+		Write("attack_tag", atk.Info.AttackTag).
+		Write("applied_ele", atk.Info.Element.String()).
+		Write("dur", applied).
+		Write("abil", atk.Info.Abil).
+		Write("target", e.Key()).
+		Write("existing", existing).
+		Write("after", e.ActiveAuraString())
+}
+
 func (e *Enemy) applyDamage(atk *info.AttackEvent, damage float64) float64 {
 	// record dmg
 	// do not let hp become negative because this function can be called multiple times in same frame
@@ -254,27 +281,6 @@ func (e *Enemy) applyDamage(atk *info.AttackEvent, damage float64) float64 {
 		return actualDmg
 	}
 
-	// apply auras
-	if atk.Info.Durability > 0 && !atk.Reacted && atk.Info.Element != attributes.Physical {
-		// check for ICD first
-		existing := e.loggedAuras()
-		applied := atk.Info.Durability
-		e.AttachOrRefill(atk)
-		if e.Core.Flags.LogDebug {
-			e.Core.Log.NewEvent(
-				"application",
-				glog.LogElementEvent,
-				atk.Info.ActorIndex,
-			).
-				Write("attack_tag", atk.Info.AttackTag).
-				Write("applied_ele", atk.Info.Element.String()).
-				Write("dur", applied).
-				Write("abil", atk.Info.Abil).
-				Write("target", e.Key()).
-				Write("existing", existing).
-				Write("after", e.ActiveAuraString())
-		}
-	}
 	// just return damage without considering enemy hp here for both:
 	// - damage mode if target not dead (otherwise would have entered the death if statement)
 	// - duration mode (no concept of killing blow)

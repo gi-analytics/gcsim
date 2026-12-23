@@ -74,7 +74,7 @@ func (c *char) burstTicker(src int, ap *info.AttackPattern) {
 		Mult:       burst[c.TalentLvlBurst()],
 	}
 
-	c.Core.QueueAttack(ai, *ap, 0, 0)
+	c.Core.QueueAttackLast(ai, *ap)
 	c.c2OnBurstTick()
 
 	aiDog := info.AttackInfo{
@@ -91,7 +91,7 @@ func (c *char) burstTicker(src int, ap *info.AttackPattern) {
 	c.Core.Tasks.Add(func() {
 		// TODO: should prioritize enemies with hunters mark, but currently just hit the primary target
 		apDog := combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 1)
-		c.Core.QueueAttack(aiDog, apDog, 0, 0, c.triggerSkillMarkCB(false))
+		c.Core.QueueAttackLast(aiDog, apDog, c.triggerSkillMarkCB(false))
 		c.a1OnTugarin()
 		c.c4OnTugarin()
 	}, 39)

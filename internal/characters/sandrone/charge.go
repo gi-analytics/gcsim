@@ -212,7 +212,7 @@ func (c *char) sweepingFireTicker(src int) {
 		15,
 	)
 
-	c.Core.QueueAttack(ai, ap, 0, 0)
+	c.Core.QueueAttackLast(ai, ap)
 
 	delay := sweepingFireTickRate[c.currSweepingFireTick]
 	c.currSweepingFireTick += 1
@@ -296,7 +296,7 @@ func (c *char) beamTicker(src int) {
 
 	c.c2OnBeam()
 	c.c6OnBeam()
-	c.Core.QueueAttack(ai, ap, 0, 0, c.particleCB)
+	c.Core.QueueAttackLast(ai, ap, c.particleCB)
 
 	c.Core.Tasks.Add(func() { c.beamTicker(src) }, beamTickRate)
 }

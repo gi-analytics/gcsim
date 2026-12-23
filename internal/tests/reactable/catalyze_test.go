@@ -34,11 +34,12 @@ func TestQuicken(t *testing.T) {
 	}, 0)
 	advanceCoreFrame(c)
 
+	// the hits land between two frames and leave their element at once: 1f of Dendro decay, then 1f of Quicken decay
 	trg := c.Combat.Enemies()[0].(*enemy.Enemy)
-	if math.Abs(float64(trg.GetAuraDurability(info.ReactionModKeyQuicken))-19.966666) > 0.000001 {
+	if math.Abs(float64(trg.GetAuraDurability(info.ReactionModKeyQuicken))-19.931614) > 0.000001 {
 		t.Errorf(
 			"expected quicken=%v, got quicken=%v",
-			19.666666,
+			19.931614,
 			trg.GetAuraDurability(info.ReactionModKeyQuicken),
 		)
 	}
@@ -80,13 +81,13 @@ func TestElectroDoesNotReduceQuicken(t *testing.T) {
 	advanceCoreFrame(c)
 
 	trg := c.Combat.Enemies()[0].(*enemy.Enemy)
-	if math.Abs(float64(trg.GetAuraDurability(info.ReactionModKeyQuicken))-19.933333) > 0.000001 { // 2f decay
+	if math.Abs(float64(trg.GetAuraDurability(info.ReactionModKeyQuicken))-19.898316) > 0.000001 { // 1f of Dendro decay, 2f of Quicken decay
 		t.Errorf(
 			"expected electro attack to not consume quicken aura, got quicken=%v",
 			trg.GetAuraDurability(info.ReactionModKeyQuicken),
 		)
 	}
-	if trg.GetAuraDurability(info.ReactionModKeyElectro) != 20 {
+	if math.Abs(float64(trg.GetAuraDurability(info.ReactionModKeyElectro))-19.964912) > 0.000001 { // 1f decay
 		t.Errorf(
 			"expected electro attack to not reduce, got electro=%v", trg.GetAuraDurability(info.ReactionModKeyElectro))
 	}

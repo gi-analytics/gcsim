@@ -45,7 +45,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		6.0,
 	)
 	for _, hitmark := range burstHitmarks {
-		c.Core.QueueAttack(ai, ap, hitmark, hitmark)
+		c.Core.Tasks.Add(func() { c.Core.QueueAttackLast(ai, ap) }, hitmark)
 	}
 
 	c.SetCD(action.ActionBurst, 15*60)

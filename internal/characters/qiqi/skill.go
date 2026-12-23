@@ -19,8 +19,8 @@ const (
 	// 17s flag on Qiqi from the Herald gadget's birth, not cleared when the gadget (contact ticks, 1.03s + 15s) dies.
 	// It gates the coordinated attacks and the Seven Sacred Treasures team buffs. The birth is taken as the 32f hit
 	// mark minus the bullet's 0.41s delay = 7.4f after the cast.
-	skillActiveKey      = "qiqi-e-active"
-	skillActiveBirth    = 7
+	skillActiveKey   = "qiqi-e-active"
+	skillActiveBirth = 7
 	// The Herald heals the active character at its birth and every 5s for 15.3s.
 	skillHealInterval   = 5 * 60
 	skillHealTicks      = 4
@@ -132,7 +132,7 @@ func (c *char) skillDmgTickTask(src int, ai *info.AttackInfo, snap *info.Snapsho
 		// pattern shouldn't snapshot on attack event creation because the skill follows the player
 		ap := combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 2.5)
 
-		c.Core.QueueAttackWithSnap(*ai, *snap, ap, 0, c.particleCB, c.c1CB, c.c1RevelationCB)
+		c.Core.QueueAttackLastWithSnap(*ai, *snap, ap, c.particleCB, c.c1CB, c.c1RevelationCB)
 
 		nextTick := 60
 		if lastTickDuration == 60 {

@@ -172,11 +172,15 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 	random.Mult = shell.Mult * randomShellW
 	for _, t := range targetedShells {
 		d := int(math.Round(funnelStart + (t+shellFlight)*60))
-		c.Core.QueueAttack(shell, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 3), d, d, c.c6Debuff)
+		c.Core.Tasks.Add(func() {
+			c.Core.QueueAttackLast(shell, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 3), c.c6Debuff)
+		}, d)
 	}
 	for _, t := range randomShells {
 		d := int(math.Round(funnelStart + (t+shellFlight)*60))
-		c.Core.QueueAttack(random, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 3), d, d)
+		c.Core.Tasks.Add(func() {
+			c.Core.QueueAttackLast(random, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 3))
+		}, d)
 	}
 
 	c.ConsumeEnergy(5)

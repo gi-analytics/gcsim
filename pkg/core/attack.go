@@ -33,6 +33,17 @@ func (c *Core) QueueAttackEvent(ae *info.AttackEvent, dmgDelay int) {
 	c.queueDmg(ae, dmgDelay)
 }
 
+// QueueAttackLast lands a hit on this frame behind every hit that was queued for it in advance. The periodic hits of summons and
+// fields use it: their timer decides on the frame itself that they fire. Two hits on one frame then have a fixed order.
+func (c *Core) QueueAttackLast(a info.AttackInfo, p info.AttackPattern, callbacks ...info.AttackCBFunc) {
+	c.Tasks.Add(func() { c.QueueAttack(a, p, 0, 0, callbacks...) }, 0)
+}
+
+// QueueAttackLastWithSnap is QueueAttackLast for a hit with stats taken earlier.
+func (c *Core) QueueAttackLastWithSnap(a info.AttackInfo, s info.Snapshot, p info.AttackPattern, callbacks ...info.AttackCBFunc) {
+	c.Tasks.Add(func() { c.QueueAttackWithSnap(a, s, p, 0, callbacks...) }, 0)
+}
+
 func (c *Core) QueueAttack(
 	a info.AttackInfo,
 	p info.AttackPattern,

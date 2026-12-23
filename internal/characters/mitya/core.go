@@ -248,7 +248,7 @@ func (c *char) startTicks() {
 			HitlagFactor:     0.01,
 			IsDeployable:     true,
 		}
-		c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, partnerHitRadius), 0, 0)
+		c.Core.QueueAttackLast(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, partnerHitRadius))
 		c.Core.Tasks.Add(tick, coreInterval)
 	}
 	c.Core.Tasks.Add(tick, coreInterval)

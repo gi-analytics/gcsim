@@ -108,7 +108,7 @@ func (c *char) queuePinions(at []float64, length float64) {
 				Durability: 25,
 				Mult:       pinion[c.TalentLvlSkill()],
 			}
-			c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 2), 0, 0, c.particleCB)
+			c.Core.QueueAttackLast(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 2), c.particleCB)
 		}, frame(f))
 	}
 }

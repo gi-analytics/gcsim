@@ -115,11 +115,10 @@ func (c *char) pressurizedCollapse(pos info.Point) {
 	}
 
 	c.Core.Tasks.Add(func() {
-		c.Core.QueueAttackWithSnap(
+		c.Core.QueueAttackLastWithSnap(
 			ai,
 			snap,
 			combat.NewCircleHitOnTarget(pos, nil, 6),
-			0,
 			c.makeC4Callback(),
 			shredCb,
 			c.particleCB,
