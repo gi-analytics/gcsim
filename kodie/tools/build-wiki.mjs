@@ -142,6 +142,13 @@ const dates = (x, next, note) => {
   if (next?.live_begin && (next.live_begin !== x.begin || next.live_end !== x.end)) note(`dates differ: ${x.en || ""} ${x.begin} / ${next.live_begin}`);
   return { start: x.begin, end: x.end };
 };
+// Stygian Onslaught closes 34 days after it opens, at 04:00 (every season so far). Its end in the file is when the next one opens.
+export function stygianEnd(begin) {
+  const [y, m, d] = begin.slice(0, 10).split("-").map(Number);
+  return `${new Date(Date.UTC(y, m - 1, d + 34)).toISOString().slice(0, 10)} 03:59:59`;
+}
+// The files give Theater and Stygian enemies one level less than the game shows. Abyss levels are as shown.
+const shownLevel = (x) => x.monster_level + 1;
 const TIME = "TOWER_COND_CHALLENGE_LEFT_TIME_MORE_THAN", LEFT = "TOWER_COND_LEFT_HP_GREATER_THAN";
 export function abyss(t, foe) {
   return {
@@ -159,7 +166,7 @@ const THEATER = ["Easy", "Normal", "Hard", "Visionary", "Lunar"], EL = { 2: "pyr
 export function theater(t, foe, who) {
   const a = t.avatar_config, diff = Object.values(t.difficulty_config);
   if (diff.length > THEATER.length) throw new Error("unknown Theater difficulty");
-  const room = ([n, r]) => ({ n: Number(n), lv: r.monster_level, t: r.title ?? "", d: clean(r.desc), m: (r.monster_preview_list ?? []).map((m) => foe(m, r.monster_level)) });
+  const room = ([n, r]) => ({ n: Number(n), lv: shownLevel(r), t: r.title ?? "", d: clean(r.desc), m: (r.monster_preview_list ?? []).map((m) => foe(m, shownLevel(r))) });
   return {
     el: a.element_list.filter(Boolean).map((e) => EL[e] ?? (() => { throw new Error(`unknown Theater element ${e}`); })()),
     open: a.buff_avatar_list.map((x) => who(x.id)), bonus: clean(a.buff_avatar_list[0]?.desc), guest: a.invite_avatar_list.map(who),
@@ -169,8 +176,8 @@ export function theater(t, foe, who) {
 export function stygian(t, foe) {
   return {
     modes: Object.values(t.level).map((l) => ({
-      n: l.difficulty_config.name, lv: l.monster_level,
-      bosses: Object.values(l.level_config).map((b) => ({ ...foe({ name: b.name, icon: b.icon }, l.monster_level), d: clean(b.desc), fx: b.monster_buff_name_list.map((n, i) => [n, clean(b.monster_buff_desc_list[i])]), ...(wanted(b.recommend_list).length ? { rec: wanted(b.recommend_list) } : {}) })),
+      n: l.difficulty_config.name, lv: shownLevel(l),
+      bosses: Object.values(l.level_config).map((b) => ({ ...foe({ name: b.name, icon: b.icon }, shownLevel(l)), d: clean(b.desc), fx: b.monster_buff_name_list.map((n, i) => [n, clean(b.monster_buff_desc_list[i])]), ...(wanted(b.recommend_list).length ? { rec: wanted(b.recommend_list) } : {}) })),
     })).reverse(),
   };
 }
@@ -281,6 +288,7 @@ export function build({ v, live, beta }, art, gear) {
   const betaName = v.beta ? v.live.replace(/^(\d+)\.(\d+).*$/, (_, a, b) => `${a}.${Number(b) + 1}`) : "";
   for (const [mode, kind, make] of [["abyss", "tower", abyss], ["theater", "rolecombat", theater], ["stygian", "leyline", stygian]]) {
     const list = all(kind).map(([id, x, , isBeta]) => ({ id, n: x.en || "", ...(isBeta ? {} : dates(x, beta?.[kind].index[id], (m) => notes.push(m))), ...(isBeta ? { b: 1 } : {}) }));
+    if (mode === "stygian") for (const s of list) if (s.start) s.end = stygianEnd(s.start);
     const undated = list.filter((s) => s.b);
     if (mode === "theater") { const last = list.filter((s) => s.end).map((s) => s.end).sort().at(-1); undated.forEach((s, i) => { s.n = monthAfter(last, i); }); }
     undated.forEach((s, i) => { if (!s.n && undated.length > 1) s.n = `${["First", "Second", "Third", "Fourth"][i]} season`; });

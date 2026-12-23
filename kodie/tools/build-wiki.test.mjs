@@ -1,7 +1,7 @@
 // node --test kodie/tools/build-wiki.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { abyss, character, clean, enemy, fill, monthAfter, slug, theater, traits, wanted, weapon } from "./build-wiki.mjs";
+import { abyss, character, clean, enemy, fill, monthAfter, slug, stygian, stygianEnd, theater, traits, wanted, weapon } from "./build-wiki.mjs";
 
 test("game text becomes {kind|text}, and nothing raw is left", () => {
   assert.equal(clean("<color=#FFD780FF>Normal Attack</color>\\nDeals <color=#FFACFFFF>Electro DMG</color>."), "{h|Normal Attack}\nDeals {electro|Electro DMG}.");
@@ -75,6 +75,21 @@ test("endgame enemies list the resistances that are not 10%, and DEF at their le
 test("Stygian recommendations name the elements", () => {
   assert.deepEqual(wanted(["{SPRITE_PRESET#11022} Reactions | {SPRITE_PRESET#11001} Characters", "{SPRITE_PRESET#11007} characters"]), ["cryo", "dendro"]);
   assert.deepEqual(wanted(undefined), []);
+});
+
+test("Theater and Stygian enemies have the level the game shows, one above the file", () => {
+  const seen = [], foe = (m, lv) => { seen.push(lv); return {}; };
+  const t = theater({ avatar_config: { element_list: [], buff_avatar_list: [], invite_avatar_list: [] }, difficulty_config: { 1: { minimum_avatar_level: 60, room: { 3: { monster_level: 79, desc: "", monster_preview_list: [{}] } } } } }, foe, String);
+  assert.equal(t.modes[0].rooms[0].lv, 80); // Easy, Act 3
+  const s = stygian({ level: { 6: { difficulty_config: { name: "Dire" }, monster_level: 109, level_config: { 1: { name: "x", icon: "y", desc: "", monster_buff_name_list: [], monster_buff_desc_list: [] } } } } }, foe);
+  assert.equal(s.modes[0].lv, 110);
+  assert.deepEqual(seen, [80, 110]);
+});
+
+test("a Stygian season closes 34 days after it opens", () => {
+  assert.equal(stygianEnd("2025-06-25 10:00:00"), "2025-07-29 03:59:59");
+  assert.equal(stygianEnd("2025-12-10 10:00:00"), "2026-01-13 03:59:59");
+  assert.equal(stygianEnd("2026-12-23 10:00:00"), "2027-01-26 03:59:59");
 });
 
 test("undated Theater seasons are the months after the last dated one", () => {
