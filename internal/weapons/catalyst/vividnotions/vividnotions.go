@@ -75,7 +75,8 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		char.AddStatus(skillBurstBuff, 15*60, true)
 	}, fmt.Sprintf("vividnotions-burst-%s", char.Base.Key.String()))
 
-	c.Events.Subscribe(event.OnEnemyDamage, func(args ...any) {
+	// read on the hit, not on the damage: by then a plunge whose element is on cooldown has 0 durability too
+	c.Events.Subscribe(event.OnEnemyHit, func(args ...any) {
 		ae := args[1].(*info.AttackEvent)
 		if ae.Info.ActorIndex != char.Index() {
 			return
@@ -83,7 +84,7 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if ae.Info.AttackTag != attacks.AttackTagPlunge {
 			return
 		}
-		if ae.Info.Durability == 0 {
+		if ae.Info.Durability == 0 { // the falling hit
 			return
 		}
 

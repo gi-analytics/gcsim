@@ -39,6 +39,8 @@ type char struct {
 	// decode values are stored as 10x the actual value to avoid floating point errors
 	a1DecreasedDecode int
 	a1RefinedTactics  int
+	c1Src             int // the Charged Attack that renews C1's party bonus
+	c1BuffEnd         int
 	c2stacks          int
 	c6stacks          int
 }

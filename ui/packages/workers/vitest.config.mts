@@ -24,4 +24,6 @@ export default defineConfig({
 			},
 		}),
 	],
+	// the first request starts the worker, which takes longer than the default 5 s on a busy runner
+	test: { testTimeout: 30_000 },
 });

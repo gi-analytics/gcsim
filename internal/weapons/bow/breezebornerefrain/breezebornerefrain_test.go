@@ -2,6 +2,7 @@ package breezebornerefrain_test
 
 import (
 	"math"
+	"slices"
 	"testing"
 
 	_ "github.com/genshinsim/gcsim/internal/weapons/bow/breezebornerefrain"
@@ -77,4 +78,46 @@ func TestViperStartsAndEnds(t *testing.T) {
 	expect("2 new hits", 0)
 	hit()
 	expect("3 new hits", 0.24)
+}
+
+// The effect is over after exactly 720 frames: with a hit every 2s (Palestar Crown) the sixth one after its start lands on that
+// frame, has no bonus and counts as the first new Hymn stack, so the effect comes back every 16s, not every 18s.
+func TestViperEndsOnTime(t *testing.T) {
+	c, _ := core.New(core.Opt{Seed: 1})
+	c.Combat.SetPlayer(avatar.New(c, info.Point{}, 1))
+	c.Combat.AddEnemy(enemy.New(c, info.EnemyProfile{Level: 100, Resist: make(map[attributes.Element]float64), Pos: info.Coord{R: 1}}))
+	if _, err := c.AddChar(testhelper.DefaultProfile(testhelper.TestCharKey, keys.BreezeborneRefrain)); err != nil {
+		t.Fatal(err)
+	}
+	c.Player.SetActive(0)
+	if err := c.Init(); err != nil {
+		t.Fatal(err)
+	}
+	active := func() bool {
+		return c.Player.ByIndex(0).ReactBonus(info.AttackInfo{AttackTag: attacks.AttackTagDirectStellarConduct}) > 0
+	}
+	var starts []int
+	was := false
+	for f := 0; f <= 2400; f++ {
+		if f%120 == 0 {
+			c.QueueAttackWithSnap(info.AttackInfo{
+				AttackTag: attacks.AttackTagElementalArt,
+				ICDTag:    attacks.ICDTagNone,
+				ICDGroup:  attacks.ICDGroupDefault,
+				Element:   attributes.Physical,
+				FlatDmg:   1000,
+			}, info.Snapshot{CharLvl: 90}, combat.NewCircleHitOnTarget(info.Point{}, nil, 5), 0)
+		}
+		if now := active(); now != was {
+			if now {
+				starts = append(starts, f)
+			}
+			was = now
+		}
+		c.F++
+		c.Tick()
+	}
+	if want := []int{240, 1200, 2160}; !slices.Equal(starts, want) {
+		t.Errorf("effect starts at %v, want %v", starts, want)
+	}
 }

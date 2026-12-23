@@ -3,6 +3,7 @@ package sandrone
 import (
 	"slices"
 
+	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/combat"
@@ -22,6 +23,9 @@ const (
 
 	// TODO: Get c6 hitmark
 	c6Hitmark = 3
+
+	c1BuffDur      = 120 // the party holds C1's bonus for 2s,
+	c1BuffInterval = 90  // renewed every 1.5s while the Charged Attack states last
 )
 
 // the first beam already has a stack so the 0.4 is never used
@@ -39,11 +43,7 @@ func (c *char) c1Init() {
 		char.AddReactBonusMod(character.ReactBonusMod{
 			Base: modifier.NewBase(c1Key, -1),
 			Amount: func(ai info.AttackInfo) float64 {
-				if c.currFagio != stateDecoding {
-					return 0
-				}
-
-				if !ai.AttackTag.IsStellar() {
+				if c.Core.F >= c.c1BuffEnd || !ai.AttackTag.IsStellar() {
 					return 0
 				}
 
@@ -51,6 +51,28 @@ func (c *char) c1Init() {
 			},
 		})
 	}
+}
+
+// c1OnCAStart gives the party C1's bonus when the attack begins, after its wind-up, and every 1.5s while the Charged Attack lasts. Each
+// time it holds for 2s, so it outlasts the Charged Attack by up to 2s.
+func (c *char) c1OnCAStart(windup int) {
+	if c.Base.Cons < 1 {
+		return
+	}
+	src := c.Core.F
+	c.c1Src = src
+	c.Core.Tasks.Add(func() {
+		c.c1BuffEnd = c.Core.F + c1BuffDur
+		c.Core.Tasks.Add(func() { c.c1Refresh(src) }, c1BuffInterval)
+	}, windup)
+}
+
+func (c *char) c1Refresh(src int) {
+	if c.c1Src != src || c.Core.Player.Active() != c.Index() || c.Core.Player.CurrentState() != action.ChargeAttackState {
+		return
+	}
+	c.c1BuffEnd = c.Core.F + c1BuffDur
+	c.Core.Tasks.Add(func() { c.c1Refresh(src) }, c1BuffInterval)
 }
 
 func (c *char) c1DecoderGainDiv() int {

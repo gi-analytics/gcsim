@@ -95,14 +95,15 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		}
 
 		w.stackCounter++
-		char.AddStatus(hymnStackICDKey, 2, true)
+		char.AddICD(hymnStackICDKey, 2, true)
 
 		if w.stackCounter < 3 {
 			return
 		}
 
 		w.stackCounter = 0
-		char.AddStatus(viperKey, 12*60, true)
+		// over after exactly 12s: a hit on that frame has no bonus any more and is the first Hymn stack again
+		char.AddICD(viperKey, 12*60, true)
 	}
 
 	c.Events.Subscribe(event.OnEnemyHit, onSkillOrBurstHit, "breezeborne-refrain-on-hit-"+char.Base.Key.String())
