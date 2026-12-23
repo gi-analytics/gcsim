@@ -20,6 +20,8 @@ const FORMS = JSON.parse(fs.readFileSync(path.join(here, "wiki-forms.json"), "ut
 // Stygian bosses per season, in battlefield order: [monster id, HP multiplier on Fearless, on Dire, 1 if the easier versions have other resistances].
 // [0, HP on Fearless, HP on Dire] when the boss has no entry of its own in the data yet.
 const STYGIAN = JSON.parse(fs.readFileSync(path.join(here, "wiki-stygian.json"), "utf8"));
+// Theater bosses per season: {act: HP multiplier on the hardest modes}, where guides published the HP.
+const THEATER_HP = JSON.parse(fs.readFileSync(path.join(here, "wiki-theater.json"), "utf8"));
 const CURVES = JSON.parse(fs.readFileSync(path.join(here, "wiki-curves.json"), "utf8")); // enemy stat growth, levels 1-120
 const KINDS = ["character", "weapon", "artifact", "monster", "tower", "rolecombat", "leyline"];
 
@@ -166,14 +168,17 @@ export function abyss(t, foe) {
   };
 }
 const THEATER = ["Easy", "Normal", "Hard", "Visionary", "Lunar"], EL = { 2: "pyro", 3: "hydro", 4: "dendro", 5: "electro", 6: "cryo", 7: "anemo", 8: "geo" };
-export function theater(t, foe, who) {
+// HP = the boss's HP at its level times the season's multiplier for that act, always whole tenths. Visionary and Lunar use the same fights;
+// the first two seasons ended at Hard.
+export function theater(t, foe, who, known = {}, hpAt = () => 0) {
   const a = t.avatar_config, diff = Object.values(t.difficulty_config);
   if (diff.length > THEATER.length) throw new Error("unknown Theater difficulty");
-  const room = ([n, r]) => ({ n: Number(n), lv: shownLevel(r), t: r.title ?? "", d: clean(r.desc), m: (r.monster_preview_list ?? []).map((m) => foe(m, shownLevel(r))) });
+  const hardest = diff.length > 3 ? ["Visionary", "Lunar"] : ["Hard"];
+  const room = (mode) => ([n, r]) => ({ n: Number(n), lv: shownLevel(r), t: r.title ?? "", d: clean(r.desc), m: (r.monster_preview_list ?? []).map((m) => foe(m, shownLevel(r), known[n] && hardest.includes(mode) ? hpAt(m.id, shownLevel(r)) * known[n] : 0)) });
   return {
     el: a.element_list.filter(Boolean).map((e) => EL[e] ?? (() => { throw new Error(`unknown Theater element ${e}`); })()),
     open: a.buff_avatar_list.map((x) => who(x.id)), bonus: clean(a.buff_avatar_list[0]?.desc), guest: a.invite_avatar_list.map(who),
-    modes: diff.map((d, i) => ({ n: THEATER[i], min: d.minimum_avatar_level, rooms: Object.entries(d.room).map(room), arcana: Object.entries(d.hard_room ?? {}).map(room) })).reverse(),
+    modes: diff.map((d, i) => ({ n: THEATER[i], min: d.minimum_avatar_level, rooms: Object.entries(d.room).map(room(THEATER[i])), arcana: Object.entries(d.hard_room ?? {}).map(room()) })).reverse(),
   };
 }
 // Stygian HP = the enemy's base HP grown to its level, times the difficulty. Hard and Menacing are the same for every boss, Fearless and
@@ -293,9 +298,10 @@ export function build({ v, live, beta }, art, gear) {
     return { n: m.name, i: pic(m.icon) || pic(base) || pic(`${base}_01`), ...(k ? { k } : {}), ...(hp ? { hp: Math.round(hp) } : {}), ...(forms[m.id] ? traits(forms[m.id], lv) : {}) };
   };
 
+  const hpAt = (id, lv) => { const f = forms[id], grow = f.prop.find((p) => p.type === "FIGHT_PROP_BASE_HP").grow_curve.replace("GROW_CURVE_", ""); return f.base.hp * CURVES[grow][lv - 1]; };
   const endgame = {};
   const betaName = v.beta ? v.live.replace(/^(\d+)\.(\d+).*$/, (_, a, b) => `${a}.${Number(b) + 1}`) : "";
-  for (const [mode, kind, make] of [["abyss", "tower", abyss], ["theater", "rolecombat", theater], ["stygian", "leyline", (t, foe, who, id) => stygian(t, foe, STYGIAN[id], (x) => forms[x].base.hp)]]) {
+  for (const [mode, kind, make] of [["abyss", "tower", abyss], ["theater", "rolecombat", (t, foe, who, id) => theater(t, foe, who, THEATER_HP[id], hpAt)], ["stygian", "leyline", (t, foe, who, id) => stygian(t, foe, STYGIAN[id], (x) => forms[x].base.hp)]]) {
     const list = all(kind).map(([id, x, , isBeta]) => ({ id, n: x.en || "", ...(isBeta ? {} : dates(x, beta?.[kind].index[id], (m) => notes.push(m))), ...(isBeta ? { b: 1 } : {}) }));
     if (mode === "stygian") for (const s of list) if (s.start) s.end = stygianEnd(s.start);
     const undated = list.filter((s) => s.b);

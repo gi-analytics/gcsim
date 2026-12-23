@@ -87,5 +87,9 @@ node kodie/tools/build-wiki.mjs --offline    # again, now with the new pictures
 node kodie/tools/upload-r2.mjs --dir kodie/wiki --prefix wiki/ --dry-run
 ```
 
+Boss HP is not in the source data. It is the base HP at the boss's level times a multiplier that is always whole tenths, so a published number can be checked:
+- `tools/wiki-stygian.json`: one line per season, `[monster id, multiplier on Fearless, on Dire]` for each battlefield (HP from stygian.moe).
+- `tools/wiki-theater.json`: one line per season, `{act: multiplier}` for the hardest modes (HP from guides, for example by 冻梨游研社 on TapTap).
+
 The build stops on text codes, stats or number formats it does not know. It prints which live entries the beta changes and
 what it left out. The same upload without `--dry-run` sends it; the team data and its manifest are not touched.

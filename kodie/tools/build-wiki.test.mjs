@@ -98,6 +98,14 @@ test("Stygian HP: base HP at the level times the difficulty, within 1 HP of the 
   assert.deepEqual(ids(["c", 6, 11.6, 1]), ["c", "c", undefined, undefined, undefined]); // other resistances on the easier ones
 });
 
+test("Theater HP: HP at the level times the act's multiplier, on Visionary and Lunar only", () => {
+  const act = (lv, n = 1) => ({ monster_level: lv, desc: "", monster_preview_list: Array.from({ length: n }, () => ({ id: "x" })) }), mode = { minimum_avatar_level: 70, room: { 3: act(89), 6: act(91, 2), 8: act(94) } };
+  const t = theater({ avatar_config: { element_list: [], buff_avatar_list: [], invite_avatar_list: [] }, difficulty_config: { 1: mode, 2: mode, 3: mode, 4: mode, 5: mode } }, (m, lv, hp) => Math.round(hp), String, { 3: 2.1, 6: 3 }, (id, lv) => (lv === 90 ? 563924.4 : 100));
+  assert.deepEqual(t.modes.map((m) => [m.n, ...m.rooms.map((r) => r.m[0])]), [["Lunar", 1184241, 300, 0], ["Visionary", 1184241, 300, 0], ["Hard", 0, 0, 0], ["Normal", 0, 0, 0], ["Easy", 0, 0, 0]]); // Act 3, May 2025
+  const old = theater({ avatar_config: { element_list: [], buff_avatar_list: [], invite_avatar_list: [] }, difficulty_config: { 1: mode, 2: mode, 3: mode } }, (m, lv, hp) => Math.round(hp), String, { 3: 2 }, () => 100);
+  assert.deepEqual(old.modes.map((m) => [m.n, m.rooms[0].m[0]]), [["Hard", 200], ["Normal", 0], ["Easy", 0]]);
+});
+
 test("a Stygian season closes 34 days after it opens", () => {
   assert.equal(stygianEnd("2025-06-25 10:00:00"), "2025-07-29 03:59:59");
   assert.equal(stygianEnd("2025-12-10 10:00:00"), "2026-01-13 03:59:59");
