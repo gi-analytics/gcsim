@@ -96,7 +96,9 @@ function options(runs, keyOf) {
   return [...best].map(([k, dps]) => ({ k, gap: dps / runs[0].dps.mean - 1 }));
 }
 const gap = (v) => (Math.abs(v) < 0.0005 ? '<b class="top">0%</b>' : `<b${v > 0 ? ' class="up"' : ""}>${v > 0 ? "+" : ""}${(v * 100).toFixed(1)}%</b>`);
-const itemRow = (section, list, o, tint, tag) => `<div class="w-item" style="--tint:${tint}">${list.map((e) => img(e.t ?? e.i)).join("")}<span>${list.map((e) => `<a href="/wiki/${section}/${e.k}" title="${esc(e.n)}">${esc(e.n)}</a>`).join(" + ")}</span>${o.refine ? `<small>R${o.refine}</small>` : ""}${tag && o.worn ? "<small>worn</small>" : ""}${o.less ? '<em title="Gives less Energy than the run’s build, so Bursts can come late.">⚠</em>' : ""}${gap(o.gap)}</div>`;
+// A weapon can wear another set than the run (gear.json): the better of the two for it.
+const onSet = (o) => (o.on ? `with ${o.on.map((s) => s.n).join(" + ")}` : "");
+const itemRow = (section, list, o, tint, tag) => `<div class="w-item" style="--tint:${tint}">${list.map((e) => img(e.t ?? e.i)).join("")}<span>${list.map((e) => `<a href="/wiki/${section}/${e.k}" title="${esc(e.n)}">${esc(e.n)}</a>`).join(" + ")}${o.on ? `<i>${esc(onSet(o))}</i>` : ""}</span>${o.refine ? `<small>R${o.refine}</small>` : ""}${tag && o.worn ? "<small>worn</small>" : ""}${gap(o.gap)}</div>`;
 const optionCard = (title, groups, most = 5, note = "vs peak") => { const full = groups.filter(([, rows]) => rows.length); return full.length ? box(title, full.map(([name, rows]) => `${name ? `<h5>${name}</h5>` : ""}${rows.slice(0, most).join("")}`).join(""), `<small>${note}</small>`) : ""; };
 const SUBSTATS = { cr: "CRIT Rate", cd: "CRIT DMG", "atk%": "ATK%", "hp%": "HP%", "def%": "DEF%", em: "Elemental Mastery", er: "Energy Recharge", atk: "Flat ATK", hp: "Flat HP", def: "Flat DEF" };
 
@@ -169,7 +171,7 @@ async function character(c, tab) {
   const setsOf = (o) => o.k.split("+").map((k) => by.artifacts[k]);
   const lab = runs[0] && Object.entries(gear).find(([k, g]) => T.char[k] === c && g.file === runs[0].file)?.[1];
   if (lab) {
-    const list = (rows, worn, of) => [...(worn ? [{ ...of(worn), gap: 0, worn: true }] : []), ...rows.map(([id, v, less]) => ({ ...of(id), gap: v, less }))].filter((o) => o.k).sort((a, b) => b.gap - a.gap);
+    const list = (rows, worn, of) => [...(worn ? [{ ...of(worn), gap: 0, worn: true }] : []), ...rows.map(([id, v, sets]) => ({ ...of(id), gap: v, on: sets && setOf(sets).k ? setsOf(setOf(sets)) : null }))].filter((o) => o.k).sort((a, b) => b.gap - a.gap);
     const weaponOf = (id) => { const [k, r] = id.split("@"); return { k: T.weapon[k], refine: Number(r) }; }, setOf = (id) => { const ks = id.split("+").map((k) => T.set[k.split(":")[0]]?.k); return { k: ks.every(Boolean) ? ks.sort().join("+") : "" }; };
     weapons = list(lab.weapons, lab.weapon, weaponOf);
     set4 = list(lab.set4, /:4$/.test(lab.sets) ? lab.sets : "", setOf); set2 = list(lab.set2, /^[^+]+:2\+[^+]+:2$/.test(lab.sets) ? lab.sets : "", setOf);
@@ -191,7 +193,7 @@ async function character(c, tab) {
       + box("Passives", d.passives.map((p) => `<h4>${p.u ? `<span class="w-no">${p.u}</span> ` : ""}${esc(p.n)}</h4>${upgraded(p)}`).join('<hr class="w-rule">')),
     constellations: () => box("Constellations", `<div class="w-cons">${d.cons.map((x, i) => `<div class="w-con"><h4><span class="w-no">C${i + 1}</span>${esc(x.n)}</h4>${upgraded(x)}</div>`).join("")}</div>`),
   };
-  const row = (list) => (o) => { const es = list(o); return { icons: es.map((e) => pic(e.t ?? e.i)), names: es.map((e) => e.n), gap: o.gap, worn: o.worn }; };
+  const row = (list) => (o) => { const es = list(o); return { icons: es.map((e) => pic(e.t ?? e.i)), names: es.map((e) => e.n), gap: o.gap, worn: o.worn, note: onSet(o) }; };
   return {
     title: c.n,
     card: async () => ({

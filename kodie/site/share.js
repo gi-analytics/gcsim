@@ -10,7 +10,7 @@ const bitmap = async (src) => { try { const r = await fetch(src); return r.ok ? 
 const layer = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); return c; };
 
 // d: {name, color, tags: [icon], label, splash, face: [x, y], mark, url, mates, weapons, sets: [[heading, rows]], cat, react, runs, stats}
-// rows: {icons, names, gap, worn}; cat / react: [label, value, color]; runs: {faces: [{src, color, cons}], dps, base}
+// rows: {icons, names, gap, worn, note}; cat / react: [label, value, color]; runs: {faces: [{src, color, cons}], dps, base}
 async function paint(d) {
   const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
   canvas.width = W * SCALE; canvas.height = H * SCALE; g.scale(SCALE, SCALE);
@@ -55,20 +55,21 @@ async function paint(d) {
     write(title, left + 15, top + 20, `700 13px ${SANS}`, d.color); if (note) write(note, left + 325, top + 20, `500 12px ${SANS}`, MUTED, { align: "right" });
   };
   const rule = (left, y) => { g.fillStyle = "rgba(255, 255, 255, .09)"; g.fillRect(left + 10, y, 320, 1); };
-  const row = (left, y, r) => { // one option; a pair of sets takes two lines
-    const h = r.names.length > 1 ? 38 : 31, mid = y + h / 2; let at = left + 10;
+  const tall = (r) => r.names.length > 1 || Boolean(r.note);
+  const row = (left, y, r) => { // one option; a pair of sets or a note takes two lines
+    const h = tall(r) ? 38 : 31, mid = y + h / 2; let at = left + 10;
     for (const i of r.icons) { picture(i, at, mid - 11, 22, 5); at += 26; }
     at += 3;
     const value = r.gap > -0.0005 && r.gap < 0.0005 ? "0%" : `${r.gap > 0 ? "+" : ""}${(r.gap * 100).toFixed(1)}%`, room = left + 276 - at - (r.worn ? 44 : 0);
-    const lines = r.names.map((n, i) => (i < r.names.length - 1 ? `${n} +` : n)), fits = (px) => { g.font = `600 ${px}px ${SANS}`; return lines.every((l) => g.measureText(l).width <= room); };
-    const px = [r.names.length > 1 ? 12 : 13, 12, 11.5, 11].find(fits) ?? 11; // long names shrink a little before they are cut
-    const widths = lines.map((l, i) => write(l, at, r.names.length > 1 ? mid - 7.5 + i * 15 : mid, `600 ${px}px ${SANS}`, TEXT, { max: room }));
+    const lines = [...r.names.map((n, i) => (i < r.names.length - 1 ? `${n} +` : n)), ...(r.note ? [r.note] : [])], fits = (px) => { g.font = `600 ${px}px ${SANS}`; return lines.every((l) => g.measureText(l).width <= room); };
+    const px = [tall(r) ? 12 : 13, 12, 11.5, 11].find(fits) ?? 11; // long names shrink a little before they are cut
+    const widths = lines.map((l, i) => { const small = i === r.names.length; return write(l, at, tall(r) ? mid - 7.5 + i * 15 : mid, small ? `500 11px ${SANS}` : `600 ${px}px ${SANS}`, small ? MUTED : TEXT, { max: room }); });
     if (r.worn) { const tx = at + Math.max(...widths) + 7; g.beginPath(); g.roundRect(tx, mid - 8.5, 36, 17, 5); g.fillStyle = "rgba(255, 255, 255, .06)"; g.fill(); g.strokeStyle = "rgba(255, 255, 255, .2)"; g.stroke(); write("worn", tx + 18, mid + 0.5, `600 10px ${MONO}`, MUTED, { align: "center" }); }
     write(value, left + 330, mid, `700 13px ${MONO}`, value === "0%" ? MUTED : r.gap > 0 ? "#4ADE80" : DOWN, { align: "right" });
     return h;
   };
   const list = (left, top, title, groups, note) => {
-    const h = 38 + groups.reduce((n, [head, rows]) => n + (head ? 20 : 0) + rows.reduce((m, r) => m + (r.names.length > 1 ? 38 : 31), 0), 0) + 6;
+    const h = 38 + groups.reduce((n, [head, rows]) => n + (head ? 20 : 0) + rows.reduce((m, r) => m + (tall(r) ? 38 : 31), 0), 0) + 6;
     box(left, top, h, title, note);
     let y = top + 36;
     for (const [head, rows] of groups) { if (head) { write(head, left + 15, y + 9, `600 11px ${SANS}`, MUTED); y += 20; } rows.forEach((r, i) => { if (i) rule(left, y); y += row(left, y, r); }); }

@@ -162,11 +162,11 @@
 .w-item { display: flex; align-items: center; gap: 9px; padding: 6px 0; border-top: 1px solid var(--grid-line); text-decoration: none; font-size: 13.5px; }
 .w-item:first-of-type { border-top: 0; }
 .w-item img { flex: none; width: 24px; height: 24px; border-radius: 6px; object-fit: contain; background: color-mix(in oklab, var(--tint, var(--text-dim)) 30%, var(--bg-subcard)); }
-.w-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .w-item span:has(a + a) { white-space: normal; line-height: 1.3; }
+.w-item span { min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
 .w-item a { text-decoration: none; }
 .w-item b { margin-left: auto; font: 700 12.5px var(--mono); color: var(--c-orange); }
 .w-item b.top { color: var(--text-muted); } .w-item b.up { color: var(--good); }
-.w-item em { flex: none; margin-left: auto; font-style: normal; color: var(--c-orange); cursor: help; } .w-item em + b { margin-left: 0; }
+.w-item i { display: block; font-style: normal; font-size: 11.5px; color: var(--text-muted); }
 .w-item a:hover { color: var(--accent); }
 .w-item small { flex: none; padding: 1px 5px; border: 1px solid var(--border-main); border-radius: 5px; background: var(--bg-subcard); color: var(--text-muted); font: 600 10px var(--mono); }
 .w-box h5 { margin: 10px 0 2px; font-size: 11.5px; font-weight: 700; color: var(--text-muted); } .w-top + h5 { margin-top: -4px; }
