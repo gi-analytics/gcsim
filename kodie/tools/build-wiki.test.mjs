@@ -94,6 +94,7 @@ test("Stygian HP: base HP at the level times the difficulty, equal to the publis
   close(hp(["a", 6.1, 10.6], 431.90787), { Dire: 23658108, Fearless: 12437830, Menacing: 7053480, Hard: 1415539, Normal: 0 }); // Lord of the Hidden Depths, January 2026
   close(hp(["b", 5.1, 10.5], 318.10358), { Dire: 17260005, Fearless: 7658830, Menacing: 5194944, Hard: 1042557, Normal: 0 }); // Hydro Tulpa, June 2025
   close(hp(["d", 5.6, 11.1], 305.21487), { Dire: 17506995, Fearless: 8068956, Normal: 0 }); // Veteran Wind Operative, August 2026
+  assert.deepEqual(hp(["e"], 1), { Dire: 0, Fearless: 0, Menacing: 0, Hard: 0, Normal: 0 }); // boss known, HP not
   assert.deepEqual(hp([], 1), { Dire: 0, Fearless: 0, Menacing: 0, Hard: 0, Normal: 0 }); // a season nobody has looked at yet
   const ids = (row) => stygian({ level: levels }, foe, [row], () => 1).modes.map((m) => m.bosses[0].id);
   assert.deepEqual(ids(["c", 6, 11.6, 1]), ["c", "c", undefined, undefined, undefined]); // other resistances on the easier ones
