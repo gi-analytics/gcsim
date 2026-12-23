@@ -16,7 +16,10 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CDN = "https://static.nanoka.cc";
 const FACES = JSON.parse(fs.readFileSync(path.join(here, "wiki-faces.json"), "utf8")); // where the face is in each splash, as fractions; the headers follow it
-const FORMS = JSON.parse(fs.readFileSync(path.join(here, "wiki-forms.json"), "utf8")); // Abyss versions of enemies that are not in the enemy list: resistances and base stats by monster id
+const FORMS = JSON.parse(fs.readFileSync(path.join(here, "wiki-forms.json"), "utf8")); // Abyss and Stygian versions of enemies that are not in the enemy list: resistances and base stats by monster id
+// Stygian bosses per season, in battlefield order: [monster id, HP multiplier on Fearless, on Dire, 1 if the easier versions have other resistances].
+// [0, HP on Fearless, HP on Dire] when the boss has no entry of its own in the data yet.
+const STYGIAN = JSON.parse(fs.readFileSync(path.join(here, "wiki-stygian.json"), "utf8"));
 const CURVES = JSON.parse(fs.readFileSync(path.join(here, "wiki-curves.json"), "utf8")); // enemy stat growth, levels 1-120
 const KINDS = ["character", "weapon", "artifact", "monster", "tower", "rolecombat", "leyline"];
 
@@ -173,11 +176,17 @@ export function theater(t, foe, who) {
     modes: diff.map((d, i) => ({ n: THEATER[i], min: d.minimum_avatar_level, rooms: Object.entries(d.room).map(room), arcana: Object.entries(d.hard_room ?? {}).map(room) })).reverse(),
   };
 }
-export function stygian(t, foe) {
+// Stygian HP = the enemy's base HP grown to its level, times the difficulty. Hard and Menacing are the same for every boss, Fearless and
+// Dire are set per boss. Normal and Advancing are not known yet.
+export function stygian(t, foe, known = [], baseHp = () => 0) {
   return {
     modes: Object.values(t.level).map((l) => ({
       n: l.difficulty_config.name, lv: shownLevel(l),
-      bosses: Object.values(l.level_config).map((b) => ({ ...foe({ name: b.name, icon: b.icon }, shownLevel(l)), d: clean(b.desc), fx: b.monster_buff_name_list.map((n, i) => [n, clean(b.monster_buff_desc_list[i])]), ...(wanted(b.recommend_list).length ? { rec: wanted(b.recommend_list) } : {}) })),
+      bosses: Object.values(l.level_config).map((b, i) => {
+        const [id, fearless, dire, easier] = known[i] ?? [], n = l.difficulty_config.name, lv = shownLevel(l), top = { Fearless: fearless, Dire: dire }[n];
+        const hp = id ? baseHp(id) * CURVES.HP_2[lv - 1] * ({ Hard: 1.2, Menacing: 4 }[n] ?? top ?? 0) : top;
+        return { ...foe({ ...(id && (top || !easier) ? { id } : {}), name: b.name, icon: b.icon }, lv, hp), d: clean(b.desc), fx: b.monster_buff_name_list.map((n, i) => [n, clean(b.monster_buff_desc_list[i])]), ...(wanted(b.recommend_list).length ? { rec: wanted(b.recommend_list) } : {}) };
+      }),
     })).reverse(),
   };
 }
@@ -286,7 +295,7 @@ export function build({ v, live, beta }, art, gear) {
 
   const endgame = {};
   const betaName = v.beta ? v.live.replace(/^(\d+)\.(\d+).*$/, (_, a, b) => `${a}.${Number(b) + 1}`) : "";
-  for (const [mode, kind, make] of [["abyss", "tower", abyss], ["theater", "rolecombat", theater], ["stygian", "leyline", stygian]]) {
+  for (const [mode, kind, make] of [["abyss", "tower", abyss], ["theater", "rolecombat", theater], ["stygian", "leyline", (t, foe, who, id) => stygian(t, foe, STYGIAN[id], (x) => forms[x].base.hp)]]) {
     const list = all(kind).map(([id, x, , isBeta]) => ({ id, n: x.en || "", ...(isBeta ? {} : dates(x, beta?.[kind].index[id], (m) => notes.push(m))), ...(isBeta ? { b: 1 } : {}) }));
     if (mode === "stygian") for (const s of list) if (s.start) s.end = stygianEnd(s.start);
     const undated = list.filter((s) => s.b);
@@ -296,7 +305,7 @@ export function build({ v, live, beta }, art, gear) {
     for (const s of list) {
       const spot = () => [mode, s.id];
       const item = (s.b ? beta : live)[kind].item[s.id];
-      s.h = put(`g/${mode}-${s.id}.json`, make(item, foe(spot), (id) => byId[id] ?? (notes.push(`${mode} ${s.id}: character ${id} is not in the list`), "?")));
+      s.h = put(`g/${mode}-${s.id}.json`, make(item, foe(spot), (id) => byId[id] ?? (notes.push(`${mode} ${s.id}: character ${id} is not in the list`), "?"), s.id));
     }
     endgame[mode] = list;
   }
