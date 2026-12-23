@@ -32,6 +32,10 @@ type Enemy struct {
 	// hitlag stuff
 	frozenFrames int
 	queue        *task.Handler
+
+	// hits set off inside another hit's reaction (a Stellar Vortex at its last stack); see HandleAttack
+	reacting int
+	nested   []*info.AttackEvent
 }
 
 func New(core *core.Core, p info.EnemyProfile) *Enemy {

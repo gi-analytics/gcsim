@@ -62,7 +62,16 @@ func (e *Enemy) HandleAttack(atk *info.AttackEvent) float64 {
 	}
 
 	dmg, crit := e.attack(atk, evt, grpMult)
-	e.attachElement(atk)
+	if e.reacting > 0 {
+		// set off inside another hit's reaction, which has yet to use up its share of the aura: the element comes after that
+		e.nested = append(e.nested, atk)
+	} else {
+		for _, inner := range e.nested {
+			e.attachElement(inner)
+		}
+		e.nested = e.nested[:0]
+		e.attachElement(atk)
+	}
 
 	// delay damage event to end of the frame
 	e.Core.Combat.Tasks.Add(func() {
@@ -146,7 +155,9 @@ func (e *Enemy) attack(atk *info.AttackEvent, evt glog.Event, grpMult float64) (
 		if atk.Info.Durability > 0 && atk.Info.Element != attributes.Physical {
 			existing := e.loggedAuras()
 			applied := atk.Info.Durability
+			e.reacting++
 			e.React(atk)
+			e.reacting--
 			if e.Core.Flags.LogDebug && atk.Reacted {
 				e.Core.Log.NewEvent(
 					"application",

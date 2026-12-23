@@ -9,6 +9,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/combat"
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/info"
+	"github.com/genshinsim/gcsim/pkg/reactable"
 )
 
 func elementHit(ele attributes.Element, abil string) (info.AttackInfo, info.Snapshot, info.AttackPattern) {
@@ -45,6 +46,30 @@ func TestSecondHitOfAFrameMeetsTheFirst(t *testing.T) {
 		if left := trgs[0].GetAuraDurability(mod); left > info.ZeroDur {
 			t.Errorf("%v is left with %v, want nothing", mod, left)
 		}
+	}
+}
+
+// The sixth Stellar Swirl sets the vortex off inside its own reaction: it uses up its share of the Cryo first, then the detonation leaves new Cryo.
+func TestVortexAtSixStacksLeavesItsCryoAfterTheSwirl(t *testing.T) {
+	c, trgs := makeCore(1)
+	if err := c.Init(); err != nil {
+		t.Fatal(err)
+	}
+	c.Flags.Custom[reactable.StellarSwirlEnableKey] = 1
+	detonations := 0
+	c.Events.Subscribe(event.OnStellarVortexDetonate, func(...any) { detonations++ }, "vortex-test")
+	for range 6 {
+		for _, ele := range []attributes.Element{attributes.Cryo, attributes.Anemo} {
+			advanceCoreFrame(c)
+			ai, snap, ap := elementHit(ele, ele.String())
+			c.QueueAttackWithSnap(ai, snap, ap, 0)
+		}
+	}
+	if detonations != 1 {
+		t.Fatalf("six Stellar Swirls set off %d vortices, want 1", detonations)
+	}
+	if left := trgs[0].GetAuraDurability(info.ReactionModKeyCryo); left < 19.9 {
+		t.Errorf("Cryo is at %v after the detonation, want 20", left)
 	}
 }
 
