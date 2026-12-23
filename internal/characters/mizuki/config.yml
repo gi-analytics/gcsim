@@ -121,6 +121,9 @@ abilities:
         shape: Single
         center: GlobalValue
 
+  - name: dash
+    params:
+      skip_ticks: Allows skipping skill ticks in the middle of the skill. 1 tick = 15 frames.
   - name: walk
     params:
       travel: Projectile travel time adjustment for skill. Default 30 frames.

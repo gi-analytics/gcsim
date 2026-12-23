@@ -1,6 +1,7 @@
 package mizuki
 
 import (
+	"slices"
 	"testing"
 
 	_ "github.com/genshinsim/gcsim/internal/weapons/catalyst/apprentice"
@@ -15,8 +16,9 @@ import (
 	"github.com/genshinsim/gcsim/pkg/testhelper"
 )
 
-// clouds runs one Skill and returns the frames (from the press) at which its clouds hit, with n A1 extensions.
-func clouds(t *testing.T, extensions int) []int {
+// clouds runs one Skill and returns the frames (from the press) at which its clouds hit, with n A1 extensions. pullOut: the frames at which she
+// dashes out of the clouds' range and back.
+func clouds(t *testing.T, extensions int, pullOut ...int) []int {
 	t.Helper()
 	c, _ := core.New(core.Opt{Seed: 1})
 	c.Combat.SetPlayer(avatar.New(c, info.Point{}, 1))
@@ -46,6 +48,11 @@ func clouds(t *testing.T, extensions int) []int {
 	for f := 1; f <= 15*60; f++ {
 		c.F++
 		c.Tick()
+		if slices.Contains(pullOut, f) {
+			if err := c.Player.Exec(action.ActionDash, keys.YumemizukiMizuki, map[string]int{"skip_ticks": 1}); err != nil {
+				t.Fatal(err)
+			}
+		}
 		if f == 60 && extensions > 0 || f == 120 && extensions > 1 {
 			c.Events.Emit(event.OnSwirlCryo, e, &info.AttackEvent{Info: info.AttackInfo{ActorIndex: idx}})
 		}
@@ -66,6 +73,23 @@ func TestCloudCount(t *testing.T) {
 			if f != cloudFirstHit+cloudTravelTime+i*cloudHitInterval {
 				t.Errorf("%d extensions: cloud %d at %df, want %d", extensions, i+1, f, cloudFirstHit+cloudTravelTime+i*cloudHitInterval)
 			}
+		}
+	}
+}
+
+// A dash with skip_ticks delays the next launch by one check (15f), and with it every cloud after that.
+func TestPullOutDelaysTheClouds(t *testing.T) {
+	plain, pulled := clouds(t, 0), clouds(t, 0, 75) // two clouds are out by then
+	if len(pulled) != len(plain) {
+		t.Fatalf("%d clouds with the dash, %d without", len(pulled), len(plain))
+	}
+	for i := range plain {
+		want := plain[i]
+		if i >= 2 {
+			want += cloudThinkInterval
+		}
+		if pulled[i] != want {
+			t.Errorf("cloud %d at %df, want %d", i+1, pulled[i], want)
 		}
 	}
 }

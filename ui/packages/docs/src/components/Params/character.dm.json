@@ -2159,6 +2159,11 @@
       "desc": "Projectile travel time. Default 10 frames."
     },
     {
+      "ability": "dash",
+      "param": "skip_ticks",
+      "desc": "Allows skipping skill ticks in the middle of the skill. 1 tick = 15 frames."
+    },
+    {
       "ability": "skill",
       "param": "skip_ticks",
       "desc": "Allows skipping skill ticks at the start of the skill. 1 tick = 15 frames."

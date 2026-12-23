@@ -16,6 +16,7 @@ func init() {
 	core.RegisterCharFunc(keys.YumemizukiMizuki, NewChar)
 	paramsFor := map[action.Action][]string{
 		action.ActionAttack: {"travel"},
+		action.ActionDash:   {"skip_ticks"},
 		action.ActionSkill:  {"skip_ticks", "travel"},
 		action.ActionWalk:   {"skip_ticks", "travel"},
 	}

@@ -35,7 +35,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 	c.Core.Tasks.Add(func() { c.burstTicker(src, &ap) }, fieldFirstTick)
 	c.AddStatus(burstKey, 14*60+c.c2BurstDur(), true)
 
-	c.SetCDWithDelay(action.ActionBurst, 18*60, 1)
+	c.SetCD(action.ActionBurst, 18*60)
 	c.ConsumeEnergy(7)
 
 	return action.Info{
