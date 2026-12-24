@@ -10,6 +10,7 @@ builds, `main` deploys, and `gi.analytics.moe` points at the Worker. Data lives 
 | Pages + wasm simulator | Worker `gi-analytics` (static assets) | built from this repo |
 | Per-team JSONs, summary/index/catalog/names, manifest.json | R2 bucket, `https://gi-assets.analytics.moe/` | `kodie/site/results/` via `kodie/tools/upload-r2.mjs` |
 | Portraits, weapon and set icons | R2 bucket under `icons/` | `kodie/tools/fetch-icons.mjs` mirrors them from enka.network into `results/icons/` |
+| Wiki and endgame data and pictures | R2 bucket under `wiki/`, with its own `manifest.json` | `kodie/wiki/`, built by `kodie/tools/build-wiki.mjs` and `wiki-art.py` |
 
 ## Workers Builds settings
 
@@ -73,3 +74,23 @@ first deploy; no id in `wrangler.jsonc`). Nothing is published automatically.
 2. ~~Third-party fonts and Chart.js.~~ Done: Chart.js 4.5.1 (MIT) and Inter / JetBrains Mono (SIL OFL, latin + latin-ext
    woff2) are served from `kodie/site/vendor/` with their licences; the pages make no third-party requests.
 3. R2 bucket CORS and the custom domain `gi-assets.analytics.moe`.
+
+## Wiki
+
+`wiki.html` answers every `/wiki/...` and `/endgame/...` address (the Worker sends them there, see `worker/index.js`). Its
+data comes from Nanoka. After a game update or a new beta build:
+
+```
+node kodie/tools/build-wiki.mjs              # fetches the new data (kodie/cache/wiki), builds kodie/wiki
+python kodie/tools/wiki-art.py               # new pictures (needs Pillow)
+node kodie/tools/build-wiki.mjs --offline    # again, now with the new pictures
+node kodie/tools/upload-r2.mjs --dir kodie/wiki --prefix wiki/ --dry-run
+```
+
+Boss HP is the base HP at the boss's level (from the game's enemy table: `tools/wiki-forms.json` holds what Nanoka doesn't list) times a multiplier. The multiplier
+is not found in the game's data files yet. It goes in whole tenths, so a published number, also a rounded one, tells which one it is, and a wrong number doesn't fit:
+- `tools/wiki-stygian.json`: one line per season, `[monster id, multiplier on Fearless, on Dire]` for each battlefield (HP from stygian.moe).
+- `tools/wiki-theater.json`: one line per season, `{act: multiplier}` for the hardest modes (HP from guides, for example by 冻梨游研社 on TapTap).
+
+The build stops on text codes, stats or number formats it does not know. It prints which live entries the beta changes and
+what it left out. The same upload without `--dry-run` sends it; the team data and its manifest are not touched.

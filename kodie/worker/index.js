@@ -1,5 +1,6 @@
-// gi.analytics.moe/api: takes submitted configs and hands them to a reviewer. Pages never run this code (wrangler.jsonc
-// sends only /api/* here).
+// Wiki and endgame addresses all open one page, wiki.html, which reads the address itself.
+// gi.analytics.moe/api: takes submitted configs and hands them to a reviewer. Other pages never run this code (see
+// run_worker_first in wrangler.jsonc).
 //   POST   /api/submit             {config, name?, note?, dps?}: checks the rules again, stores the submission for review
 //   GET    /api/submissions        Bearer REVIEW_TOKEN: up to 40 stored submissions, then ?cursor=
 //   DELETE /api/submissions?id=    Bearer REVIEW_TOKEN: removes one after it was dealt with
@@ -74,6 +75,7 @@ export default {
     if (url.pathname === "/api/submit") return submit(request, env);
     if (url.pathname === "/api/submissions") return submissions(request, env, url);
     if (url.pathname.startsWith("/api/")) return json({ error: "Not found." }, 404);
+    if (/^\/(wiki|endgame)(\/|$)/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL("/wiki", url), request));
     return env.ASSETS.fetch(request);
   },
 };

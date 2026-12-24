@@ -8,18 +8,25 @@ const MEMBER_COLORS = ["#FFB3E6", "#80E0D0", "#E05A5A", "#38BDF8"];
 const SLICES = ["#E69F00", "#56B4E9", "#009E73", "#CC79A7", "#D55E00", "#8C6DDB", "#F0E442", "#4BC0C0", "#0072B2", "#E05A5A"];
 const ELEMENT_COLORS = { pyro: "#EF7938", hydro: "#4CC2F1", anemo: "#74C2A8", electro: "#AF8EC1", dendro: "#A5C83B", cryo: "#9FD6E3", geo: "#FAB632", physical: "#9A9A9A" };
 const CATEGORIES = [["normal", "Normal Attack"], ["charged", "Charged Attack"], ["plunge", "Plunging"],
-  ["skill", "Elemental Skill"], ["burst", "Elemental Burst"], ["reaction", "Reaction"], ["conduct", "Stellar-Conduct"], ["lunar", "Lunar"], ["other", "Other"]];
-const CATEGORY_COLORS = { normal: "#56B4E9", charged: "#E69F00", plunge: "#8C6DDB", skill: "#009E73", burst: "#D55E00", reaction: "#CC79A7", conduct: "#F0E442", lunar: "#4BC0C0", other: "#8B949E" };
+  ["skill", "Elemental Skill"], ["burst", "Elemental Burst"], ["other", "Other"]];
+const CATEGORY_COLORS = { normal: "#56B4E9", charged: "#E69F00", plunge: "#8C6DDB", skill: "#009E73", burst: "#D55E00", other: "#8B949E" };
+const NO_REACTION = "No reaction";
+const REACTION_COLORS = { "Stellar-Conduct": "#F0E442", "Stellar Swirl": "#7FE3C4", "Lunar-Charged": "#B79BFF", "Lunar-Bloom": "#4BC0C0", "Lunar-Crystallize": "#FFC75F", Swirl: "#74C2A8", Overloaded: "#E05A5A",
+  Superconduct: "#9FB8FF", "Electro-Charged": "#AF8EC1", Shatter: "#9FD6E3", Burning: "#C2410C", Hyperbloom: "#A3E635", Burgeon: "#F97316", Bloom: "#A5C83B", Crystallize: "#FAB632",
+  Melt: "#FF9D6E", Vaporize: "#FB7185", Aggravate: "#CC79A7", Spread: "#22C55E", [NO_REACTION]: "#8B949E" };
+const AMPLIFIED = new Set(["Melt", "Vaporize", "Aggravate", "Spread"]); // these strengthen a talent's own hit
 
 // Reaction a source name belongs to ("Name (Stellar-Conduct)", "swirl-electro", ...); null for plain hits.
-// Amplifying reactions (melt, vaporize) only multiply a hit, so they are not reaction damage.
+// Hits that a reaction amplified or added to are listed under it ("Blood Blossom (vaporize)").
 const REACTIONS = [[/stellar[ -]?swirl/i, "Stellar Swirl"], [/stellar[ -]?conduct/i, "Stellar-Conduct"], [/lunar[ -]?charged?/i, "Lunar-Charged"],
   [/lunar[ -]?bloom/i, "Lunar-Bloom"], [/lunar[ -]?crystalli/i, "Lunar-Crystallize"], [/swirl/i, "Swirl"], [/overload/i, "Overloaded"],
   [/superconduct/i, "Superconduct"], [/electro-?charged/i, "Electro-Charged"], [/shatter/i, "Shatter"], [/burning/i, "Burning"],
-  [/hyperbloom/i, "Hyperbloom"], [/burgeon/i, "Burgeon"], [/bloom/i, "Bloom"], [/crystallize/i, "Crystallize"]];
+  [/hyperbloom/i, "Hyperbloom"], [/burgeon/i, "Burgeon"], [/bloom/i, "Bloom"], [/crystallize/i, "Crystallize"],
+  [/^melt$/i, "Melt"], [/^vaporize$/i, "Vaporize"], [/^(?:aggravate|catalyze)$/i, "Aggravate"], [/^spread$/i, "Spread"]];
 function reactionOf(source) {
-  const suffix = source.match(/\(([^)]+)\)\s*$/)?.[1];
-  for (const text of suffix ? [suffix] : [source]) for (const [re, label] of REACTIONS) if (re.test(text)) return label;
+  const [, name, suffix] = source.match(/^(.*?)\s*(?:\(([^)]+)\))?\s*$/);
+  for (const [re, label] of REACTIONS) if (suffix && re.test(suffix)) return label;
+  for (const [re, label] of REACTIONS) if (name.search(re) === 0) return label; // "swirl-pyro (aoe)", "Stellar Swirl (Mizuki C1)"
   return null;
 }
 
@@ -39,6 +46,25 @@ export const prefetch = (file) => {
   if (!cache.has(file)) cache.set(file, fetchData(file).then((r) => (r.ok ? r.json() : Promise.reject(r.status))));
   return cache.get(file);
 };
+
+// {label, DPS or energy} lists behind the pies.
+// Damage by talent, with reaction damage under the reaction's own name. How the talents share the rest comes from one sampled
+// fight (kodie_categories); the reactions come from the averaged sources, so the charts of a page agree with each other.
+function byCategory(result, i) {
+  const st = result.statistics, sums = result.kodie_categories?.chars?.[i] ?? {}, total = st.character_dps[i]?.mean ?? 0;
+  const reactions = byReaction([st.source_dps[i]]).filter(([name]) => name !== NO_REACTION && !AMPLIFIED.has(name)), rest = Math.max(0, total - reactions.reduce((a, [, v]) => a + v, 0));
+  const own = CATEGORIES.map(([k, label]) => [label, sums[k] ?? 0, CATEGORY_COLORS[k]]).filter(([, v]) => v > 0), all = own.reduce((a, [, v]) => a + v, 0);
+  const talents = all ? own.map(([label, v, color]) => [label, (v / all) * rest, color]) : [["Other", rest, CATEGORY_COLORS.other]];
+  return [...talents, ...reactions.map(([name, v]) => [name, v, REACTION_COLORS[name]])].filter(([, v]) => v > total * 0.00005).sort((a, b) => b[1] - a[1]);
+}
+const byEnergy = (st, i, charName, known) => Object.entries(st.total_source_energy?.[i]?.sources ?? {}).map(([k, v]) => [energyName(k, charName, known), v.mean]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+function byReaction(lists) {
+  const sum = {};
+  for (const c of lists) for (const [name, v] of Object.entries(c?.sources ?? {})) { const r = reactionOf(name) ?? NO_REACTION; sum[r] = (sum[r] ?? 0) + v.mean; }
+  return Object.entries(sum).filter(([, v]) => v > 0).sort((a, b) => (a[0] === NO_REACTION) - (b[0] === NO_REACTION) || b[1] - a[1]);
+}
+const reactionColors = (list) => list.map(([name]) => REACTION_COLORS[name]);
+const slices = (list) => list.map((_, j) => SLICES[j % SLICES.length]);
 
 const card = (title, body, cls = "") => `<div class="bd-card ${cls}"><div class="bd-title">${esc(title)}</div>${body}</div>`;
 const chartBox = (id, h) => `<div class="bd-chart" style="height:${h}px"><canvas id="${id}"></canvas></div>`;
@@ -75,6 +101,20 @@ function pie(canvas, entries, colors, t, unit) {
     },
   });
 }
+// Horizontal bars. rows: {axis: label on the axis, full: label in the tooltip, v, color}.
+function bars(canvas, rows, t, { show = (v) => `${int(v)} DPS`, tick = (v) => (narrow() ? unit(v) : int(v)), max, thick = 20 } = {}) {
+  return new Chart(canvas, {
+    type: "bar",
+    data: { labels: rows.map((r) => r.axis), datasets: [{ data: rows.map((r) => r.v), backgroundColor: rows.map((r) => r.color), borderWidth: 0, barThickness: thick }] },
+    options: {
+      devicePixelRatio: 2, indexAxis: "y", responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: t.panel, titleColor: t.accent, bodyColor: t.text, borderColor: t.border, borderWidth: 1,
+        callbacks: { title: (items) => rows[items[0]?.dataIndex]?.full ?? "", label: (c) => ` ${show(c.raw)}` } } },
+      scales: { x: { max, grid: { color: t.border }, ticks: { color: t.muted, font: { family: "JetBrains Mono", size: 11, weight: "500" }, maxRotation: 0, callback: tick } },
+        y: { grid: { display: false }, ticks: { color: t.text, autoSkip: false, font: { family: "Inter", size: narrow() ? 10 : 11, weight: "600" } } } },
+    },
+  });
+}
 const emptyNote = (canvas, text) => { canvas.closest(".bd-chart").innerHTML = `<div class="bd-empty">${esc(text)}</div>`; };
 
 // Readable names for gcsim's energy source keys. Fixed keys were traced in the fork: "drop" is the enemy particle/orb
@@ -103,41 +143,26 @@ export function draw(root, result, members, charName, known) {
   charts.push(pie(q("bd-char"), chars, nm.map((m) => m.color), t, "DPS"));
   const ele = Object.entries(st.element_dps ?? {}).map(([k, v]) => [k.charAt(0).toUpperCase() + k.slice(1), v.mean]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   charts.push(pie(q("bd-ele"), ele, ele.map(([k], i) => ELEMENT_COLORS[k.toLowerCase()] ?? SLICES[i % SLICES.length]), t, "DPS"));
-  const react = {};
-  st.source_dps.forEach((c) => Object.entries(c.sources ?? {}).forEach(([name, v]) => { const r = reactionOf(name); if (r) react[r] = (react[r] ?? 0) + v.mean; }));
-  const reactions = Object.entries(react).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-  if (reactions.length) charts.push(pie(q("bd-react"), reactions, reactions.map((_, i) => SLICES[i % SLICES.length]), t, "DPS"));
-  else emptyNote(q("bd-react"), "No reaction damage");
+  const reactions = byReaction(st.source_dps);
+  if (reactions.length) charts.push(pie(q("bd-react"), reactions, reactionColors(reactions), t, "DPS"));
+  else emptyNote(q("bd-react"), "No damage in this run");
 
   // 2. top-10 sources
   const rows = nm.flatMap((m, i) => Object.entries(st.source_dps[i]?.sources ?? {}).map(([n, v]) => ({ label: `${m.label} - ${n}`, who: m.label, what: n, dps: v.mean, color: m.color })))
     .sort((a, b) => b.dps - a.dps).slice(0, 10);
-  charts.push(new Chart(q("bd-src"), {
-    type: "bar",
-    data: { labels: rows.map((r) => (narrow() ? [clip(r.what.replace(/\s*\([^)]*\)\s*$/, ""), 20), r.who] : r.label)), datasets: [{ label: "Action DPS", data: rows.map((r) => r.dps), backgroundColor: rows.map((r) => r.color), borderWidth: 0, barThickness: 20 }] },
-    options: {
-      devicePixelRatio: 2, indexAxis: "y", responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: { backgroundColor: t.panel, titleColor: t.accent, bodyColor: t.text, borderColor: t.border, borderWidth: 1,
-        callbacks: { title: (items) => rows[items[0]?.dataIndex]?.label ?? "", label: (c) => ` ${int(c.raw)} DPS` } } },
-      scales: { x: { grid: { color: t.border }, ticks: { color: t.muted, font: { family: "JetBrains Mono", size: 11, weight: "500" }, maxRotation: 0, callback: (v) => (narrow() ? unit(v) : int(v)) } },
-        y: { grid: { display: false }, ticks: { color: t.text, autoSkip: false, font: { family: "Inter", size: narrow() ? 10 : 11, weight: "600" } } } },
-    },
-  }));
+  charts.push(bars(q("bd-src"), rows.map((r) => ({ axis: narrow() ? [clip(r.what.replace(/\s*\([^)]*\)\s*$/, ""), 20), r.who] : r.label, full: r.label, v: r.dps, color: r.color })), t));
 
-  // 3. damage split per unit by category (one sampled run)
+  // 3. damage split per unit by category
   nm.forEach((m, i) => {
-    const sums = result.kodie_categories?.chars?.[i] ?? {};
-    const entries = CATEGORIES.map(([k, label]) => [label, sums[k] ?? 0, k]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-    const canvas = q("bd-cat", i);
-    if (entries.length) charts.push(pie(canvas, entries.map(([a, b]) => [a, b]), entries.map(([, , k]) => CATEGORY_COLORS[k]), t, "DMG"));
+    const entries = byCategory(result, i), canvas = q("bd-cat", i);
+    if (entries.length) charts.push(pie(canvas, entries, entries.map(([, , color]) => color), t, "DPS"));
     else emptyNote(canvas, "No attack data in this result");
   });
 
   // 4. energy split per unit by source
   nm.forEach((m, i) => {
-    const entries = Object.entries(st.total_source_energy?.[i]?.sources ?? {}).map(([k, v]) => [energyName(k, charName, known), v.mean]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-    const canvas = q("bd-en", i);
-    if (entries.length) charts.push(pie(canvas, entries, entries.map((_, j) => SLICES[j % SLICES.length]), t, "energy"));
+    const entries = byEnergy(st, i, charName, known), canvas = q("bd-en", i);
+    if (entries.length) charts.push(pie(canvas, entries, slices(entries), t, "energy"));
     else emptyNote(canvas, "No energy received");
   });
 
@@ -168,5 +193,28 @@ export function draw(root, result, members, charName, known) {
       },
     },
   }));
+  return charts;
+}
+
+// One member's part of a run, for the character pages: the sections of ZZZ Analytics' agent overview.
+export const unitHtml = () => `<div class="bd-pair">${[["cat", "Damage Distribution"], ["en", "Energy Distribution"], ["react", "Reaction Damage Distribution"], ["team", "Team contribution"]]
+  .map(([k, title]) => card(title, chartBox(`unit-${k}`, 320))).join("")}</div>${card("Source DPS Ranking", chartBox("unit-src", 360))}`;
+// The same two distributions as plain lists, for the share card.
+export const unitSlices = (result, i) => { const react = byReaction([result.statistics.source_dps[i]]), colors = reactionColors(react); return { cat: byCategory(result, i), react: react.map(([n, v], j) => [n, v, colors[j]]) }; };
+export function drawUnit(root, result, i, members, charName, known) {
+  const st = result.statistics, t = theme(), q = (k) => root.querySelector(`#unit-${k}`), charts = [];
+  Chart.defaults.font.family = "Inter";
+  const round = (k, list, colors, what, none) => (list.length ? charts.push(pie(q(k), list, colors, t, what)) : emptyNote(q(k), none));
+  const cat = byCategory(result, i), energy = byEnergy(st, i, charName, known), react = byReaction([st.source_dps[i]]);
+  round("cat", cat, cat.map(([, , color]) => color), "DPS", "No damage in this run");
+  round("en", energy, slices(energy), "energy", "No energy received");
+  round("react", react, reactionColors(react), "DPS", "No damage in this run");
+  const dps = members.map((_, j) => st.character_dps[j]?.mean ?? 0), total = dps.reduce((a, b) => a + b, 0) || 1;
+  charts.push(bars(q("team"), members.map((m, j) => ({ axis: charName(m.key), full: charName(m.key), v: (dps[j] / total) * 100, color: MEMBER_COLORS[j % MEMBER_COLORS.length] })), t,
+    { show: (v) => `${v.toFixed(1)}%`, tick: (v) => `${v}%`, max: 100, thick: 26 }));
+  const src = Object.entries(st.source_dps[i]?.sources ?? {}).map(([n, v]) => [n, v.mean]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  q("src").parentElement.style.height = `${60 + Math.max(src.length, 2) * 30}px`;
+  if (src.length) charts.push(bars(q("src"), src.map(([n, v]) => ({ axis: narrow() ? clip(n, 22) : n, full: n, v, color: MEMBER_COLORS[i % MEMBER_COLORS.length] })), t));
+  else emptyNote(q("src"), "No damage in this run");
   return charts;
 }
