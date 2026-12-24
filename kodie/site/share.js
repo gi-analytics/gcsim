@@ -9,8 +9,8 @@ const token = (name) => getComputedStyle(document.documentElement).getPropertyVa
 const bitmap = async (src) => { try { const r = await fetch(src); return r.ok ? await createImageBitmap(await r.blob()) : null; } catch { return null; } };
 const layer = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); return c; };
 
-// d: {name, color, tags: [icon], label, splash, face: [x, y], mark, url, mates, weapons, sets, subs: [[stat, gain per roll]], cons: [[level, dps]], cat, react, runs, stats}
-// rows: {icons, names, gap, worn, note}; cat / react: [label, value, color]; runs: {faces: [{src, color, cons}], dps, base}
+// d: {name, color, tags: [icon], label, splash, face: [x, y], mark, url, mates, weapons, sets, subs: [[stat, gain per roll]], cons: [[level, dps]], cat, runs, stats}
+// rows: {icons, names, gap, worn, note}; cat: [label, value, color]; runs: {faces: [{src, color, cons}], dps, base}
 async function paint(d) {
   const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
   canvas.width = W * SCALE; canvas.height = H * SCALE; g.scale(SCALE, SCALE);
@@ -114,8 +114,10 @@ async function paint(d) {
   if (consLeft) { const small = [false, true].find((s) => y + consH(s) <= bottom); if (small === undefined) consLeft = false; else gains(18, y, small); }
   y = 18;
   if (d.cat.length) y = donut(842, y, "Damage Distribution", d.cat);
-  if (d.react.length) y = donut(842, y, "Reaction Damage Distribution", d.react);
-  const runs = d.runs.slice(0, Math.max(1, Math.min(3, Math.floor((H - 18 - y - 44 - (consLeft || !d.cons.length ? 0 : consH(true) + 7)) / 46))));
+  // Up to five runs. Constellations below them keep their DPS as long as three teams still fit.
+  const fit = (small) => Math.floor((H - 12 - y - 40 - (small === null ? 0 : consH(small) + 11)) / 46);
+  const small = consLeft || !d.cons.length ? null : fit(false) < Math.min(3, d.runs.length);
+  const runs = d.runs.slice(0, Math.max(1, Math.min(5, fit(small))));
   if (runs.length) {
     box(842, y, 40 + runs.length * 46, "Best runs");
     runs.forEach((r, i) => {
@@ -128,7 +130,7 @@ async function paint(d) {
     });
     y += 40 + runs.length * 46 + 11;
   }
-  if (!consLeft && d.cons.length && y + consH(true) <= H - 12) gains(842, y, true); else if (!consLeft && d.cons.length) console.warn("no room for the constellations");
+  if (small !== null) gains(842, y, small);
 
   g.font = `800 12.5px ${SANS}`; const brand = g.measureText("GI ANALYTICS").width; g.font = `500 12.5px ${SANS}`; const from = W / 2 - (brand + 12 + g.measureText(d.url).width) / 2;
   write("GI ANALYTICS", from, H - 22, `800 12.5px ${SANS}`, "#FFB7C5"); write(d.url, from + brand + 12, H - 22, `500 12.5px ${SANS}`, "#C9D1D9");

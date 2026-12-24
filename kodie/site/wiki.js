@@ -228,8 +228,8 @@ async function character(c, tab) {
     card: async () => ({
       name: c.n, color: elementColor(c.e), tags: [icon(c.e), icon(c.w)], label: `${cap(c.e)} · ${cap(c.w)}${role ? ` · ${ROLE[role]}` : ""}`, splash: pic(c.a), face: c.f, mark: `images/wiki/mark-${c.e}.webp`, url: `gi.analytics.moe/wiki/characters/${c.k}`, mates: mates.slice(0, 5).map(row((o) => [o.k])),
       weapons: picks.map((o) => ({ ...row(() => [o.k])(o), names: [`${o.k.n} R${o.refine}`] })), sets: sets.slice(0, 5).map(row(setsOf)), cons: (cons[$("#cons-team")?.value ?? 0]?.rows ?? []).map((r) => [r.cons, r.run.dps.mean]), subs: subs.slice(0, 6).map(([k, v]) => [{ em: "EM", er: "ER" }[k] ?? SUBSTATS[k], v]),
-      ...(runs[0] ? unitSlices(await prefetch(runs[0].file), runs[0].members.findIndex(is)) : { cat: [], react: [] }), stats: d.names.map((n, i) => [n, typeof top[i + 1] === "number" ? int(top[i + 1]) : top[i + 1]]),
-      runs: runs.slice(0, 3).map((t, i) => ({ dps: t.dps.mean, base: !i, faces: t.members.map((m) => ({ src: pic(T.char[m.key]?.t), color: elementColor(T.char[m.key]?.e ?? "physical"), cons: m.cons })) })),
+      ...(runs[0] ? unitSlices(await prefetch(runs[0].file), runs[0].members.findIndex(is)) : { cat: [] }), stats: d.names.map((n, i) => [n, typeof top[i + 1] === "number" ? int(top[i + 1]) : top[i + 1]]),
+      runs: runs.slice(0, 5).map((t, i) => ({ dps: t.dps.mean, base: !i, faces: t.members.map((m) => ({ src: pic(T.char[m.key]?.t), color: elementColor(T.char[m.key]?.e ?? "physical"), cons: m.cons })) })),
     }),
     html: hero({ name: c.n, sub: d.title, face: c.t, splash: c.a, at: c.f, mark: `images/wiki/mark-${c.e}.webp`, tint: elColor(c.e), tags: [`<span class="el"><img src="${icon(c.e)}" alt="">${cap(c.e)}</span>`, typeTag(c.w), `<span>${stars(c.r)}</span>`, ...(d.region ? [`<span>${esc(d.region)}</span>`] : []), ...betaTag(c)],
       facts: runs.length ? [["Runs", int(runs.length)], ["Peak DPS", int(runs[0].dps.mean)]] : [] })
