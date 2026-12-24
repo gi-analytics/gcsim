@@ -16,6 +16,7 @@ type char struct {
 	burstSrc           int
 	burstArea          info.AttackPattern
 	c2Bonus            []float64
+	c2Hit              map[info.TargetKey]bool
 	c6stacks           *stacks.MultipleRefreshNoRemove
 	c6bonus            []float64
 }

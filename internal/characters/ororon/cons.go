@@ -80,16 +80,18 @@ func (c *char) c2OnBurst() {
 		return
 	}
 	c.SetTag(c2Key, 1)
+	c.c2Hit = make(map[info.TargetKey]bool)
 	c.AddStatMod(character.StatMod{
 		Base:         modifier.NewBaseWithHitlag(c2Key, 9*60),
 		AffectedStat: attributes.ElectroP,
 		Amount: func() []float64 {
-			c.c2Bonus[attributes.ElectroP] = min(0.08*float64(c.Tag(c2Key)), 0.32)
+			c.c2Bonus[attributes.ElectroP] = 0.08 * float64(c.Tag(c2Key))
 			return c.c2Bonus
 		},
 	})
 }
 
+// makeC2cb: every opponent the Burst hits counts once, up to 4 on top of the first 8%.
 func (c *char) makeC2cb() func(info.AttackCB) {
 	if c.Base.Cons < 2 {
 		return nil
@@ -98,7 +100,11 @@ func (c *char) makeC2cb() func(info.AttackCB) {
 		if a.Target.Type() != info.TargettableEnemy {
 			return
 		}
-		c.SetTag(c2Key, c.Tag(c2Key)+1)
+		if c.c2Hit[a.Target.Key()] || len(c.c2Hit) >= 4 {
+			return
+		}
+		c.c2Hit[a.Target.Key()] = true
+		c.SetTag(c2Key, 1+len(c.c2Hit))
 	}
 }
 
