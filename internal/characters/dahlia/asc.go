@@ -1,7 +1,6 @@
 package dahlia
 
 import (
-	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/info"
@@ -84,7 +83,7 @@ func (c *char) addAttackSpeedbuff(char *character.CharWrapper) {
 				return nil
 			}
 			// No Attack Speed for Charged Attacks
-			if c.Core.Player.CurrentState() != action.NormalAttackState {
+			if !c.Core.Player.InNormalAttack() {
 				return nil
 			}
 			return c.attackSpeedBuff

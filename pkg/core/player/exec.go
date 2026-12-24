@@ -125,7 +125,9 @@ func (h *Handler) Exec(t action.Action, k keys.Char, param map[string]int) error
 	case action.ActionBurst:
 		err = h.useAbility(t, param, char.Burst)
 	case action.ActionAttack:
+		h.startsNormal = true
 		err = h.useAbility(t, param, char.Attack)
+		h.startsNormal = false
 	case action.ActionHighPlunge:
 		err = h.useAbility(t, param, char.HighPlungeAttack)
 		h.airborne = Grounded
@@ -177,6 +179,12 @@ func (h *Handler) Exec(t action.Action, k keys.Char, param map[string]int) error
 	h.Events.Emit(event.OnActionExec, h.active, t, param)
 
 	return nil
+}
+
+// InNormalAttack returns true while a Normal Attack plays and while one is being started. Normal Attack SPD bonuses use it:
+// the current state alone leaves them out of the first attack after a dash, a Skill or a swap.
+func (h *Handler) InNormalAttack() bool {
+	return h.startsNormal || h.CurrentState() == action.NormalAttackState
 }
 
 var actionToEvent = map[action.Action]event.Event{

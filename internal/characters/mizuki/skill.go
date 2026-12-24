@@ -142,7 +142,8 @@ func (c *char) applyDreamDrifterEffect() {
 	// a new state replaces the drivers of the last one, with the mark that hangs on them
 	c.leftAfterDrift = false
 	c.DeleteStatus(dreamDrifterBuffKey)
-	c.AddStatus(dreamDrifterStateKey, dreamDrifterBaseDuration, true)
+	// a status still counts on its last frame: when the 5s are over she can attack again
+	c.AddStatus(dreamDrifterStateKey, dreamDrifterBaseDuration-1, true)
 
 	c.startCloudAttacks()
 }

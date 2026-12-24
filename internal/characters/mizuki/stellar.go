@@ -123,7 +123,7 @@ func (c *char) driftedWithin(frames int) bool {
 	if c.leftAfterDrift {
 		return false
 	}
-	if e := c.StatusExpiry(dreamDrifterStateKey); e > 0 && c.Core.F < e+frames {
+	if e := c.StatusExpiry(dreamDrifterStateKey); e > 0 && c.Core.F <= e+frames { // e is the last frame of the state
 		return true
 	}
 	return c.Core.F < c.driftCancelF+frames

@@ -71,7 +71,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		Base:         modifier.NewBaseWithHitlag(burstAtkSpdKey, burstDuration),
 		AffectedStat: attributes.AtkSpd,
 		Amount: func() []float64 {
-			if c.Core.Player.CurrentState() != action.NormalAttackState {
+			if !c.Core.Player.InNormalAttack() {
 				return nil
 			}
 			return mAtkSpd

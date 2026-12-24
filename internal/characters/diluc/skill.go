@@ -84,7 +84,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 			Base:         modifier.NewBaseWithHitlag("diluc-c6-speed", 360),
 			AffectedStat: attributes.AtkSpd,
 			Amount: func() []float64 {
-				if c.Core.Player.CurrentState() != action.NormalAttackState {
+				if !c.Core.Player.InNormalAttack() {
 					return nil
 				}
 				if c.c6Count > 1 {

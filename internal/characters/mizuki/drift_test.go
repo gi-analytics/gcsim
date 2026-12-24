@@ -133,3 +133,17 @@ func TestA4OnlyElementalHits(t *testing.T) {
 		t.Error("the 0.3s cooldown is still on after 18f")
 	}
 }
+
+// Dreamdrifter holds her attacks for 5s, 300 frames, and not for the frame after them.
+func TestAttackWhenTheDriftEnds(t *testing.T) {
+	c, ch, _, run := floating(t, 0)
+	press(t, c)
+	run(dreamDrifterBaseDuration - 1)
+	if ok, _ := ch.ActionReady(action.ActionAttack, nil); ok {
+		t.Error("she can attack during Dreamdrifter")
+	}
+	run(1)
+	if ok, _ := ch.ActionReady(action.ActionAttack, nil); !ok {
+		t.Error("she cannot attack 300f after the Skill")
+	}
+}

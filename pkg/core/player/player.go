@@ -57,6 +57,9 @@ type Handler struct {
 	DashCDExpirationFrame int
 	DashLockout           bool
 
+	// a Normal Attack is being started: its length is set while the state is still that of the action before it
+	startsNormal bool
+
 	// last action
 	LastAction struct {
 		UsedAt int

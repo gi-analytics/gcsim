@@ -1,7 +1,6 @@
 package rosaria
 
 import (
-	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/info"
@@ -47,7 +46,7 @@ func (c *char) makeC1CB() info.AttackCBFunc {
 			Base:         modifier.NewBaseWithHitlag("rosaria-c1-speed", 240), // 4s
 			AffectedStat: attributes.AtkSpd,
 			Amount: func() []float64 {
-				if c.Core.Player.CurrentState() != action.NormalAttackState {
+				if !c.Core.Player.InNormalAttack() {
 					return nil
 				}
 				return mAtkSpd
