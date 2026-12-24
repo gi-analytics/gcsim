@@ -24,10 +24,25 @@ func init() {
 }
 
 func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
-	if c.a1StellarCAReady() {
-		return c.a1StellarCA(), nil
-	}
+	// The kind of strike and its stats are decided when it lands, not at the press: HP and Radiance may change in
+	// between. Only the Stamina cost follows the press.
+	c.QueueCharTask(func() {
+		if c.a1StellarCAReady() {
+			c.a1StellarCA()
+			return
+		}
+		c.chargeStrike()
+	}, chargeHitmark)
 
+	return action.Info{
+		Frames:          frames.NewAbilFunc(chargeFrames),
+		AnimationLength: chargeFrames[action.InvalidAction],
+		CanQueueAfter:   chargeHitmark,
+		State:           action.ChargeAttackState,
+	}, nil
+}
+
+func (c *char) chargeStrike() {
 	ai := info.AttackInfo{
 		ActorIndex:       c.Index(),
 		Abil:             "Charge Attack",
@@ -43,7 +58,7 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 		HitlagHaltFrames: 0.09 * 60,
 	}
 
-	// A1 / C1 and C6 are decided at the press; their stat bonuses are added to the stats read at the hit
+	// the A1 / C1 and C6 stat bonuses are added to the stats read here
 	var bonus info.Snapshot
 	var ap info.AttackPattern
 	var rebukeCB info.AttackCBFunc
@@ -64,29 +79,19 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 		}
 	}
 
-	// Stats are read at the hit, as for the Normal Attacks.
-	c.QueueCharTask(func() {
-		ai.Mult *= 1 + c.c2RevelationCAMult()
-		snap := c.Snapshot(&ai)
-		for i, v := range bonus.Stats {
-			snap.Stats[i] += v
-		}
+	ai.Mult *= 1 + c.c2RevelationCAMult()
+	snap := c.Snapshot(&ai)
+	for i, v := range bonus.Stats {
+		snap.Stats[i] += v
+	}
+	c.Core.QueueAttackWithSnap(ai, snap, ap, 0, rebukeCB, particleCB)
+	// When released, it will also unleash an icicle that deals 100% of Rebuke: Vaulting Fist's Base
+	// DMG. DMG dealt this way is regarded as Charged Attack DMG.
+	// You must first unlock the Passive Talent "There Shall Be a Plea for Justice."
+	if c6Attack {
+		ai.Abil += " (C6)"
+		ai.StrikeType = attacks.StrikeTypeDefault
+		ai.PoiseDMG = 50
 		c.Core.QueueAttackWithSnap(ai, snap, ap, 0, rebukeCB, particleCB)
-		// When released, it will also unleash an icicle that deals 100% of Rebuke: Vaulting Fist's Base
-		// DMG. DMG dealt this way is regarded as Charged Attack DMG.
-		// You must first unlock the Passive Talent "There Shall Be a Plea for Justice."
-		if c6Attack {
-			ai.Abil += " (C6)"
-			ai.StrikeType = attacks.StrikeTypeDefault
-			ai.PoiseDMG = 50
-			c.Core.QueueAttackWithSnap(ai, snap, ap, 0, rebukeCB, particleCB)
-		}
-	}, chargeHitmark)
-
-	return action.Info{
-		Frames:          frames.NewAbilFunc(chargeFrames),
-		AnimationLength: chargeFrames[action.InvalidAction],
-		CanQueueAfter:   chargeHitmark,
-		State:           action.ChargeAttackState,
-	}, nil
+	}
 }

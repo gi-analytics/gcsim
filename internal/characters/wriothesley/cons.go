@@ -21,7 +21,7 @@ const (
 )
 
 func (c *char) c1Ready() bool {
-	return c.c1N5Proc || (c.CurrentHPRatio() < 0.6 && !c.StatusIsActive(c1ICDKey))
+	return c.c1N5Proc || (c.CurrentHPRatio() <= 0.6 && !c.StatusIsActive(c1ICDKey))
 }
 
 // The Gracious Rebuke from the Passive Talent "There Shall Be a Plea for Justice" is changed to this:

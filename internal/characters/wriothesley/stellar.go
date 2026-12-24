@@ -1,8 +1,6 @@
 package wriothesley
 
 import (
-	"github.com/genshinsim/gcsim/internal/frames"
-	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/combat"
@@ -72,10 +70,10 @@ func (c *char) a1StellarCAReady() bool {
 		return false
 	}
 
-	return c.CurrentHPRatio() < 0.6
+	return c.CurrentHPRatio() <= 0.6 // 60% itself counts
 }
 
-func (c *char) a1StellarCA() action.Info {
+func (c *char) a1StellarCA() {
 	ai := info.AttackInfo{
 		ActorIndex:       c.Index(),
 		Abil:             "Luster: Vaulting Fist" + stellarConductText,
@@ -92,21 +90,11 @@ func (c *char) a1StellarCA() action.Info {
 
 	ap := combat.NewBoxHitOnTarget(c.Core.Combat.Player(), info.Point{Y: -0.8}, 4, 5)
 
-	c.QueueCharTask(func() {
-		// stats are read at the hit, as for the Normal Attacks
-		ai.Mult *= 1 + c.c2RevelationSSCMult()
-		snap := c.Snapshot(&ai)
-		c.addC6Buff(&snap)
-		c.Core.QueueAttackWithSnap(ai, snap, ap, 0, c.a1StellarCACB, c.c1StellarCACB)
-		c.c6OnStellarCA(&ai, &snap, &ap)
-	}, chargeHitmark)
-
-	return action.Info{
-		Frames:          frames.NewAbilFunc(chargeFrames),
-		AnimationLength: chargeFrames[action.InvalidAction],
-		CanQueueAfter:   chargeHitmark,
-		State:           action.ChargeAttackState,
-	}
+	ai.Mult *= 1 + c.c2RevelationSSCMult()
+	snap := c.Snapshot(&ai)
+	c.addC6Buff(&snap)
+	c.Core.QueueAttackWithSnap(ai, snap, ap, 0, c.a1StellarCACB, c.c1StellarCACB)
+	c.c6OnStellarCA(&ai, &snap, &ap)
 }
 
 func (c *char) a1StellarCACB(a info.AttackCB) {

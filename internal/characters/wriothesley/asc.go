@@ -19,7 +19,7 @@ const (
 )
 
 func (c *char) a1Ready() bool {
-	return c.CurrentHPRatio() < 0.6 && !c.StatusIsActive(a1ICDKey)
+	return c.CurrentHPRatio() <= 0.6 && !c.StatusIsActive(a1ICDKey)
 }
 
 // When Wriothesley's HP is less than 60%, he will obtain a Gracious Rebuke. The next Charged Attack of his
