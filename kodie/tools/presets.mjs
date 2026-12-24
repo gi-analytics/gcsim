@@ -11,7 +11,8 @@
 //   constellation <= baselineConstellation, exactly C1 for the FREE_CONSTELLATION characters (limited 5* C0; Wriothesley / Yae Miko / Cyno C1; standard 5* C2); 4* characters
 //   (Alyosha included, his C6 rows exist) and the Traveler: any constellation;
 //   weapon: a 5* weapon only if WEAPON_SOURCES lists it (Exaiphanes Blade, quest) and refine <= baselineRefinement; any other 5*
-//   fails; a 4* / 3* weapon at refine <= baselineRefinement (an unreviewed 4* source counts as R1 only), or any refine <= 5 for c0r0-r5.
+//   fails; for c0r0 a 4* / 3* weapon only if conventions.defaultWeapon allows it (craftable, standard pool, battle pass, quest, fishing, new event),
+//   at refine <= baselineRefinement; for c0r0-r5 any 4* / 3* weapon at any refine.
 // A run with neither preset is shown only under Uncapped. configs-norm are classified here too (the manifest is only checked for presence).
 import fs from "node:fs";
 import path from "node:path";
@@ -32,7 +33,7 @@ const ALIAS = { kazuha: "kaedeharakazuha", ayaka: "kamisatoayaka", kokomi: "sang
 const unknown = new Set();
 
 const unreviewed = new Set();
-function memberOk(r5on, key, cons, wkey, r) {
+function memberOk(r5on, key, cons, wkey, r, anySource = false) {
   const c = chars.get(ALIAS[key] ?? key), w = weps.get(wkey);
   const traveler = /^(traveler|lumine|aether)/.test(key);
   if (!c && !traveler) unknown.add(`char ${key}`);
@@ -41,6 +42,7 @@ function memberOk(r5on, key, cons, wkey, r) {
   if (!traveler && c.rarity !== 4 && cons > conv.baselineConstellation(c)) return false;
   if (!traveler && conv.FREE_CONSTELLATION.includes(c.name) && cons !== conv.baselineConstellation(c)) return false; // free-C1 characters: exactly C1, not lower
   if (w.rarity === 5) { const s = sources.get(wkey); return !!s && r <= conv.baselineRefinement(w); }
+  if (!r5on && !anySource && conv.defaultWeapon && !conv.defaultWeapon(w, c)) return false; // C0R0: only weapons a player can decide to have
   if (w.rarity === 3) return true; // 3-star weapons are free to refine (2026-12-10)
   let base = 1;
   try { base = conv.baselineRefinement(w); } catch { unreviewed.add(wkey); }
@@ -59,11 +61,16 @@ function sharedOneCopy(ms) {
   const names = ws.map((w) => w.name);
   return names.some((n, i) => names.indexOf(n) !== i);
 }
-const presetsOf = (cfg) => {
+const presetsOf = (cfg, anySource = false) => {
   const ms = membersOf(cfg);
   if (sharedOneCopy(ms)) return [];
-  return COMBOS.filter((on) => ms.every((m) => memberOk(on, m.key, m.cons, m.weapon, m.refine))).map(name);
+  return COMBOS.filter((on) => ms.every((m) => memberOk(on, m.key, m.cons, m.weapon, m.refine, anySource))).map(name);
 };
+// A team (carry + members) none of whose runs wears only default weapons yet keeps the stamp of the rule before it, so it stays on the C0R0 view.
+const teamOf = (cfg) => { const k = membersOf(cfg).map((m) => m.key); return `${k[0]}:${[...k].sort().join("|")}`; };
+const converted = new Set(), kept = new Set();
+for (const d of [lib, norm]) for (const f of fs.readdirSync(d).filter((f) => f.endsWith(".txt"))) { const t = fs.readFileSync(path.join(d, f), "utf8"); if (presetsOf(t).includes("c0r0")) converted.add(teamOf(t)); }
+const stampOf = (cfg) => { const team = teamOf(cfg), p = presetsOf(cfg); if (converted.has(team) || p.includes("c0r0")) return p; const old = presetsOf(cfg, true); if (old.includes("c0r0")) kept.add(team); return old; };
 
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 fs.mkdirSync(out, { recursive: true });
@@ -72,14 +79,15 @@ const stamp = (text, presets) => { const [first, ...rest] = text.split(/\r?\n/);
 const stats = { library: 0, norm: 0 };
 for (const f of fs.readdirSync(lib).filter((f) => f.endsWith(".txt"))) {
   const text = fs.readFileSync(path.join(lib, f), "utf8");
-  fs.writeFileSync(path.join(out, f), stamp(text, presetsOf(text))); stats.library++;
+  fs.writeFileSync(path.join(out, f), stamp(text, stampOf(text))); stats.library++;
 }
 for (const f of fs.readdirSync(norm).filter((f) => f.endsWith(".txt"))) {
   const text = fs.readFileSync(path.join(norm, f), "utf8"), id = f.replace(/\.txt$/, "");
   if (!manifest[id]) { console.error(`${id}: not in manifest`); process.exitCode = 1; continue; }
-  fs.writeFileSync(path.join(out, f), stamp(text, presetsOf(text))); stats.norm++;
+  fs.writeFileSync(path.join(out, f), stamp(text, stampOf(text))); stats.norm++;
 }
 const counts = { c0r0: 0, "c0r0-r5": 0, none: 0 };
 for (const f of fs.readdirSync(out)) { const p = fs.readFileSync(path.join(out, f), "utf8").split("\n")[1]; counts[p.includes("c0r0-r5") ? "c0r0-r5" : "none"]++; if (/@presets c0r0(,|$)/.test(p)) counts.c0r0++; }
 console.log(`${stats.library} library/composed + ${stats.norm} norm configs -> ${out}; unknown keys: ${[...unknown].join(", ") || "none"}; unreviewed weapons: ${[...unreviewed].join(", ") || "none"}`);
 console.log(`runs with c0r0: ${counts.c0r0}, with c0r0-r5: ${counts["c0r0-r5"]}, uncapped only: ${counts.none}`);
+if (kept.size) console.log(`teams without a run on default weapons yet (${kept.size}, old rule kept): ${[...kept].join("  ")}`);

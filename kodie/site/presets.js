@@ -1,7 +1,7 @@
 // Investment presets shared by the leaderboard and the tier list (Cost row).
 // Data-driven: one entry per preset, so a future one (e.g. C0R1) is one more object here plus a stamp in
 // kodie/tools/presets.mjs. A run carries the presets it satisfies as strings in index.json "presets" ("c0r0",
-// "c0r0-r5"; the "-r5" twin is the same rule with banner and battle-pass 4★ weapons allowed at R5).
+// "c0r0-r5"; the "-r5" twin is the same rule with every 4★ weapon allowed, up to R5).
 //   id     stamp written by presets.mjs and the ?preset= URL value
 //   label  button text
 //   tip    tooltip: [heading, ...lines]; a last line ending in "." renders as a muted note
@@ -10,7 +10,7 @@ export const PRESETS = [
   {
     id: "c0r0", label: "C0R0",
     tip: ["C0R0", "Limited 5★ characters at C0, except the free-constellation event pool, which is C1 (for example Wriothesley, Yae Miko, Xianyun). Standard 5★ C2, 4★ C6.",
-      "4★ weapons R5 if craftable, from an event or in the standard wish pool, otherwise R1. No 5★ weapons except Exaiphanes Blade.",
+      "4★ weapons R5 if craftable, from a quest, fishing, the standard wish pool or a new event; battle pass R1. No weapon-banner or older event ones. No 5★ weapons except Exaiphanes Blade.",
       "Full rules: Standards page."],
     rule: (t, r5) => (t.presets ?? []).some((p) => p === "c0r0" || (r5 && p === "c0r0-r5")),
   },
@@ -33,7 +33,7 @@ export function onePerTeam(runs) {
 }
 export const readPreset = (p) => ({ preset: PRESETS.some((x) => x.id === p.get("preset")) ? p.get("preset") : DEFAULT_PRESET, r5: p.get("r5") === "1" });
 // Tooltip of the R5 toggle (not a preset: it widens whichever preset has "-r5" stamps).
-const R5_TIP = ["R5 4★ weapons", "Also allow banner and battle-pass 4★ weapons at R5, on top of C0R0 (no effect under Uncapped)."];
+const R5_TIP = ["R5 4★ weapons", "Also allow weapon-banner, older event and battle pass 4★ weapons, up to R5 (no effect under Uncapped)."];
 export const TIPS = { ...Object.fromEntries(PRESETS.map((p) => [p.id, p.tip])), r5: R5_TIP };
 export const tipHtml = (k, esc) => { const [h, ...lines] = TIPS[k]; return `<span class="tip" role="tooltip"><span class="h">${esc(h)}</span>${lines.map((l, i) => `<span class="tip-line${i === lines.length - 1 ? " note" : ""}">${esc(l)}</span>`).join("")}</span>`; };
 // Link next to the preset row to the written rules.
