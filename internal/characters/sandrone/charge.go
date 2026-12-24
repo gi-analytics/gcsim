@@ -316,7 +316,6 @@ func (c *char) beamTicker(src int) {
 	)
 
 	c.c2OnBeam()
-	c.c6OnBeam()
 	c.Core.QueueAttackLast(ai, ap, c.particleCB)
 
 	c.Core.Tasks.Add(func() { c.beamTicker(src) }, beamTickRate)
@@ -338,6 +337,7 @@ func (c *char) beamGainTicker(src int) {
 	}
 
 	c.beamGains++
+	c.c6OnBeamGain()
 	if c.beamGains == c.forceBeams() {
 		at := c.Core.F
 		c.forceSrc = at

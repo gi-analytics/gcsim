@@ -22,8 +22,11 @@ const (
 	c4ICDKey = "sandrone-c4-icd"
 	c6Key    = "sandrone-c6"
 
-	// TODO: Get c6 hitmark
-	c6Hitmark = 3
+	c4Hitmark = 30 // the cannon fires when its 0.5s modifier ends
+
+	// the Condensed Cluster Beam: from the third Decoding Power gain of a Charged Attack on, up to 4 hits
+	c6FirstGain = 3
+	c6MaxHits   = 4
 )
 
 // the first beam already has a stack so the 0.4 is never used
@@ -165,8 +168,7 @@ func (c *char) c4Init() {
 
 		ap := combat.NewSingleTargetHit(e.Key())
 
-		// TODO: Get c4 hitmark
-		c.Core.QueueAttack(ai, ap, 15, 15)
+		c.Core.QueueAttack(ai, ap, c4Hitmark, c4Hitmark)
 	}, c4Key)
 }
 
@@ -229,14 +231,14 @@ func (c *char) c6OnCaStart() {
 	c.c6stacks = 0
 }
 
-// stack gain before beam hits
-func (c *char) c6OnBeam() {
+// The Cluster Beam starts with the Decoding Power gain that follows the third beam and hits once with each gain, 9f after each beam.
+func (c *char) c6OnBeamGain() {
 	if c.Base.Cons < 6 {
 		return
 	}
 
 	c.c6stacks += 1
-	if c.c6stacks < 3 {
+	if c.c6stacks < c6FirstGain || c.c6stacks >= c6FirstGain+c6MaxHits {
 		return
 	}
 
@@ -266,5 +268,5 @@ func (c *char) c6OnBeam() {
 		15,
 	)
 
-	c.Core.QueueAttack(ai, ap, c6Hitmark, c6Hitmark)
+	c.Core.QueueAttackLast(ai, ap)
 }
