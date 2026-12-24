@@ -180,13 +180,16 @@ func (c *char) startDanceDouble(firstTickAttack danceDoubleAttackType, firstTick
 	c.Core.Tasks.Add(func() { c.danceDoubleTicker(src, firstTickAttack) }, firstTickDelay)
 
 	if !refresh {
+		c.danceDoubleSummonF = src
 		c.a1OnDanceSummon()
 	}
 	c.c2OnDanceSummon()
 }
 
 func (c *char) danceDoubleTicker(src int, attackType danceDoubleAttackType) {
-	if c.danceDoubleSrc != src {
+	// the old Dance Double still dances on the frame the new one appears
+	stale := c.danceDoubleSrc != src
+	if stale && c.Core.F != c.danceDoubleSummonF {
 		return
 	}
 
@@ -218,8 +221,10 @@ func (c *char) danceDoubleTicker(src int, attackType danceDoubleAttackType) {
 
 	c.Core.QueueAttackLast(ai, ap)
 	nextAttack := danceDoubleAttackType((int(attackType) + 1) % 2)
-	c.danceDoubleNextAtk = nextAttack
-	c.Core.Tasks.Add(func() { c.danceDoubleTicker(src, nextAttack) }, skillTickDelay[int(attackType)])
+	if !stale {
+		c.danceDoubleNextAtk = nextAttack
+		c.Core.Tasks.Add(func() { c.danceDoubleTicker(src, nextAttack) }, skillTickDelay[int(attackType)])
+	}
 
 	if !c.StatusIsActive(danceDoubleUpgradeKey) {
 		return

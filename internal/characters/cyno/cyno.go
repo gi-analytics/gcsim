@@ -22,7 +22,7 @@ type char struct {
 	c1HandOverEnd  int
 	c1Timer        int // remaining time of the state as last written (every 0.2s)
 	c2Stacks       int
-	c2RevStacks    int
+	c2RevStacks    [info.MaxChars]int // per character affected by Together We Rise
 	c4Counter      int
 	c6Stacks       int
 	a1Extended     bool

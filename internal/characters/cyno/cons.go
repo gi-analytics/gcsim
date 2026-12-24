@@ -74,8 +74,9 @@ func (c *char) c1Init() {
 			return
 		}
 		nextChar := c.Core.Player.ByIndex(next)
-		// the next character gets the time that was last written down, up to 0.2s more than is left
+		// the next character gets the time that was last written down, up to 0.2s more than is left, and Cyno's C2 stacks
 		c.addC1RevelationBuff(nextChar, c.c1Timer)
+		c.c2RevStacks[next] = c.c2RevStacks[c.Index()]
 	}, "cyno-c1-revelation")
 }
 
@@ -94,6 +95,7 @@ func (c *char) c1RevelationOnPactsworn(dur int) {
 	// The effect is held while both the state and Radiance last, whichever starts first: the mod covers the state and its
 	// EM follows Radiance (riseActive).
 	c.addC1RevelationBuff(c.CharWrapper, dur)
+	c.c2RevStacks[c.Index()] = 0
 	c.c1Src++
 	c.c1Think(c.c1Src, 0)
 }
@@ -108,6 +110,7 @@ func (c *char) c1Think(src, held int) {
 	switch {
 	case !c.isStellarRadiance():
 		held = 0
+		c.c2RevStacks[c.Index()] = 0
 	case held > 0 && held%c1ThinkInterval == 0:
 		c.c1HandOverEnd = c.Core.F + c1HandOverDur
 		held += c1ThinkStep
@@ -191,6 +194,7 @@ func (c *char) makeC2CB() info.AttackCBFunc {
 // their Normal Attacks or Charged Attacks, their Stellar-Conduct DMG dealt is
 // increased by 16%. This effect, which can trigger once every 0.1s, will remain
 // active for the remaining duration of Together We Rise. Max 5 stacks.
+// Every affected character counts their own stacks. Cyno's start at 0 with each new effect and go along when he hands it over.
 func (c *char) c2Init() {
 	if c.Base.Cons < 2 {
 		return
@@ -227,7 +231,7 @@ func (c *char) c2Init() {
 		}
 		ch.AddICD(c2RevICDKey, 0.1*60, true)
 
-		c.c2RevStacks = min(c.c2RevStacks+1, 5)
+		c.c2RevStacks[ch.Index()] = min(c.c2RevStacks[ch.Index()]+1, 5)
 	}, "cyno-c2-revelation")
 
 	for _, ch := range c.Core.Player.Chars() {
@@ -241,7 +245,7 @@ func (c *char) c2Init() {
 					return 0
 				}
 
-				return 0.16 * float64(c.c2RevStacks)
+				return 0.16 * float64(c.c2RevStacks[ch.Index()])
 			},
 		})
 	}

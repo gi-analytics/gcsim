@@ -11,6 +11,7 @@ import (
 type char struct {
 	*tmpl.Character
 	danceDoubleSrc     int
+	danceDoubleSummonF int
 	danceDoubleNextAtk danceDoubleAttackType
 	a1Src              int
 	a1StacksSelf       int

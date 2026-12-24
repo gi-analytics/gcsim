@@ -142,7 +142,7 @@ func (c *char) skillB() (action.Info, error) {
 			}
 		}
 
-		// 3 instances
+		// 3 instances. They follow the Mortuary Rite, whose hit already counts for them (Staff of the Scarlet Sands).
 		for range 3 {
 			c.Core.QueueAttack(
 				aiExtra,
@@ -152,8 +152,8 @@ func (c *char) skillB() (action.Info, error) {
 					nil,
 					0.3,
 				),
-				skillBHitmark,
-				skillBHitmark,
+				skillBHitmark+1,
+				skillBHitmark+1,
 				particleCB,
 			)
 		}

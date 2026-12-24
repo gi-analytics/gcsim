@@ -72,7 +72,8 @@ func (c *char) a1cb(cb info.AttackCB) {
 
 func (c *char) a1MaxPoints() {
 	c.nightsoulState.ConsumePoints(c.nightsoulState.Points())
-	c.AddStatus(activeSamplerKey, 15*60, false)
+	// statuses count their last frame: 15s without the pulse that would fall on the very end
+	c.AddStatus(activeSamplerKey, 15*60-1, false)
 	if c.Base.Cons >= 2 {
 		c.AddStatus(c2key, 15*60, true)
 	}
