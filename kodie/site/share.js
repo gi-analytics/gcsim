@@ -9,12 +9,12 @@ const token = (name) => getComputedStyle(document.documentElement).getPropertyVa
 const bitmap = async (src) => { try { const r = await fetch(src); return r.ok ? await createImageBitmap(await r.blob()) : null; } catch { return null; } };
 const layer = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); return c; };
 
-// d: {name, color, tags: [icon], label, splash, face: [x, y], mark, url, mates, weapons, sets: [[heading, rows]], cat, react, runs, stats}
+// d: {name, color, tags: [icon], label, splash, face: [x, y], mark, url, mates, weapons, sets, cat, react, runs, stats}
 // rows: {icons, names, gap, worn, note}; cat / react: [label, value, color]; runs: {faces: [{src, color, cons}], dps, base}
 async function paint(d) {
   const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
   canvas.width = W * SCALE; canvas.height = H * SCALE; g.scale(SCALE, SCALE);
-  const want = new Set([d.splash, d.mark, ...d.tags, ...[d.mates, d.weapons, ...d.sets.map(([, r]) => r)].flat().flatMap((r) => r.icons), ...d.runs.flatMap((r) => r.faces.map((f) => f.src))].filter(Boolean));
+  const want = new Set([d.splash, d.mark, ...d.tags, ...[d.mates, d.weapons, d.sets].flat().flatMap((r) => r.icons), ...d.runs.flatMap((r) => r.faces.map((f) => f.src))].filter(Boolean));
   const [pics] = await Promise.all([Promise.all([...want].map(async (u) => [u, await bitmap(u)])).then(Object.fromEntries),
     ...[`900 40px Inter`, `700 13px Inter`, `600 13px Inter`, `500 12px Inter`, `700 13px "JetBrains Mono"`].map((f) => document.fonts.load(f))]);
 
@@ -68,11 +68,11 @@ async function paint(d) {
     write(value, left + 330, mid, `700 13px ${MONO}`, value === "0%" ? MUTED : r.gap > 0 ? "#4ADE80" : DOWN, { align: "right" });
     return h;
   };
-  const list = (left, top, title, groups, note) => {
-    const h = 38 + groups.reduce((n, [head, rows]) => n + (head ? 20 : 0) + rows.reduce((m, r) => m + (tall(r) ? 38 : 31), 0), 0) + 6;
+  const list = (left, top, title, rows, note) => {
+    const h = 44 + rows.reduce((n, r) => n + (tall(r) ? 38 : 31), 0);
     box(left, top, h, title, note);
     let y = top + 36;
-    for (const [head, rows] of groups) { if (head) { write(head, left + 15, y + 9, `600 11px ${SANS}`, MUTED); y += 20; } rows.forEach((r, i) => { if (i) rule(left, y); y += row(left, y, r); }); }
+    rows.forEach((r, i) => { if (i) rule(left, y); y += row(left, y, r); });
     return top + h + 11;
   };
   const donut = (left, top, title, slices) => {
@@ -86,10 +86,9 @@ async function paint(d) {
   };
 
   let y = 18;
-  if (d.weapons.length) y = list(18, y, "Top Weapons", [["", d.weapons]], "vs run build");
-  const sets = d.sets.filter(([, r]) => r.length);
-  if (sets.length) y = list(18, y, "Top Artifact sets", sets, "vs run build");
-  if (y === 18 && d.mates.length) y = list(18, y, "Best teammates", [["", d.mates]], "vs peak");
+  if (d.weapons.length) y = list(18, y, "Top Weapons", d.weapons, "vs run build");
+  if (d.sets.length) y = list(18, y, "Top Artifact sets", d.sets, "vs run build");
+  if (y === 18 && d.mates.length) y = list(18, y, "Best teammates", d.mates, "vs peak");
   if (y === 18) { box(18, y, 44 + d.stats.length * 27, "Base Stats", "Lv. 90"); d.stats.forEach(([k, v], i) => { write(k, 33, 66 + i * 27, `500 13px ${SANS}`, MUTED); write(v, 343, 66 + i * 27, `700 13px ${MONO}`, TEXT, { align: "right" }); }); }
   y = 18;
   if (d.cat.length) y = donut(842, y, "Damage Distribution", d.cat);

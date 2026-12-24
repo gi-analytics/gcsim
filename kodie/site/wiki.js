@@ -99,7 +99,7 @@ const gap = (v) => (Math.abs(v) < 0.0005 ? '<b class="top">0%</b>' : `<b${v > 0 
 // A weapon can wear another set than the run (gear.json): the better of the two for it.
 const onSet = (o) => (o.on ? `with ${o.on.map((s) => s.n).join(" + ")}` : "");
 const itemRow = (section, list, o, tint, tag) => `<div class="w-item" style="--tint:${tint}">${list.map((e) => img(e.t ?? e.i)).join("")}<span>${list.map((e) => `<a href="/wiki/${section}/${e.k}" title="${esc(e.n)}">${esc(e.n)}</a>`).join(" + ")}${o.on ? `<i>${esc(onSet(o))}</i>` : ""}</span>${o.refine ? `<small>R${o.refine}</small>` : ""}${tag && o.worn ? "<small>worn</small>" : ""}${gap(o.gap)}</div>`;
-const optionCard = (title, groups, most = 5, note = "vs peak") => { const full = groups.filter(([, rows]) => rows.length); return full.length ? box(title, full.map(([name, rows]) => `${name ? `<h5>${name}</h5>` : ""}${rows.slice(0, most).join("")}`).join(""), `<small>${note}</small>`) : ""; };
+const optionCard = (title, rows, note = "vs peak") => (rows.length ? box(title, rows.slice(0, 5).join(""), `<small>${note}</small>`) : "");
 const SUBSTATS = { cr: "CRIT Rate", cd: "CRIT DMG", "atk%": "ATK%", "hp%": "HP%", "def%": "DEF%", em: "Elemental Mastery", er: "Energy Recharge", atk: "Flat ATK", hp: "Flat HP", def: "Flat DEF" };
 
 // ---------- lists ----------
@@ -167,22 +167,22 @@ async function character(c, tab) {
   const q = wantBeta(c) ? "?beta" : "";
   const mates = runs.length ? options(runs, (t) => t.members.map((m) => T.char[m.key]).filter((x) => x && x !== c)) : [];
   // Gear is only compared by sims on the best run itself (gear.json). Without them for this run there are no gear cards.
-  let weapons = [], set4 = [], set2 = [];
+  let weapons = [], sets = [];
   const setsOf = (o) => o.k.split("+").map((k) => by.artifacts[k]);
   const lab = runs[0] && Object.entries(gear).find(([k, g]) => T.char[k] === c && g.file === runs[0].file)?.[1];
   if (lab) {
     const list = (rows, worn, of) => [...(worn ? [{ ...of(worn), gap: 0, worn: true }] : []), ...rows.map(([id, v, sets]) => ({ ...of(id), gap: v, on: sets && setOf(sets).k ? setsOf(setOf(sets)) : null }))].filter((o) => o.k).sort((a, b) => b.gap - a.gap);
     const weaponOf = (id) => { const [k, r] = id.split("@"); return { k: T.weapon[k], refine: Number(r) }; }, setOf = (id) => { const ks = id.split("+").map((k) => T.set[k.split(":")[0]]?.k); return { k: ks.every(Boolean) ? ks.sort().join("+") : "" }; };
     weapons = list(lab.weapons, lab.weapon, weaponOf);
-    set4 = list(lab.set4, /:4$/.test(lab.sets) ? lab.sets : "", setOf); set2 = list(lab.set2, /^[^+]+:2\+[^+]+:2$/.test(lab.sets) ? lab.sets : "", setOf);
+    // One list: a character wears a 4-piece or two 2-pieces.
+    sets = list([...lab.set4, ...lab.set2], /^[^+]+:4$|^[^+]+:2\+[^+]+:2$/.test(lab.sets) ? lab.sets : "", setOf);
   }
   const subs = (lab?.subs ?? []).filter(([, v]) => v > 0.0005);
-  const setRows = (list) => list.map((o) => itemRow("artifacts", setsOf(o), o, RARE[setsOf(o)[0].r], true));
   const bestRuns = () => box("Best runs", runs.slice(0, 5).map((t, i) => runRow(T, t, i)).join(""), `<small>${note}</small>`);
   const overview = () => (runs.length ? (lab ? bestRuns() : "") + `<div class="${lab ? `w-cols${subs.length ? "" : " three"}` : "w-duo"}">${lab ? "" : bestRuns()}${
-    optionCard("Best teammates", [["", mates.map((o) => itemRow("characters", [o.k], o, elColor(o.k.e)))]])}${
-    optionCard("Top Weapons", [["", weapons.map((o) => itemRow("weapons", [o.k], o, RARE[o.k.r], true))]], 5, "vs run build")}${
-    optionCard("Top Artifact sets", [["4-piece", setRows(set4)], ["2-piece", setRows(set2)]], 3, "vs run build")}${
+    optionCard("Best teammates", mates.map((o) => itemRow("characters", [o.k], o, elColor(o.k.e))))}${
+    optionCard("Top Weapons", weapons.map((o) => itemRow("weapons", [o.k], o, RARE[o.k.r], true)), "vs run build")}${
+    optionCard("Top Artifact sets", sets.map((o) => itemRow("artifacts", setsOf(o), o, RARE[setsOf(o)[0].r], true)), "vs run build")}${
     subs.length ? box("Substat value", subs.map(([k, v]) => `<div class="w-item"><span>${SUBSTATS[k]}</span><b class="up">+${(v * 100).toFixed(2)}%</b></div>`).join(""), "<small>per roll</small>") : ""}</div><div class="w-unit" id="unit">${unitHtml()}</div>`
     : box("Best runs", `<p class="w-text muted">No runs yet.</p>`));
   const stats = levelBox("lv", d.stats, "90/90", d.names), first = d.stats[0], top = d.stats.find(([l]) => l === "90/90");
@@ -198,7 +198,7 @@ async function character(c, tab) {
     title: c.n,
     card: async () => ({
       name: c.n, color: elementColor(c.e), tags: [icon(c.e), icon(c.w)], label: `${cap(c.e)} · ${cap(c.w)}`, splash: pic(c.a), face: c.f, mark: `images/wiki/mark-${c.e}.webp`, url: `gi.analytics.moe/wiki/characters/${c.k}`, mates: mates.slice(0, 5).map(row((o) => [o.k])),
-      weapons: weapons.slice(0, 5).map(row((o) => [o.k])), sets: [["4-piece", set4], ["2-piece", set2]].map(([n, l]) => [n, l.slice(0, 3).map(row(setsOf))]),
+      weapons: weapons.slice(0, 5).map(row((o) => [o.k])), sets: sets.slice(0, 5).map(row(setsOf)),
       ...(runs[0] ? unitSlices(await prefetch(runs[0].file), runs[0].members.findIndex(is)) : { cat: [], react: [] }), stats: d.names.map((n, i) => [n, typeof top[i + 1] === "number" ? int(top[i + 1]) : top[i + 1]]),
       runs: runs.slice(0, 3).map((t, i) => ({ dps: t.dps.mean, base: !i, faces: t.members.map((m) => ({ src: pic(T.char[m.key]?.t), color: elementColor(T.char[m.key]?.e ?? "physical"), cons: m.cons })) })),
     }),

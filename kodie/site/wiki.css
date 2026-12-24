@@ -169,7 +169,6 @@
 .w-item i { display: block; font-style: normal; font-size: 11.5px; color: var(--text-muted); }
 .w-item a:hover { color: var(--accent); }
 .w-item small { flex: none; padding: 1px 5px; border: 1px solid var(--border-main); border-radius: 5px; background: var(--bg-subcard); color: var(--text-muted); font: 600 10px var(--mono); }
-.w-box h5 { margin: 10px 0 2px; font-size: 11.5px; font-weight: 700; color: var(--text-muted); } .w-top + h5 { margin-top: -4px; }
 .w-gain { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; color: var(--text-muted); font-size: 13.5px; } .w-gain b { color: var(--text-main); font-family: var(--mono); }
 .w-bonus { display: grid; grid-template-columns: 5fr 8fr; gap: 18px; } .w-bonus > :only-child { grid-column: 1 / -1; }
 .w-unit { display: grid; gap: 18px; } .w-unit .bd-card { margin: 0; min-width: 0; }
