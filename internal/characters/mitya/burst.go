@@ -9,12 +9,12 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/info"
 )
 
-// Burst frames: the cast takes 90f, and every next action opens at 105.1f. The ability starts at burstCast; what it places
-// strikes 0.38s later on the field clock.
+// Burst frames: the cast takes 90f, and every next action opens at 105.1f. The ability starts as the cast
+// ends (burstCast); what it places strikes 0.38s later on the field clock.
 var burstFrames []int
 
 const (
-	burstCast        = 83
+	burstCast        = 90
 	burstGadgetDelay = 23
 	burstStateEnd    = 464 // the second clip ends by itself at 0.99
 )
