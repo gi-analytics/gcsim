@@ -85,10 +85,10 @@ func TestC2StacksPerCharacter(t *testing.T) {
 	want("Cyno's next effect", 0, 4)
 }
 
-// The Duststalker Bolts of a Judication Skill hit after its Mortuary Rite, so what the Rite's hit gives counts for them.
+// The Duststalker Bolts of a Judication Skill hit on the frame of its Mortuary Rite and right after it, so what the Rite's hit gives counts for them.
 func TestBoltsFollowMortuaryRite(t *testing.T) {
 	c, _, cy, _ := cynoTeam(t, 0)
-	rite, bolts := 0, []int{}
+	rite, bolts, early := 0, []int{}, 0
 	c.Events.Subscribe(event.OnEnemyDamage, func(args ...any) {
 		ae := args[1].(*info.AttackEvent)
 		switch {
@@ -96,6 +96,9 @@ func TestBoltsFollowMortuaryRite(t *testing.T) {
 			rite = c.F
 		case strings.HasPrefix(ae.Info.Abil, "Duststalker Bolt"):
 			bolts = append(bolts, c.F)
+			if rite == 0 {
+				early++
+			}
 		}
 	}, "bolts-test")
 	cy.AddStatus(burstKey, 600, false)
@@ -104,11 +107,11 @@ func TestBoltsFollowMortuaryRite(t *testing.T) {
 		t.Fatal(err)
 	}
 	runFrames(c, 90)
-	if rite == 0 || len(bolts) != 3 {
-		t.Fatalf("rite at %d, bolts at %v", rite, bolts)
+	if rite == 0 || len(bolts) != 3 || early > 0 {
+		t.Fatalf("rite at %d, bolts at %v, %d of them before it", rite, bolts, early)
 	}
 	for _, f := range bolts {
-		if f <= rite {
+		if f != rite {
 			t.Errorf("a bolt hit at %d, the Mortuary Rite at %d", f, rite)
 		}
 	}

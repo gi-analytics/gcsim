@@ -142,21 +142,18 @@ func (c *char) skillB() (action.Info, error) {
 			}
 		}
 
-		// 3 instances. They follow the Mortuary Rite, whose hit already counts for them (Staff of the Scarlet Sands).
-		for range 3 {
-			c.Core.QueueAttack(
-				aiExtra,
-				combat.NewCircleHit(
-					c.Core.Combat.Player(),
-					c.Core.Combat.PrimaryTarget(),
-					nil,
-					0.3,
-				),
-				skillBHitmark+1,
-				skillBHitmark+1,
-				particleCB,
-			)
-		}
+		// 3 instances on the Mortuary Rite's frame, right after it: its hit already counts for them (Staff of the Scarlet Sands).
+		boltAP := combat.NewCircleHit(
+			c.Core.Combat.Player(),
+			c.Core.Combat.PrimaryTarget(),
+			nil,
+			0.3,
+		)
+		c.Core.Tasks.Add(func() {
+			for range 3 {
+				c.Core.QueueAttackLast(aiExtra, boltAP)
+			}
+		}, skillBHitmark)
 	}
 
 	if c.burstExtension < 2 { // burst can only be extended 2 times per burst cycle (up to 18s, 10s base and +4 each time)
