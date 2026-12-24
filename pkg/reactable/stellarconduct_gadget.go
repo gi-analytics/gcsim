@@ -20,16 +20,17 @@ const (
 	sscStackICDDur         = 0.1 * 60
 	sscMaxStacks           = 12
 	sscThinkInterval       = 4 * 60
-	sscBuffDur             = 5 * 60               // re-attached on each 4s grant
-	sscShredDur            = sscThinkInterval + 1 // one frame higher so it isn't constantly expiring and then reapplying on the same frame
-	sscRadianceDur         = 2 * 60               // the debuff that carries Radiance
-	sscRadianceInterval    = 60
+	// Statuses and mods still count on their last frame, so the durations below are one frame short of the ability's.
+	sscBuffDur          = 5*60 - 1         // 5s, re-attached on each 4s grant
+	sscShredDur         = sscThinkInterval // ends one frame after the next grant, so it never lapses in between
+	sscRadianceDur      = 2*60 - 1         // the debuff that carries Radiance
+	sscRadianceInterval = 60
 
 	// Kit callbacks (Core.Flags.Custom), set by a character that changes how the field grants its buff (Anastasya A4
 	// Lament for the Lost). Zero / unset keeps the default behaviour above.
 	// PolestarInitStacksKey: stacks granted at once when a reaction creates the field (instead of the stored count).
 	// PolestarExtraStacksKey: added to the stored count at every later grant (cap 12).
-	// PolestarBuffDurKey: buff and Physical shred duration in frames (instead of sscBuffDur / sscShredDur).
+	// PolestarBuffDurKey: buff and Physical shred duration in frames (instead of 5s / sscShredDur).
 	PolestarInitStacksKey  = PolestarFieldKey + "-init-stacks"
 	PolestarExtraStacksKey = PolestarFieldKey + "-extra-stacks"
 	PolestarBuffDurKey     = PolestarFieldKey + "-buff-dur"
@@ -151,7 +152,7 @@ func (p *PolestarField) refreshBuffs(created bool) {
 	}
 	buffDur, shredDur := sscBuffDur, sscShredDur
 	if d := int(p.Core.Flags.Custom[PolestarBuffDurKey]); d > 0 {
-		buffDur, shredDur = d, d
+		buffDur, shredDur = d-1, d-1
 	}
 	p.Core.Flags.Custom[PolestarFieldStacksKey] = float64(newStacks)
 	p.Core.Flags.Custom[sscRecordKey] = 0
