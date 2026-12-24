@@ -138,26 +138,38 @@ func NewSet(c *core.Core, char *character.CharWrapper, count int, param map[stri
 		}
 	}, setKey+"-action-"+char.Base.Key.String())
 
-	mBase := make([]float64, attributes.EndStatType)
-	mBase[attributes.CR] = crBase
-	mStellar := make([]float64, attributes.EndStatType)
-	mStellar[attributes.CR] = crBase + crStellar
+	critRate := func(ae *info.AttackEvent) float64 {
+		if ae.Info.Element != attributes.Cryo {
+			return 0
+		}
+		s.settle()
+		switch {
+		case s.sparks == 0:
+			return 0
+		case ae.Info.AttackTag.IsStellar():
+			return crBase + crStellar
+		default:
+			return crBase
+		}
+	}
+	m4 := make([]float64, attributes.EndStatType)
 	char.AddAttackMod(character.AttackMod{
 		Base: modifier.NewBase(setKey+"-4pc", -1),
 		Amount: func(ae *info.AttackEvent, _ info.Target) []float64 {
-			if ae.Info.Element != attributes.Cryo {
+			m4[attributes.CR] = critRate(ae)
+			if m4[attributes.CR] == 0 {
 				return nil
 			}
-			s.settle()
-			if s.sparks == 0 {
-				return nil
-			}
-			if ae.Info.AttackTag.IsStellar() {
-				return mStellar
-			}
-			return mBase
+			return m4
 		},
 	})
+	// the wearer's own share of a Stellar Swirl (its detonation is Cryo): shares get no attack mods
+	c.Events.Subscribe(event.OnSpecialReactionAttack, func(args ...any) {
+		ae := args[1].(*info.AttackEvent)
+		if ae.Info.ActorIndex == char.Index() {
+			ae.Snapshot.Stats[attributes.CR] += critRate(ae)
+		}
+	}, setKey+"-share-"+char.Base.Key.String())
 
 	return &s, nil
 }
