@@ -14,6 +14,10 @@ import (
 const (
 	a1HealKey = "furina-a1"
 	a4BuffKey = "furina-a4"
+
+	// Endless Waltz: the passive's 4s come on top of a base of 0.2s. A status counts its last frame, so
+	// one frame less.
+	a1HealDur = 4.2*60 - 1
 )
 
 func (c *char) a1() {
@@ -42,7 +46,7 @@ func (c *char) a1() {
 			c.QueueCharTask(c.a1HealingOverTime(c.a1src), 2*60)
 		}
 
-		c.AddStatus(a1HealKey, 4*60, true)
+		c.AddStatus(a1HealKey, a1HealDur, true)
 	}, "furina-a1")
 }
 
