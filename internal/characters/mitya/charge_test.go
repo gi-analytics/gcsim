@@ -136,3 +136,33 @@ func TestHoldCheck(t *testing.T) {
 		}
 	}
 }
+
+// A step of the Beacon timer on the frame of a hit counts before the hit, so that a reaction of the hit refills the timer after the step.
+func TestTimerStepBeforeTheHit(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		hit   int
+		press func(m *char) error
+	}{
+		{"Normal", attackHitmarks[0], func(m *char) error { _, err := m.Attack(nil); return err }},
+		{"Charged", chargeHitmark, func(m *char) error { _, err := m.ChargeAttack(nil); return err }},
+		{"Burst", burstCast + burstGadgetDelay, func(m *char) error { _, err := m.Burst(nil); return err }},
+	} {
+		c, m, run := field(t)
+		left := -1
+		c.Events.Subscribe(event.OnEnemyHit, func(args ...any) {
+			if left < 0 {
+				left = m.stepsLeft
+			}
+		}, "mitya-order-test")
+		if err := tc.press(m); err != nil {
+			t.Fatal(err)
+		}
+		run(tc.hit - beaconTickFrames)
+		c.Events.Emit(event.OnStellarConduct, c.Combat.PrimaryTarget(), &info.AttackEvent{})
+		run(beaconTickFrames)
+		if left != overloadedWindow-1 {
+			t.Errorf("%s: %d steps left at the hit, want %d", tc.name, left, overloadedWindow-1)
+		}
+	}
+}

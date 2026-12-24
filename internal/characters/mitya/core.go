@@ -132,6 +132,12 @@ func (c *char) beaconChargeInit() {
 	}, "mitya-beacon-charge")
 }
 
+// strikeAt lands a hit after `delay` frames, behind everything that was planned for that frame before: a Beacon timer step of
+// the same frame counts first, then the hit's reaction refills the timer.
+func (c *char) strikeAt(ai info.AttackInfo, ap info.AttackPattern, delay int) {
+	c.Core.Tasks.Add(func() { c.Core.QueueAttackLast(ai, ap) }, delay)
+}
+
 func (c *char) chargeTick() {
 	c.progress++
 	c.stepsLeft--

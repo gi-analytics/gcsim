@@ -45,7 +45,7 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 		Mult:       attack[c.NormalCounter][c.TalentLvlAttack()],
 	}
 	hit := attackHitmarks[c.NormalCounter]
-	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 1), hit, hit)
+	c.strikeAt(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 1), hit)
 
 	defer c.AdvanceNormalIndex()
 
