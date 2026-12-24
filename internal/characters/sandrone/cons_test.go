@@ -61,7 +61,7 @@ func TestC4CannonLandsHalfASecondLater(t *testing.T) {
 	}
 }
 
-// The C6 Cluster Beam hits with the Decoding Power gain 9f after each beam, from the third beam on and 4 times at most.
+// The C6 Cluster Beam hits with the Decoding Power gain 9f after each beam, from the third beam on: 4 hits with her 6 beams.
 func TestC6ClusterBeamFollowsTheGain(t *testing.T) {
 	c, _, at := consCore(t, "Condensed Cluster Beam (C6)")
 	beams := []int{}
@@ -77,11 +77,11 @@ func TestC6ClusterBeamFollowsTheGain(t *testing.T) {
 		c.F++
 		c.Tick()
 	}
-	if len(beams) < 7 {
-		t.Fatalf("%d beams, want at least 7", len(beams))
+	if len(beams) != 6 { // C1: 6 beams at most
+		t.Fatalf("%d beams, want 6", len(beams))
 	}
 	want := []int{}
-	for _, b := range beams[2:6] {
+	for _, b := range beams[2:] {
 		want = append(want, b+9)
 	}
 	if !slices.Equal(*at, want) {
