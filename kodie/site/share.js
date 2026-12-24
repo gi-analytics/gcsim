@@ -9,7 +9,7 @@ const token = (name) => getComputedStyle(document.documentElement).getPropertyVa
 const bitmap = async (src) => { try { const r = await fetch(src); return r.ok ? await createImageBitmap(await r.blob()) : null; } catch { return null; } };
 const layer = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); return c; };
 
-// d: {name, color, tags: [icon], label, splash, face: [x, y], mark, url, mates, weapons, sets, cat, react, runs, stats}
+// d: {name, color, tags: [icon], label, splash, face: [x, y], mark, url, mates, weapons, sets, subs: [[stat, gain per roll]], cat, react, runs, stats}
 // rows: {icons, names, gap, worn, note}; cat / react: [label, value, color]; runs: {faces: [{src, color, cons}], dps, base}
 async function paint(d) {
   const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
@@ -87,7 +87,14 @@ async function paint(d) {
 
   let y = 18;
   if (d.weapons.length) y = list(18, y, "Top Weapons", d.weapons, "vs run build");
-  if (d.sets.length) y = list(18, y, "Top Artifact sets", d.sets, "vs run build");
+  const bottom = H - 40, lines = Math.ceil(d.subs.length / 2), subsH = lines ? 44 + lines * 20 : 0;
+  let sets = d.sets; while (sets.length > 2 && y + 44 + sets.reduce((n, r) => n + (tall(r) ? 38 : 31), 0) + (subsH ? 11 + subsH : 0) > bottom) sets = sets.slice(0, -1); // as many as fit above the substats
+  if (sets.length) y = list(18, y, "Top Artifact sets", sets, "vs run build");
+  if (subsH && y + subsH <= bottom) {
+    box(18, y, subsH, "Substat value", "per roll");
+    d.subs.forEach(([k, v], i) => { const left = 33 + (i >= lines ? 162 : 0), at = y + 46 + (i % lines) * 20; write(k, left, at, `500 12px ${SANS}`, TEXT); write(`+${(v * 100).toFixed(2)}%`, left + 148, at, `700 12px ${MONO}`, "#4ADE80", { align: "right" }); });
+    y += subsH + 11;
+  }
   if (y === 18 && d.mates.length) y = list(18, y, "Best teammates", d.mates, "vs peak");
   if (y === 18) { box(18, y, 44 + d.stats.length * 27, "Base Stats", "Lv. 90"); d.stats.forEach(([k, v], i) => { write(k, 33, 66 + i * 27, `500 13px ${SANS}`, MUTED); write(v, 343, 66 + i * 27, `700 13px ${MONO}`, TEXT, { align: "right" }); }); }
   y = 18;
