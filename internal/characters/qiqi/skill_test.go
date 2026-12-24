@@ -50,16 +50,22 @@ func TestHeraldHealsAndFirstHit(t *testing.T) {
 	if err := c.Player.Exec(action.ActionSkill, keys.Qiqi, nil); err != nil {
 		t.Fatal(err)
 	}
-	frozen := 0
+	frozen, lastActive := 0, 0
 	for f := 1; f <= 1000; f++ {
 		c.F++
 		c.Tick()
+		if c.Player.ByIndex(idx).StatusIsActive(skillActiveKey) {
+			lastActive = f
+		}
 		if f <= skillHitmark+20 && c.Player.ByIndex(idx).FramePausedOnHitlag() {
 			frozen++
 		}
 	}
 	if frozen < 6 || frozen > 7 {
 		t.Errorf("Qiqi frozen for %df by her cast hit, want 7f", frozen)
+	}
+	if lastActive != 969 { // the gadget dies 969.2f after the press
+		t.Errorf("the Herald counts until %df, want 969f", lastActive)
 	}
 	if !hit {
 		t.Fatal("the Herald's first hit did not land")

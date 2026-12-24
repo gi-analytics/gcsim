@@ -16,14 +16,14 @@ var skillFrames []int
 const (
 	skillHitmark = 32
 	skillBuffKey = "qiqi-e"
-	// From the Herald's birth (7.4f after the cast) until it is gone (1.03s + 15s later, 969.2f). It gates the coordinated attacks
+	// From the Herald's birth (7.4f after the cast) until it is gone (1.03s + 15s later, 969.2f: frame 969 is the last one). It gates the coordinated attacks
 	// and the Seven Sacred Treasures team buffs.
 	skillActiveKey   = "qiqi-e-active"
 	skillActiveBirth = 7
 	// The Herald heals the active character at its birth and every 5s for 15.3s.
 	skillHealInterval   = 5 * 60
 	skillHealTicks      = 4
-	skillActiveDuration = 970 - skillActiveBirth
+	skillActiveDuration = 969 - skillActiveBirth // a status counts its last frame
 	skillICDKey         = "qiqi-e-icd"
 	skillParticleICDKey = "qiqi-particle-icd"
 )
