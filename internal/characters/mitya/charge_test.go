@@ -77,8 +77,8 @@ func field(t *testing.T) (*core.Core, *char, func(int)) {
 	return c, m, run
 }
 
-// Straight out of the Burst: the Burst strikes as the Charged Attack opens, the wind-up starts at the press, and all
-// three of its Beacons are consumed.
+// Straight out of the Burst: the Charged Attack opens 7f before the Burst strikes, waits for its first Beacon, starts the
+// wind-up one frame after it, and consumes all three Beacons.
 func TestBurstIntoGradientDetonation(t *testing.T) {
 	c, m, run := field(t)
 	var hits []int
@@ -92,17 +92,17 @@ func TestBurstIntoGradientDetonation(t *testing.T) {
 		t.Fatal(err)
 	}
 	run(burstFrames[action.ActionCharge])
-	if m.count() != 1 {
-		t.Fatalf("%d Beacons when the Charged Attack opens, want 1", m.count())
+	if m.count() != 0 {
+		t.Fatalf("%d Beacons when the Charged Attack opens, want 0", m.count())
 	}
 	press = c.F
 	if _, err := m.ChargeAttack(nil); err != nil {
 		t.Fatal(err)
 	}
 	run(120)
-	// 58 / 77 / 103.6f of the graph, whose first 12f are skipped; each earlier hit (2f) and the first one (2f) hold him.
-	if len(hits) != 3 || hits[0] < 46 || hits[0] > 49 {
-		t.Errorf("consumptions at %v, want 3 from 46f", hits)
+	// 58 / 77 / 103.6f of the graph, started 8f after the press and without its first 12f; each earlier hit (2f) and the first one (2f) hold him.
+	if len(hits) != 3 || hits[0] < 54 || hits[0] > 57 {
+		t.Errorf("consumptions at %v, want 3 from 54f", hits)
 	}
 	if m.count() != 0 {
 		t.Errorf("%d Beacons left, want 0", m.count())
