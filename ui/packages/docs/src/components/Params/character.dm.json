@@ -1733,6 +1733,16 @@
       "desc": "How many frames to hold the CA for. Cannot be used with beams param."
     },
     {
+      "ability": "charge",
+      "param": "hold",
+      "desc": "How many frames the button is held; she lets go behind everything that happens on that frame. Cannot be used with beams or frames."
+    },
+    {
+      "ability": "charge",
+      "param": "n0",
+      "desc": "1 for a Charged Attack pressed during the Skill (E N0 CA). Default 0."
+    },
+    {
       "ability": "skill",
       "param": "travel",
       "desc": "Projectile travel time. Default 10 frames."

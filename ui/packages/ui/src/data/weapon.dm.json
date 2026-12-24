@@ -203,6 +203,13 @@
       "weapon_class": "WEAPON_CLAYMORE",
       "image_name": "UI_EquipIcon_Claymore_GlintstoneClaymore_Awaken"
     },
+    "blazinglionfang": {
+      "id": 12438,
+      "key": "blazinglionfang",
+      "rarity": 4,
+      "weapon_class": "WEAPON_CLAYMORE",
+      "image_name": "UI_EquipIcon_Claymore_NatlanEventVennessa_Awaken"
+    },
     "bloodsoakedruins": {
       "id": 13516,
       "key": "bloodsoakedruins",
