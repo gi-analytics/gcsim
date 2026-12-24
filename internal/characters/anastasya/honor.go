@@ -20,6 +20,7 @@ const (
 	evernightDuration    = 14 * 60
 	blessingDuration     = 15 * 60
 
+	honorDash   = 14 // her Blessing sprint: every action opens at 0.20 of its 70f clip
 	honorN3Dash = 11 // 27f N3 hit -> next N1 hit, less N1's 15.6f
 	honorN5Dash = 8  // 23.5f N5 hit -> next N1 hit, less N1's 15.6f
 

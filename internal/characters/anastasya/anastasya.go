@@ -217,28 +217,32 @@ func (c *char) Dash(p map[string]int) (action.Info, error) {
 	if err != nil {
 		return ai, err
 	}
-	last := c.Core.Player.LastAction
-	if last.Char != c.Index() || last.Type != action.ActionAttack || !c.blessed() {
+	if !c.blessed() {
 		return ai, nil
 	}
-	f := 0
-	switch c.lastHonorN {
-	case 3:
-		f = honorN3Dash
-	case 5:
-		f = honorN5Dash
-	default:
-		return ai, nil
+	// Blessing of Honor has its own, shorter sprint. Into N1 straight after N3 or N5 the measured cancels hold.
+	attack := honorDash
+	if last := c.Core.Player.LastAction; last.Char == c.Index() && last.Type == action.ActionAttack {
+		switch c.lastHonorN {
+		case 3:
+			attack = honorN3Dash
+		case 5:
+			attack = honorN5Dash
+		}
 	}
 	jump := ai.Frames(action.ActionJump)
 	ai.Frames = func(a action.Action) int {
-		if a == action.ActionJump {
+		switch a {
+		case action.ActionJump:
 			return jump
+		case action.ActionAttack:
+			return attack
+		default:
+			return honorDash
 		}
-		return f
 	}
-	ai.AnimationLength = f
-	ai.CanQueueAfter = min(f, jump)
+	ai.AnimationLength = honorDash
+	ai.CanQueueAfter = min(attack, jump)
 	return ai, nil
 }
 

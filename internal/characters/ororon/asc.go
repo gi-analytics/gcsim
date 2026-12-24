@@ -130,7 +130,7 @@ func (c *char) hypersense(mult float64, abil string, initialTargetPos info.Point
 	}
 
 	enemies := c.Core.Combat.EnemiesWithinArea(combat.NewCircleHitOnTarget(initialTargetPos, nil, 15), nil)
-	for i := 0; len(enemies) < 4 && i < len(enemies); i++ {
+	for i := 0; i < 4 && i < len(enemies); i++ {
 		c.Core.QueueAttack(
 			ai,
 			combat.NewBoxHitOnTarget(

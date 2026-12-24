@@ -47,6 +47,10 @@ func (w *Weapon) Init() error {
 		if atk.Info.ActorIndex != w.char.Index() {
 			return
 		}
+		// the passive only starts while the wielder is on the field
+		if w.core.Player.Active() != w.char.Index() {
+			return
+		}
 
 		w.char.AddICD(buffICDKey, 16*60, true)
 
@@ -58,7 +62,11 @@ func (w *Weapon) Init() error {
 			},
 		})
 
+		// Energy goes to the other members of the party only
 		for _, char := range w.core.Player.Chars() {
+			if char.Index() == w.char.Index() {
+				continue
+			}
 			refundEnergy(char)
 		}
 	}

@@ -67,8 +67,9 @@ func NewSet(c *core.Core, char *character.CharWrapper, count int, param map[stri
 			return
 		}
 
+		// only the wearer's own contribution
 		ae, ok := args[1].(*info.AttackEvent)
-		if !ok {
+		if !ok || ae.Info.ActorIndex != char.Index() {
 			return
 		}
 

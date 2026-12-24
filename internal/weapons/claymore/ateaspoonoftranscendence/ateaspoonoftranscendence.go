@@ -58,6 +58,11 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 
+		// stacks are only gained on the field
+		if c.Player.Active() != char.Index() {
+			return
+		}
+
 		if char.StatusIsActive(stackGainICDKey) {
 			return
 		}

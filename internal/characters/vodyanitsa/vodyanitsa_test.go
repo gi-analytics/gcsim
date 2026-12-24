@@ -106,6 +106,28 @@ func TestSongSchedule(t *testing.T) {
 	}
 }
 
+// The cast and the Horns share one element cooldown (3 hits / 2.5s): a recast that lands 1s after a Horn applies no Hydro.
+func TestSharedElementCooldown(t *testing.T) {
+	c, v := setup(t, 0)
+	var applied []float64
+	c.Events.Subscribe(event.OnEnemyDamage, func(args ...any) {
+		atk := args[1].(*info.AttackEvent)
+		applied = append(applied, float64(atk.Info.Durability))
+	}, "test")
+	if _, err := v.Skill(nil); err != nil {
+		t.Fatal(err)
+	}
+	run(c, firstHorn+60-castHit)
+	v.ResetActionCooldown(action.ActionSkill)
+	if _, err := v.Skill(nil); err != nil {
+		t.Fatal(err)
+	}
+	run(c, castHit)
+	if len(applied) != 3 || applied[0] == 0 || applied[1] == 0 || applied[2] != 0 {
+		t.Errorf("Hydro applied %v by cast, Horn, recast; want both of the first two and none by the recast", applied)
+	}
+}
+
 // A4: +140 per 1000 Max HP above 40000 (max 3500), +260 for Stellar Swirl (max 6500); linear, not floored.
 func TestA4Flat(t *testing.T) {
 	for _, r := range []struct{ hp, step, limit, want float64 }{

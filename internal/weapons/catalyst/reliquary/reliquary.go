@@ -79,6 +79,9 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if atk.Info.AttackTag != attacks.AttackTagDirectLunarBloom {
 			return
 		}
+		if c.Player.Active() != char.Index() {
+			return
+		}
 
 		char.AddStatMod(character.StatMod{
 			Base:         modifier.NewBaseWithHitlag(moonOfTruthKey, 4*60),

@@ -54,12 +54,14 @@ func (c *char) songDuration() int {
 	return songDur
 }
 
+// The cast and every Horn share one element cooldown (tag Elemental Skill, default group: 3 hits / 2.5s), so a recast that lands
+// within 2.5s of the last Horn applies no Hydro with its cast hit.
 func (c *char) skillHit(abil string, mult float64) info.AttackInfo {
 	return info.AttackInfo{
 		ActorIndex: c.Index(),
 		Abil:       abil,
 		AttackTag:  attacks.AttackTagElementalArt,
-		ICDTag:     attacks.ICDTagNone,
+		ICDTag:     attacks.ICDTagElementalArt,
 		ICDGroup:   attacks.ICDGroupDefault,
 		StrikeType: attacks.StrikeTypeDefault,
 		Element:    attributes.Hydro,
@@ -194,7 +196,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 			ActorIndex: c.Index(),
 			Abil:       abil,
 			AttackTag:  attacks.AttackTagElementalBurst,
-			ICDTag:     attacks.ICDTagNone,
+			ICDTag:     attacks.ICDTagElementalBurst,
 			ICDGroup:   attacks.ICDGroupDefault,
 			StrikeType: attacks.StrikeTypeDefault,
 			Element:    attributes.Hydro,

@@ -90,7 +90,8 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 	}
 
 	refundEnergy := func() {
-		if char.StatusIsActive(energyICDKey) {
+		// the Energy is part of the 3-stack effect
+		if !char.StatModIsActive(stellarBuffKey) || char.StatusIsActive(energyICDKey) {
 			return
 		}
 		char.AddEnergy("whitelake-frostfeather-energy", energy)
@@ -128,8 +129,9 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			return
 		}
 
+		// only the wielder's own contribution
 		atk := args[1].(*info.AttackEvent)
-		if !atk.Info.AttackTag.IsStellarReact() {
+		if atk.Info.ActorIndex != char.Index() || !atk.Info.AttackTag.IsStellarReact() {
 			return
 		}
 

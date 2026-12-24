@@ -39,20 +39,16 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		if atk.Info.AttackTag != attacks.AttackTagElementalArt && atk.Info.AttackTag != attacks.AttackTagElementalArtHold {
 			return
 		}
-		// don't do anything if we're in icd period
-		if char.StatusIsActive(icdKey) {
-			return
-		}
-		// otherwise if this is first time proc'ing, set the duration and queue
-		// task to set icd
+		// the 1.5s cooldown starts at the hit that triggers the passive; Skill hits in the 0.1s after it still get the bonus
 		if !char.StatusIsActive(durationKey) {
-			// TODO: we're assuming icd starts after the effect
-			char.QueueCharTask(func() {
-				char.AddICD(icdKey, 90, false) // icd lasts for 1.5s
-			}, 6) // icd starts 6 frames after
-			char.AddStatus(durationKey, 6, false)
+			if char.StatusIsActive(icdKey) {
+				return
+			}
+			char.AddICD(icdKey, 90, false)
+			char.AddStatus(durationKey, 6-1, false) // a status counts its last frame
 		}
-		damageAdd := char.TotalDef(false) * defPer
+		// at most 4,000 / 5,000 / 6,000 / 7,000 / 8,000 per hit, which is 10,000 DEF
+		damageAdd := min(char.TotalDef(false), 10000) * defPer
 		atk.Info.FlatDmg += damageAdd
 
 		c.Log.NewEvent("Cinnabar Spindle proc dmg add", glog.LogPreDamageMod, char.Index()).
