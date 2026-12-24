@@ -74,7 +74,7 @@ func TestC2StacksPerCharacter(t *testing.T) {
 		hit(idx)
 	}
 	want("three hits", 3, 0)
-	runFrames(c, 120)
+	runFrames(c, 124) // the 2s count from the state's start, 26 frames after the press
 	c.Player.SetActive(next)
 	c.Events.Emit(event.OnCharacterSwap, idx, next)
 	want("handed over", 3, 3)
@@ -85,10 +85,21 @@ func TestC2StacksPerCharacter(t *testing.T) {
 	want("Cyno's next effect", 0, 4)
 }
 
-// The Duststalker Bolts of a Judication Skill hit on the frame of its Mortuary Rite and right after it, so what the Rite's hit gives counts for them.
+// The Duststalker Bolts of a Judication Skill hit on the frame of its Mortuary Rite, one after the other behind it: what a hit
+// gives counts for the ones after it.
 func TestBoltsFollowMortuaryRite(t *testing.T) {
 	c, _, cy, _ := cynoTeam(t, 0)
 	rite, bolts, early := 0, []int{}, 0
+	landed := 0
+	c.Events.Subscribe(event.OnEnemyHit, func(args ...any) {
+		if !strings.HasPrefix(args[1].(*info.AttackEvent).Info.Abil, "Duststalker Bolt") {
+			return
+		}
+		if landed != len(bolts) {
+			t.Errorf("bolt %d lands after the effects of %d bolts", landed+1, len(bolts))
+		}
+		landed++
+	}, "bolts-order-test")
 	c.Events.Subscribe(event.OnEnemyDamage, func(args ...any) {
 		ae := args[1].(*info.AttackEvent)
 		switch {

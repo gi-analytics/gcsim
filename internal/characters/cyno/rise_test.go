@@ -63,14 +63,14 @@ func TestTogetherWeRiseFollowsRadiance(t *testing.T) {
 	run(62)
 	want("Radiance is over", cy.Stat(attributes.EM), base+100)
 	e.AddStatus(reactable.StellarConductRadianceKey, 600, true)
-	run(150)
+	run(148)
 	c.Player.SetActive(next)
 	c.Events.Emit(event.OnCharacterSwap, idx, next)
 	want("handed over after 2s", other.Stat(attributes.EM), otherBase+200)
 	want("Cyno off the field", cy.Stat(attributes.EM), base)
-	// 379 frames of state, swapped out at 242; the last write was at 240
-	run(138)
+	// 385 frames from the press, swapped out at 240; the time is written every 12 frames from 26 on, last at 230
+	run(154)
 	want("the state itself is over, the time last written is not", other.Stat(attributes.EM), otherBase+200)
-	run(2)
+	run(1)
 	want("the time last written is over", other.Stat(attributes.EM), otherBase)
 }

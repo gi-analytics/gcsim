@@ -47,7 +47,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 	if c.Base.Cons >= 1 {
 		c.c1()
 	}
-	c.c1RevelationOnPactsworn(712)
+	c.c1RevelationOnPactsworn(712, 0)
 	c.c2RevelationOnPactsworn()
 	c.c6OnA1Skill()
 

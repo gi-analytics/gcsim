@@ -23,7 +23,7 @@ const (
 	particleICDKey   = "alyosha-particle-icd"
 	skillMarkKey     = "alyosha-hunters-mark"
 	skillBuffKey     = "alyosha-hunters-precision"
-	skillBuffDur     = 902
+	skillBuffDur     = 901 // 902 frames: a status still counts on its last one
 )
 
 func init() {

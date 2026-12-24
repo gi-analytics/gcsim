@@ -17,6 +17,13 @@ var (
 	burstRadius   = []float64{2.5, 2.5, 3}
 )
 
+const (
+	// The spins keep the stats of this frame. Tested in game with Bennett's Burst (149 takes): a buff that arrives up to
+	// 40-46f after the cast counts, from 43-47f on it does not; the KQM library has it at 46f.
+	burstSnapshot = 46
+	burstStart    = 56 // first spin
+)
+
 func init() {
 	burstFrames = frames.InitAbilSlice(80)
 	burstFrames[action.ActionSwap] = 79
@@ -44,11 +51,6 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		}, burstHitmarks[i])
 	}
 
-	// approx 73 frames per cycle
-	// max is either 10s or 14s, plus animation
-	// TODO: anim length idk if this is accurate or not
-	a := 56
-
 	burstHit := info.AttackInfo{
 		Abil:       "Pyronado",
 		ActorIndex: c.Index(),
@@ -61,14 +63,25 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		Mult:       pyronadoSpin[c.TalentLvlBurst()],
 	}
 
-	// delay the spinny for a; should be affected by hitlag
+	maxDuration := 10 * 60
+	if c.Base.Cons >= 4 {
+		maxDuration = 14 * 60
+	}
+
+	// stats of the spins; should be affected by hitlag
+	var snap info.Snapshot
 	c.QueueCharTask(func() {
-		maxDuration := 10 * 60
-		if c.Base.Cons >= 4 {
-			maxDuration = 14 * 60
+		snap = c.Snapshot(&burstHit)
+		// add an effect to end of duration to increase pyro dmg by 15% if c6
+		if c.Base.Cons >= 6 {
+			c.c6(maxDuration)
 		}
+	}, burstSnapshot)
+
+	// approx 73 frames per cycle
+	// max is either 10s or 14s, plus animation
+	c.QueueCharTask(func() {
 		c.Core.Status.Add("xianglingburst", maxDuration)
-		snap := c.Snapshot(&burstHit)
 		for delay := 0; delay <= maxDuration; delay += 73 { // first hit 1f before the 3rd initial hit
 			// TODO: proper hitbox
 			c.Core.Tasks.Add(func() {
@@ -80,11 +93,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 				)
 			}, delay)
 		}
-		// add an effect starting at frame 56 to end of duration to increase pyro dmg by 15% if c6
-		if c.Base.Cons >= 6 {
-			c.c6(maxDuration)
-		}
-	}, a)
+	}, burstStart)
 
 	// add cooldown to sim
 	c.SetCDWithDelay(action.ActionBurst, 20*60, 18)

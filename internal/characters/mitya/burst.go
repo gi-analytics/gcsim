@@ -53,8 +53,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 	}
 	c.QueueCharTask(func() {
 		c.burstMade = c.burstBeaconFrames(c.Core.F + burstGadgetDelay)
-		// behind the Beacon timer's step of the same frame, like his other hits (strikeAt)
-		c.Core.Tasks.Add(func() { c.Core.Tasks.Add(strike, 0) }, burstGadgetDelay)
+		c.onFrame(strike, burstGadgetDelay)
 	}, burstCast)
 
 	c.ConsumeEnergy(5)

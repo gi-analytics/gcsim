@@ -9,6 +9,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core"
 	"github.com/genshinsim/gcsim/pkg/core/action"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
+	"github.com/genshinsim/gcsim/pkg/core/combat"
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/info"
 	"github.com/genshinsim/gcsim/pkg/core/keys"
@@ -163,6 +164,36 @@ func TestTimerStepBeforeTheHit(t *testing.T) {
 		run(beaconTickFrames)
 		if left != overloadedWindow-1 {
 			t.Errorf("%s: %d steps left at the hit, want %d", tc.name, left, overloadedWindow-1)
+		}
+	}
+}
+
+// A summon's hit whose timer runs out on the frame of one of his hits lands behind it.
+func TestHitBeforeSummons(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		hit   int
+		press func(m *char) error
+	}{
+		{"Normal", attackHitmarks[0], func(m *char) error { _, err := m.Attack(nil); return err }},
+		{"Charged", chargeHitmark, func(m *char) error { _, err := m.ChargeAttack(nil); return err }},
+		{"Burst", burstCast + burstGadgetDelay, func(m *char) error { _, err := m.Burst(nil); return err }},
+	} {
+		c, m, run := field(t)
+		var landed []string
+		c.Events.Subscribe(event.OnEnemyHit, func(args ...any) {
+			landed = append(landed, args[1].(*info.AttackEvent).Info.Abil)
+		}, "mitya-summon-test")
+		c.Tasks.Add(func() {
+			ai := info.AttackInfo{ActorIndex: m.Index(), Abil: "summon", Element: attributes.Physical, Mult: 1}
+			c.QueueAttackLast(ai, combat.NewCircleHitOnTarget(c.Combat.Player(), nil, 5))
+		}, tc.hit)
+		if err := tc.press(m); err != nil {
+			t.Fatal(err)
+		}
+		run(tc.hit)
+		if len(landed) != 2 || landed[1] != "summon" {
+			t.Errorf("%s: hits landed as %v, want his and then the summon's", tc.name, landed)
 		}
 	}
 }

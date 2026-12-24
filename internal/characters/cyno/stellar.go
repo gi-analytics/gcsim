@@ -9,6 +9,11 @@ import (
 
 const (
 	stellarConductText = " (Stellar-Conduct)"
+
+	// The Skill puts him into the state at 0.85 of its cast clip (25.55f) for 6s: it ends 385f after the press. Before that he
+	// only has its Elemental Mastery.
+	revStateStart = 26
+	revStateEnd   = 385
 )
 
 func (c *char) isStellarRadiance() bool {
@@ -30,9 +35,8 @@ func (c *char) revelationOnSkill() {
 		return
 	}
 
-	dur := 379
 	c.AddStatMod(character.StatMod{
-		Base:         modifier.NewBaseWithHitlag(burstKey, dur),
+		Base:         modifier.NewBaseWithHitlag(burstKey, revStateEnd),
 		AffectedStat: attributes.EM,
 		Amount: func() []float64 {
 			return c.burstEM
@@ -45,6 +49,6 @@ func (c *char) revelationOnSkill() {
 	c.burstExtension = 2
 	c.a1OnSkillRevelation()
 
-	c.c1RevelationOnPactsworn(dur)
+	c.c1RevelationOnPactsworn(revStateEnd, revStateStart)
 	c.c2RevelationOnPactsworn()
 }

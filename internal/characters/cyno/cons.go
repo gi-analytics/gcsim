@@ -85,7 +85,8 @@ func (c *char) c1Init() {
 // by 200. During this time, when switching characters from Cyno on the field,
 // the incoming active character will take on the Together We Rise effect for
 // the remaining duration.
-func (c *char) c1RevelationOnPactsworn(dur int) {
+// dur: how long he has it. start: when the state itself starts; its time is written down from then on.
+func (c *char) c1RevelationOnPactsworn(dur, start int) {
 	if c.Base.Cons < 1 {
 		return
 	}
@@ -97,7 +98,8 @@ func (c *char) c1RevelationOnPactsworn(dur int) {
 	c.addC1RevelationBuff(c.CharWrapper, dur)
 	c.c2RevStacks[c.Index()] = 0
 	c.c1Src++
-	c.c1Think(c.c1Src, 0)
+	src := c.c1Src
+	c.QueueCharTask(func() { c.c1Think(src, 0) }, start)
 }
 
 // c1Think: every 2s of holding the effect arms its hand-over to the next character on the field for 20s. Every 0.2s it writes
