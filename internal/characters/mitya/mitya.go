@@ -7,6 +7,7 @@ import (
 	tmpl "github.com/genshinsim/gcsim/internal/template/character"
 	"github.com/genshinsim/gcsim/pkg/core"
 	"github.com/genshinsim/gcsim/pkg/core/action"
+	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/info"
 	"github.com/genshinsim/gcsim/pkg/core/keys"
 	"github.com/genshinsim/gcsim/pkg/core/player/character"
@@ -37,6 +38,8 @@ type char struct {
 	charging      bool
 	nextTick      int
 	reactionReady int
+
+	burstMade []int // frames of the last Burst's Beacons
 
 	// A4 CRIT Rate stacks.
 	critStacks int
@@ -71,6 +74,7 @@ func (c *char) Init() error {
 
 	c.jubileeInit()
 	c.beaconChargeInit()
+	c.openingInit()
 	c.a1Init()
 	c.a4Init()
 	c.c1Init()
@@ -95,9 +99,28 @@ func (c *char) beaconCap() int {
 	return beaconCap
 }
 
-// gradientReady: his own Overloaded Core is up and he holds a Beacon, so the Charged Attack is Gradient Detonation.
+// gradientReady: his own Overloaded Core is up and he holds a Beacon.
 func (c *char) gradientReady() bool {
 	return c.coreUp() && !c.steady && c.count() >= 1
+}
+
+// noOpeningKey: he is still in the end of his Burst or in his held Skill, where a press does not start the Charged
+// Attack's opening. Any other action or a swap ends it; a Core switch has no animation and leaves it.
+const noOpeningKey = "mitya-no-opening"
+
+func (c *char) openingInit() {
+	c.Core.Events.Subscribe(event.OnActionExec, func(args ...any) {
+		if args[0].(int) != c.Index() {
+			return
+		}
+		switch args[1].(action.Action) {
+		case action.ActionAttack, action.ActionDash, action.ActionJump, action.ActionWalk:
+			c.DeleteStatus(noOpeningKey)
+		}
+	}, "mitya-no-opening")
+	c.Core.Events.Subscribe(event.OnCharacterSwap, func(...any) {
+		c.DeleteStatus(noOpeningKey)
+	}, "mitya-no-opening-swap")
 }
 
 // switchWindow: within 6s of the Core cast, a Skill tap switches the Core state instead of casting.
@@ -117,8 +140,10 @@ func (c *char) ActionReady(a action.Action, p map[string]int) (bool, action.Fail
 }
 
 func (c *char) ActionStam(a action.Action, p map[string]int) float64 {
-	if a == action.ActionCharge && c.gradientReady() {
-		return 0
+	if a == action.ActionCharge {
+		if _, ready := c.gradientOpening(); ready {
+			return 0
+		}
 	}
 	return c.Character.ActionStam(a, p)
 }

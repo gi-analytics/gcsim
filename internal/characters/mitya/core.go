@@ -1,6 +1,8 @@
 package mitya
 
 import (
+	"slices"
+
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
 	"github.com/genshinsim/gcsim/pkg/core/combat"
@@ -145,10 +147,15 @@ func (c *char) chargeTick() {
 	c.charging = false
 }
 
-// pendingCreations: frames after now at which the running charge timer creates Beacons up to `until` frames, if no
-// new reaction refreshes it.
+// pendingCreations: frames after now at which the last Burst and the running charge timer create Beacons up to `until`
+// frames, if no new reaction refreshes the timer.
 func (c *char) pendingCreations(until int) []float64 {
 	var out []float64
+	for _, f := range c.burstMade {
+		if f > c.Core.F && f <= c.Core.F+until {
+			out = append(out, float64(f-c.Core.F))
+		}
+	}
 	if !c.charging {
 		return out
 	}
@@ -165,6 +172,7 @@ func (c *char) pendingCreations(until int) []float64 {
 		}
 		t += beaconTickFrames
 	}
+	slices.Sort(out)
 	return out
 }
 

@@ -9,18 +9,26 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/info"
 )
 
+// Burst frames: the cast takes 90f, and every next action opens at 105.1f. The ability starts at burstCast; what it places
+// strikes 0.38s later on the field clock.
 var burstFrames []int
 
-const burstHitmark = 58
+const (
+	burstCast        = 83
+	burstGadgetDelay = 23
+	burstStateEnd    = 464 // the second clip ends by itself at 0.99
+)
 
 func init() {
-	burstFrames = frames.InitAbilSlice(96)
+	burstFrames = frames.InitAbilSlice(106)
 }
 
 // The hit scales on ATK and Elemental Mastery (EM part as flat damage, read at the hit) and creates 3 Beacons
 // 0.15s apart.
 func (c *char) Burst(p map[string]int) (action.Info, error) {
-	c.QueueCharTask(func() {
+	c.burstMade = c.burstBeaconFrames(c.Core.F + burstCast + burstGadgetDelay)
+	c.AddStatus(noOpeningKey, burstStateEnd-1, true)
+	strike := func() {
 		ai := info.AttackInfo{
 			ActorIndex:       c.Index(),
 			Abil:             "Analysis: Gradient Theory",
@@ -42,7 +50,11 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		for i := 1; i <= burstExtraBeacons; i++ {
 			c.Core.Tasks.Add(c.createBeacon, i*burstBeaconGap)
 		}
-	}, burstHitmark)
+	}
+	c.QueueCharTask(func() {
+		c.burstMade = c.burstBeaconFrames(c.Core.F + burstGadgetDelay)
+		c.Core.Tasks.Add(strike, burstGadgetDelay)
+	}, burstCast)
 
 	c.ConsumeEnergy(5)
 	c.SetCD(action.ActionBurst, 15*60)
@@ -50,7 +62,16 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 	return action.Info{
 		Frames:          frames.NewAbilFunc(burstFrames),
 		AnimationLength: burstFrames[action.InvalidAction],
-		CanQueueAfter:   burstHitmark,
+		CanQueueAfter:   burstFrames[action.InvalidAction],
 		State:           action.BurstState,
 	}, nil
+}
+
+// burstBeaconFrames: the frames on which a Burst that strikes at `hit` makes its Beacons.
+func (c *char) burstBeaconFrames(hit int) []int {
+	out := make([]int, 0, burstExtraBeacons+1)
+	for i := 0; i <= burstExtraBeacons; i++ {
+		out = append(out, hit+i*burstBeaconGap)
+	}
+	return out
 }

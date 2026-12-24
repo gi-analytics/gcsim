@@ -31,7 +31,7 @@ func init() {
 	burstFrames[action.ActionAttack] = 55
 	burstFrames[action.ActionDash] = 48
 	burstFrames[action.ActionJump] = 48
-	burstFrames[action.ActionSwap] = 46
+	burstFrames[action.ActionSwap] = 45 // game data: the swap opens as the 45f cast ends (was 46)
 }
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {

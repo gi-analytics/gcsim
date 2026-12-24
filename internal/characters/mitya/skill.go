@@ -20,6 +20,7 @@ var (
 const (
 	skillTapHitmark   = 29
 	skillHoldHitmark  = 35
+	skillHoldStateEnd = 58 // 12f + 46f
 	skillHitlag       = 2
 	skillCD           = 18 * 60
 	particleICDKey    = "mitya-particle-icd"
@@ -68,7 +69,9 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 		HitlagFactor:     0.01,
 	}
 	hitmark, f := skillTapHitmark, skillTapFrames
+	c.DeleteStatus(noOpeningKey)
 	if hold {
+		c.AddStatus(noOpeningKey, skillHoldStateEnd-1, true)
 		ai.Abil = "Hold Skill"
 		ai.AttackTag = attacks.AttackTagElementalArtHold
 		ai.Mult = skillHold[c.TalentLvlSkill()]
