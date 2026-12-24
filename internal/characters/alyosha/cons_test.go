@@ -3,6 +3,7 @@ package alyosha
 import (
 	"testing"
 
+	_ "github.com/genshinsim/gcsim/internal/characters/furina"
 	"github.com/genshinsim/gcsim/pkg/avatar"
 	"github.com/genshinsim/gcsim/pkg/core"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
@@ -13,10 +14,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/testhelper"
 )
 
-func init() {
-	testhelper.RegisterTestCharacter()
-	testhelper.RegisterTestWeapon()
-}
+func init() { testhelper.RegisterTestWeapon() }
 
 // C4 heals the member with the lowest HP%. Members at the same HP% are a tie, which Alyosha keeps,
 // also when rounding makes one ratio smaller in its last digit.
@@ -40,7 +38,7 @@ func TestC4HealsLowestHP(t *testing.T) {
 		e := enemy.New(c, info.EnemyProfile{Level: 100, Resist: make(map[attributes.Element]float64), Pos: info.Coord{R: 1}})
 		c.Combat.AddEnemy(e)
 		c.Combat.DefaultTarget = e.Key()
-		mate, err := c.AddChar(testhelper.DefaultProfile(testhelper.TestCharKey, testhelper.TestWeaponKey))
+		mate, err := c.AddChar(testhelper.DefaultProfile(keys.Furina, testhelper.TestWeaponKey))
 		if err != nil {
 			t.Fatal(err)
 		}
