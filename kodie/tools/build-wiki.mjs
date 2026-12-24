@@ -121,6 +121,13 @@ const SLOTS = [["equip_bracer", "Flower"], ["equip_necklace", "Feather"], ["equi
 export function artifact(a, pic) {
   return { fx: a.affix.map((x, i) => [a.need[i], clean(x.desc)]), parts: SLOTS.filter(([k]) => a.parts[k]).map(([k, slot]) => [slot, a.parts[k].name, pic(a.parts[k].icon)]) };
 }
+// A 2-piece bonus that is only a stat, in short: "ATK +18%". Any set that gives it will do, so a pair is named by it. Null for one that does more.
+export function plainStat(text) {
+  const t = (text ?? "").trim().replace(/\.$/, ""), m = t.match(/^Gain a ([\d.]+%) (.+?) Bonus$/) ?? t.match(/^Increases ([^.]+?) by ([\d,.]+%?)$/) ?? t.match(/^([^.]+?) (?:is )?increased by ([\d,.]+%?)$/) ?? t.match(/^([^.]+?) \+([\d,.]+%?)$/);
+  if (!m || /Nightsoul|while|when/i.test(t)) return null;
+  const [name, value] = /^Gain/.test(t) ? [m[2], m[1]] : [m[1], m[2]];
+  return `${name.replace(/ DMG Bonus$/, " DMG").replace("Character Healing Effectiveness", "Healing Bonus").replace("Elemental Mastery", "EM").replace(/^Elemental (Skill|Burst)/, "$1").replace(/^incoming healing$/, "Incoming Healing").replace(/^Max /, "")} +${value}`;
+}
 const RES = ["fire", "water", "grass", "elec", "wind", "ice", "rock", "physical"];
 const CODEX = { ELEMENTAL: "Elemental", HILICHURL: "Hilichurl", ABYSS: "Abyss", FATUI: "Fatui", AUTOMATRON: "Automaton", HUMAN: "Human", BEAST: "Mystical Beast", BOSS: "Boss" };
 export function enemy(m, id) {
@@ -276,7 +283,8 @@ export function build({ v, live, beta }, art, gear) {
     if (r < 4) continue;
     if (!pic(x.icon)) { notes.push(`left out, no picture: set ${name}`); continue; }
     const k = unique("s", slug(name));
-    sets.push({ k, n: name, r, i: pic(x.icon), ...(isBeta ? { b: 1 } : {}), ...pair("s", k, "artifact", id, isBeta, (a) => artifact(a, pic)), id: Number(id) });
+    let two; const files = pair("s", k, "artifact", id, isBeta, (a) => { const d = artifact(a, pic); two ??= plainStat(d.fx.find(([n]) => n === 2)?.[1]); return d; });
+    sets.push({ k, n: name, r, i: pic(x.icon), ...(two ? { p: two } : {}), ...(isBeta ? { b: 1 } : {}), ...files, id: Number(id) });
   }
   sets.sort((a, b) => (b.b ?? 0) - (a.b ?? 0) || b.r - a.r || b.id - a.id).forEach((s) => delete s.id);
 

@@ -101,7 +101,7 @@ const gap = (v) => (Math.abs(v) < 0.0005 ? '<b class="top">0%</b>' : `<b${v > 0 
 const consBody = (T, g) => {
   const [c, m] = [T.char[g.member.key], g.member], base = g.rows[0].run.dps.mean, prev = g.rows.length > 2, none = '<b class="top">—</b>';
   const face = (x) => `<img class="face" src="${pic(T.char[x.key]?.t)}" alt="" style="--tint:${elColor(T.char[x.key]?.e ?? "physical")}">${esc(T.name(x.key))}`, gear = (e) => (e ? `<img src="${pic(e.i)}" alt="${esc(e.n)}" title="${esc(e.n)}">` : "");
-  return `<div class="w-cg-team"><span>${face(m)}${gear(T.weapon[m.weapon?.key])}<small>R${m.weapon?.refine ?? 1}</small>${Object.keys(m.sets ?? {}).map((k) => gear(T.set[k])).join("")}</span>${g.run.members.filter((x) => x !== m).map((x) => `<span>${face(x)}<small>C${x.cons}R${x.weapon?.refine ?? 1}</small></span>`).join("")}</div>
+  return `<div class="w-cg-team"><span>${face(m)}${gear(T.weapon[m.weapon?.key])}<small>R${m.weapon?.refine ?? 1}</small>${((sets) => two(sets) + sets.map((s) => (s.plain ? "" : gear(s))).join(""))(parts(Object.keys(m.sets ?? {}).map((k) => T.set[k]).filter(Boolean)))}</span>${g.run.members.filter((x) => x !== m).map((x) => `<span>${face(x)}<small>C${x.cons}R${x.weapon?.refine ?? 1}</small></span>`).join("")}</div>
     <div class="w-cg-row head"><span></span>${prev ? "<i>vs prev</i>" : ""}<i>vs base</i></div>${g.rows.map((r, i) => `<${r.run.file ? `a href="/tc.html?result=${encodeURIComponent(r.run.file)}"` : "div"} class="w-cg-row" title="${esc(`${c?.n ?? ""} C${r.cons}`)}"><span><em>C${r.cons}</em>${int(r.run.dps.mean)}</span>${prev ? (i ? gap(r.run.dps.mean / g.rows[i - 1].run.dps.mean - 1) : none) : ""}${i ? gap(r.run.dps.mean / base - 1) : none}</${r.run.file ? "a" : "div"}>`).join("")}`;
 };
 const consCard = (T, groups) => {
@@ -109,8 +109,11 @@ const consCard = (T, groups) => {
   const seen = {}, names = groups.map((g) => { const n = g.run.members.filter((x) => x !== g.member).map((x) => `${T.name(x.key)} C${x.cons}R${x.weapon?.refine ?? 1}`).join(" · "); seen[n] = (seen[n] ?? 0) + 1; return seen[n] > 1 ? `${n} (${seen[n]})` : n; });
   return box("Constellation gain", `<div id="cons-gain">${consBody(T, groups[0])}</div>`, groups.length > 1 ? `<select id="cons-team" aria-label="Team">${names.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join("")}</select>` : "");
 };
-const onSet = (o) => (o.on ? `with ${o.on.map((s) => s.n).join(" + ")}` : "");
-const itemRow = (section, list, o, tint, tag) => `<div class="w-item" style="--tint:${tint}">${list.map((e) => img(e.t ?? e.i)).join("")}<span>${list.map((e) => `<a href="/wiki/${section}/${e.k}" title="${esc(e.n)}">${esc(e.n)}</a>`).join(" + ")}${o.how || o.on ? `<i>${esc([o.how, onSet(o)].filter(Boolean).join(" · "))}</i>` : ""}</span>${o.refine ? `<small>R${o.refine}</small>` : ""}${tag && o.worn ? "<small>worn</small>" : ""}${gap(o.gap)}</div>`;
+// The 2-pieces of a pair: one that is only a stat goes by the stat, any set with it will do (`p` in the index).
+const parts = (sets) => (sets.length < 2 ? sets : sets.map((s) => (s.p ? { n: `2pc ${s.p}`, plain: INDEX.sets.filter((x) => x.p === s.p).map((x) => x.n).join(", ") } : s)));
+const two = (list) => (list.length && list.every((e) => e.plain) ? `<em class="w-two" title="${esc(list.map((e) => e.n).join(" + "))}">2+2</em>` : ""); // in place of their pictures
+const onSet = (o) => (o.on ? `with ${parts(o.on).map((s) => s.n).join(" + ")}` : "");
+const itemRow = (section, list, o, tint, tag) => `<div class="w-item" style="--tint:${tint}">${two(list)}${list.map((e) => (e.plain ? "" : img(e.t ?? e.i))).join("")}<span>${list.map((e) => (e.plain ? `<u title="${esc(e.plain)}">${esc(e.n)}</u>` : `<a href="/wiki/${section}/${e.k}" title="${esc(e.n)}">${esc(e.n)}</a>`)).join(" + ")}${o.how || o.on ? `<i>${esc([o.how, onSet(o)].filter(Boolean).join(" · "))}</i>` : ""}</span>${o.refine ? `<small>R${o.refine}</small>` : ""}${tag && o.worn ? "<small>worn</small>" : ""}${gap(o.gap)}</div>`;
 const optionCard = (title, rows, note = "vs peak") => (rows.length ? box(title, rows.slice(0, 5).join(""), `<small>${note}</small>`) : "");
 const SUBSTATS = { cr: "CRIT Rate", cd: "CRIT DMG", "atk%": "ATK%", "hp%": "HP%", "def%": "DEF%", em: "Elemental Mastery", er: "Energy Recharge", atk: "Flat ATK", hp: "Flat HP", def: "Flat DEF" };
 
@@ -204,6 +207,9 @@ async function character(c, tab) {
     const how = new Map(lab.top); picks = weapons.filter((o) => how.has(o.id)).map((o) => ({ ...o, how: how.get(o.id) }));
     // One list: a character wears a 4-piece or two 2-pieces.
     sets = list([...lab.set4, ...lab.set2], /^[^+]+:4$|^[^+]+:2\+[^+]+:2$/.test(lab.sets) ? lab.sets : "", setOf);
+    // Pairs with the same two stats are one row: the worn one, else the best.
+    const same = new Map(), named = (o) => parts(setsOf(o)).map((s) => s.n).sort().join(); for (const o of sets) if (!same.has(named(o)) || o.worn) same.set(named(o), o);
+    sets = sets.filter((o) => same.get(named(o)) === o);
   }
   const subs = (lab?.subs ?? []).filter(([, v]) => v > 0.0005);
   const weaponRows = (list) => list.map((o) => itemRow("weapons", [o.k], o, RARE[o.k.r], true)).join("");
@@ -211,7 +217,7 @@ async function character(c, tab) {
   const overview = () => (runs.length ? (lab ? bestRuns() + consCard(T, cons) : "") + `${other ? `<p class="w-text muted">Weapons, sets and substats tested in ${esc(other)}</p>` : ""}<div class="${lab ? `w-cols${subs.length ? "" : " three"}` : "w-duo"}">${lab ? "" : bestRuns()}${
     optionCard("Best teammates", mates.map((o) => itemRow("characters", [o.k], o, elColor(o.k.e))))}${
     picks.length ? box("Top Weapons", `<div id="picks">${weaponRows(picks)}</div>${weapons.length > picks.length ? `<button type="button" class="btn w-all" aria-expanded="false" aria-controls="picks">show all ${weapons.length}</button>` : ""}`, "<small>vs run build</small>") : ""}${
-    optionCard("Top Artifact sets", sets.map((o) => itemRow("artifacts", setsOf(o), o, RARE[setsOf(o)[0].r], true)), "vs run build")}${
+    optionCard("Top Artifact sets", sets.map((o) => itemRow("artifacts", parts(setsOf(o)), o, RARE[setsOf(o)[0].r], true)), "vs run build")}${
     subs.length ? box("Substat value", subs.map(([k, v]) => `<div class="w-item"><span>${SUBSTATS[k]}</span><b class="up">+${(v * 100).toFixed(2)}%</b></div>`).join(""), "<small>per roll</small>") : ""}</div>${lab ? "" : consCard(T, cons)}<div class="w-unit" id="unit">${unitHtml()}</div>`
     : box("Best runs", `<p class="w-text muted">No runs yet.</p>`));
   const stats = levelBox("lv", d.stats, "90/90", d.names), first = d.stats[0], top = d.stats.find(([l]) => l === "90/90");
@@ -222,12 +228,12 @@ async function character(c, tab) {
       + box("Passives", d.passives.map((p) => `<h4>${p.u ? `<span class="w-no">${p.u}</span> ` : ""}${esc(p.n)}</h4>${upgraded(p)}`).join('<hr class="w-rule">')),
     constellations: () => box("Constellations", `<div class="w-cons">${d.cons.map((x, i) => `<div class="w-con"><h4><span class="w-no">C${i + 1}</span>${esc(x.n)}</h4>${upgraded(x)}</div>`).join("")}</div>`),
   };
-  const row = (list) => (o) => { const es = list(o); return { icons: es.map((e) => pic(e.t ?? e.i)), names: es.map((e) => e.n), gap: o.gap, worn: o.worn, note: onSet(o) }; };
+  const row = (list) => (o) => { const es = list(o); return { icons: es.every((e) => e.plain) ? [""] : es.filter((e) => !e.plain).map((e) => pic(e.t ?? e.i)), names: es.map((e) => e.n), gap: o.gap, worn: o.worn, note: onSet(o) }; };
   return {
     title: c.n,
     card: async () => ({
       name: c.n, color: elementColor(c.e), tags: [icon(c.e), icon(c.w)], label: `${cap(c.e)} · ${cap(c.w)}${role ? ` · ${ROLE[role]}` : ""}`, splash: pic(c.a), face: c.f, mark: `images/wiki/mark-${c.e}.webp`, url: `gi.analytics.moe/wiki/characters/${c.k}`, mates: mates.slice(0, 5).map(row((o) => [o.k])),
-      weapons: picks.map((o) => ({ ...row(() => [o.k])(o), names: [`${o.k.n} R${o.refine}`] })), sets: sets.slice(0, 5).map(row(setsOf)), cons: (cons[$("#cons-team")?.value ?? 0]?.rows ?? []).map((r) => [r.cons, r.run.dps.mean]), subs: subs.slice(0, 6).map(([k, v]) => [{ em: "EM", er: "ER" }[k] ?? SUBSTATS[k], v]),
+      weapons: picks.map((o) => ({ ...row(() => [o.k])(o), names: [`${o.k.n} R${o.refine}`] })), sets: sets.slice(0, 5).map(row((o) => parts(setsOf(o)))), cons: (cons[$("#cons-team")?.value ?? 0]?.rows ?? []).map((r) => [r.cons, r.run.dps.mean]), subs: subs.slice(0, 6).map(([k, v]) => [{ em: "EM", er: "ER" }[k] ?? SUBSTATS[k], v]),
       ...(runs[0] ? unitSlices(await prefetch(runs[0].file), runs[0].members.findIndex(is)) : { cat: [] }), stats: d.names.map((n, i) => [n, typeof top[i + 1] === "number" ? int(top[i + 1]) : top[i + 1]]),
       runs: runs.slice(0, 5).map((t, i) => ({ dps: t.dps.mean, base: !i, faces: t.members.map((m) => ({ src: pic(T.char[m.key]?.t), color: elementColor(T.char[m.key]?.e ?? "physical"), cons: m.cons })) })),
     }),

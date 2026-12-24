@@ -58,7 +58,10 @@ async function paint(d) {
   const tall = (r) => r.names.length > 1 || Boolean(r.note);
   const row = (left, y, r) => { // one option; a pair of sets or a note takes two lines
     const h = tall(r) ? 38 : 31, mid = y + h / 2; let at = left + 10;
-    for (const i of r.icons) { picture(i, at, mid - 11, 22, 5); at += 26; }
+    for (const i of r.icons) { // no picture: two 2-pieces that go by their stats
+      if (i) picture(i, at, mid - 11, 22, 5); else { g.beginPath(); g.roundRect(at, mid - 11, 22, 22, 5); g.fillStyle = "rgba(255, 255, 255, .08)"; g.fill(); write("2+2", at + 11, mid + 0.5, `700 9px ${MONO}`, MUTED, { align: "center" }); }
+      at += 26;
+    }
     at += 3;
     const value = r.gap > -0.0005 && r.gap < 0.0005 ? "0%" : `${r.gap > 0 ? "+" : ""}${(r.gap * 100).toFixed(1)}%`, room = left + 276 - at - (r.worn ? 44 : 0);
     const lines = [...r.names.map((n, i) => (i < r.names.length - 1 ? `${n} +` : n)), ...(r.note ? [r.note] : [])], fits = (px) => { g.font = `600 ${px}px ${SANS}`; return lines.every((l) => g.measureText(l).width <= room); };

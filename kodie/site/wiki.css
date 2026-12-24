@@ -162,6 +162,7 @@
 .w-item { display: flex; align-items: center; gap: 9px; padding: 6px 0; border-top: 1px solid var(--grid-line); text-decoration: none; font-size: 13.5px; }
 .w-item:first-of-type { border-top: 0; }
 .w-item img { flex: none; width: 24px; height: 24px; border-radius: 6px; object-fit: contain; background: color-mix(in oklab, var(--tint, var(--text-dim)) 30%, var(--bg-subcard)); }
+.w-two { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--border-main); border-radius: 6px; background: var(--bg-subcard); color: var(--text-muted); font: 700 9.5px var(--mono); letter-spacing: -.04em; } .w-item u { display: inline-block; text-decoration: none; } .w-cg-team .w-two { width: 18px; height: 18px; border-radius: 4px; font-size: 8px; }
 .w-item span { min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
 .w-item a { text-decoration: none; }
 .w-item b { margin-left: auto; font: 700 12.5px var(--mono); color: var(--c-orange); }

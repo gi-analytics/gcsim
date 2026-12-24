@@ -1,7 +1,7 @@
 // node --test kodie/tools/build-wiki.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { abyss, character, clean, enemy, fill, monthAfter, slug, stygian, stygianEnd, theater, traits, wanted, weapon } from "./build-wiki.mjs";
+import { abyss, character, clean, enemy, fill, monthAfter, plainStat, slug, stygian, stygianEnd, theater, traits, wanted, weapon } from "./build-wiki.mjs";
 
 test("game text becomes {kind|text}, and nothing raw is left", () => {
   assert.equal(clean("<color=#FFD780FF>Normal Attack</color>\\nDeals <color=#FFACFFFF>Electro DMG</color>."), "{h|Normal Attack}\nDeals {electro|Electro DMG}.");
@@ -50,6 +50,12 @@ test("Vivid Notions at level 90: 674 ATK, 44.1% CRIT DMG; one text per refinemen
     ascension: Object.fromEntries([1, 2, 3, 4, 5, 6].map((a) => [a, { fight_prop_base_attack: 186.7 }])), refinement: { 1: { name: "P", desc: "a" }, 2: { name: "P", desc: "b" } } });
   assert.deepEqual(w.stats.at(-1), ["90/90", 674, "44.1%"]);
   assert.deepEqual(w.texts, ["a", "b"]);
+});
+
+test("a 2-piece bonus that is only a stat is named by it", () => {
+  assert.deepEqual(["ATK +18%.", "Increases Elemental Mastery by 80.", "Cryo DMG Bonus +15%", "Gain a 15% Geo DMG Bonus.", "Plunging Attack DMG increased by 25%.", "Physical DMG is increased by 25%.", "Physical DMG +25%", "Increases Elemental Skill DMG by 20%.", "Character Healing Effectiveness +15%", "Max HP increased by 1,000."].map(plainStat),
+    ["ATK +18%", "EM +80", "Cryo DMG +15%", "Geo DMG +15%", "Plunging Attack DMG +25%", "Physical DMG +25%", "Physical DMG +25%", "Skill DMG +20%", "Healing Bonus +15%", "HP +1,000"]);
+  assert.deepEqual([undefined, "While the equipping character is in Nightsoul's Blessing and is on the field, their DMG dealt is increased by 15%.", "When a nearby party member triggers a Nightsoul Burst, the equipping character regenerates 6 Elemental Energy."].map(plainStat), [null, null, null]);
 });
 
 test("enemies list each resistance set once, the Archive entry first", () => {
