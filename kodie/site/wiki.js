@@ -5,7 +5,7 @@ import { DATA_BASE, loadData } from "./config.js";
 import { shell, setPage } from "./shell.js";
 import { copy, esc, int } from "./cards.js";
 import { drawUnit, prefetch, unitHtml, unitSlices } from "./breakdown.js";
-import { DEFAULT_PRESET, onePerTeam, passes } from "./presets.js";
+import { consGroups, DEFAULT_PRESET, onePerTeam, passes } from "./presets.js";
 import { elementColor, openShare } from "./share.js";
 
 const BASE = `${DATA_BASE}wiki/`;
@@ -97,6 +97,18 @@ function options(runs, keyOf) {
 }
 const gap = (v) => (Math.abs(v) < 0.0005 ? '<b class="top">0%</b>' : `<b${v > 0 ? ' class="up"' : ""}>${v > 0 ? "+" : ""}${(v * 100).toFixed(1)}%</b>`);
 // A weapon can wear another set than the run (gear.json): the better of the two for it.
+// Constellation gain: the same team and gear at each level that has a run. Only with a run at C0 or the default level.
+const consBody = (T, g) => {
+  const [c, m] = [T.char[g.member.key], g.member], base = g.rows[0].run.dps.mean, prev = g.rows.length > 2, none = '<b class="top">—</b>';
+  const face = (x) => `<img class="face" src="${pic(T.char[x.key]?.t)}" alt="" style="--tint:${elColor(T.char[x.key]?.e ?? "physical")}">${esc(T.name(x.key))}`, gear = (e) => (e ? `<img src="${pic(e.i)}" alt="${esc(e.n)}" title="${esc(e.n)}">` : "");
+  return `<div class="w-cg-team"><span>${face(m)}${gear(T.weapon[m.weapon?.key])}<small>R${m.weapon?.refine ?? 1}</small>${Object.keys(m.sets ?? {}).map((k) => gear(T.set[k])).join("")}</span>${g.run.members.filter((x) => x !== m).map((x) => `<span>${face(x)}<small>C${x.cons}R${x.weapon?.refine ?? 1}</small></span>`).join("")}</div>
+    <div class="w-cg-row head"><span></span>${prev ? "<i>vs prev</i>" : ""}<i>vs base</i></div>${g.rows.map((r, i) => `<a class="w-cg-row" href="/tc.html?result=${encodeURIComponent(r.run.file)}" title="${esc(`${c?.n ?? ""} C${r.cons}`)}"><span><em>C${r.cons}</em>${int(r.run.dps.mean)}</span>${prev ? (i ? gap(r.run.dps.mean / g.rows[i - 1].run.dps.mean - 1) : none) : ""}${i ? gap(r.run.dps.mean / base - 1) : none}</a>`).join("")}`;
+};
+const consCard = (T, groups) => {
+  if (!groups.length) return "";
+  const seen = {}, names = groups.map((g) => { const n = g.run.members.filter((x) => x !== g.member).map((x) => `${T.name(x.key)} C${x.cons}R${x.weapon?.refine ?? 1}`).join(" · "); seen[n] = (seen[n] ?? 0) + 1; return seen[n] > 1 ? `${n} (${seen[n]})` : n; });
+  return box("Constellation gain", `<div id="cons-gain">${consBody(T, groups[0])}</div>`, groups.length > 1 ? `<select id="cons-team" aria-label="Team">${names.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join("")}</select>` : "");
+};
 const onSet = (o) => (o.on ? `with ${o.on.map((s) => s.n).join(" + ")}` : "");
 const itemRow = (section, list, o, tint, tag) => `<div class="w-item" style="--tint:${tint}">${list.map((e) => img(e.t ?? e.i)).join("")}<span>${list.map((e) => `<a href="/wiki/${section}/${e.k}" title="${esc(e.n)}">${esc(e.n)}</a>`).join(" + ")}${o.how || o.on ? `<i>${esc([o.how, onSet(o)].filter(Boolean).join(" · "))}</i>` : ""}</span>${o.refine ? `<small>R${o.refine}</small>` : ""}${tag && o.worn ? "<small>worn</small>" : ""}${gap(o.gap)}</div>`;
 const optionCard = (title, rows, note = "vs peak") => (rows.length ? box(title, rows.slice(0, 5).join(""), `<small>${note}</small>`) : "");
@@ -172,6 +184,7 @@ async function character(c, tab) {
   // One role without runs: no switch. Otherwise the asked one, else the stronger.
   const role = !both || !peak("dps") || !peak("support") ? "" : both[new URLSearchParams(location.search).get("as")] ? new URLSearchParams(location.search).get("as") : peak("dps") >= peak("support") ? "dps" : "support";
   const { runs, note } = role ? both[role] : pick();
+  const cons = consGroups(T.all.filter((t) => t.members.some(is) && (!role || is(t.members[0]) === (role === "dps"))), is);
   const q = query({ beta: wantBeta(c) ? "" : null });
   const mates = runs.length ? options(runs, (t) => t.members.map((m) => T.char[m.key]).filter((x) => x && x !== c)) : [];
   // Gear is compared by sims in the character's best team (gear.json). Without them there are no gear cards.
@@ -190,11 +203,11 @@ async function character(c, tab) {
   const subs = (lab?.subs ?? []).filter(([, v]) => v > 0.0005);
   const weaponRows = (list) => list.map((o) => itemRow("weapons", [o.k], o, RARE[o.k.r], true)).join("");
   const bestRuns = () => box("Best runs", runs.slice(0, 5).map((t, i) => runRow(T, t, i)).join(""), `<small>${note}</small>`);
-  const overview = () => (runs.length ? (lab ? bestRuns() : "") + `${other ? `<p class="w-text muted">Weapons, sets and substats tested in ${esc(other)}</p>` : ""}<div class="${lab ? `w-cols${subs.length ? "" : " three"}` : "w-duo"}">${lab ? "" : bestRuns()}${
+  const overview = () => (runs.length ? (lab ? bestRuns() + consCard(T, cons) : "") + `${other ? `<p class="w-text muted">Weapons, sets and substats tested in ${esc(other)}</p>` : ""}<div class="${lab ? `w-cols${subs.length ? "" : " three"}` : "w-duo"}">${lab ? "" : bestRuns()}${
     optionCard("Best teammates", mates.map((o) => itemRow("characters", [o.k], o, elColor(o.k.e))))}${
     picks.length ? box("Top Weapons", `<div id="picks">${weaponRows(picks)}</div>${weapons.length > picks.length ? `<button type="button" class="btn w-all" aria-expanded="false" aria-controls="picks">show all ${weapons.length}</button>` : ""}`, "<small>vs run build</small>") : ""}${
     optionCard("Top Artifact sets", sets.map((o) => itemRow("artifacts", setsOf(o), o, RARE[setsOf(o)[0].r], true)), "vs run build")}${
-    subs.length ? box("Substat value", subs.map(([k, v]) => `<div class="w-item"><span>${SUBSTATS[k]}</span><b class="up">+${(v * 100).toFixed(2)}%</b></div>`).join(""), "<small>per roll</small>") : ""}</div><div class="w-unit" id="unit">${unitHtml()}</div>`
+    subs.length ? box("Substat value", subs.map(([k, v]) => `<div class="w-item"><span>${SUBSTATS[k]}</span><b class="up">+${(v * 100).toFixed(2)}%</b></div>`).join(""), "<small>per roll</small>") : ""}</div>${lab ? "" : consCard(T, cons)}<div class="w-unit" id="unit">${unitHtml()}</div>`
     : box("Best runs", `<p class="w-text muted">No runs yet.</p>`));
   const stats = levelBox("lv", d.stats, "90/90", d.names), first = d.stats[0], top = d.stats.find(([l]) => l === "90/90");
   const panes = {
@@ -218,7 +231,8 @@ async function character(c, tab) {
       + `<div class="w-tabs"><nav aria-label="${esc(c.n)}">${TABS.map(([k, l]) => `<a class="w-tab" href="/wiki/characters/${c.k}${k ? `/${k}` : ""}${q}"${k === now ? ' aria-current="page"' : ""}>${esc(l)}</a>`).join("")}</nav><span class="w-tools">${role && !now ? `<div class="seg" role="group" aria-label="Role">${Object.entries(ROLE).map(([k, l]) => `<button type="button" data-as="${k}" aria-pressed="${k === role}">${l}</button>`).join("")}</div>` : ""}${versions(c)}${shareCard}</span></div><div class="w-pane">${panes[now]()}</div>`,
     wire() {
       if (now === "stats") stats.wire();
-      const all = $(".w-all");
+      const all = $(".w-all"), team = $("#cons-team");
+      if (team) team.onchange = () => { $("#cons-gain").innerHTML = consBody(T, cons[team.value]); };
       if (all) all.onclick = () => { const open = all.getAttribute("aria-expanded") === "false", box = $("#picks"); all.setAttribute("aria-expanded", open); all.textContent = open ? "show less" : `show all ${weapons.length}`; box.classList.toggle("open", open); box.innerHTML = weaponRows(open ? weapons : picks); };
       const unit = $("#unit");
       if (unit) {
