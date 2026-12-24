@@ -129,7 +129,8 @@ func (c *char) c4OnHeal() {
 	lowestHPInd := c.Index()
 	lowestHP := c.CurrentHPRatio()
 	for i, char := range c.Core.Player.Chars() {
-		if char.CurrentHPRatio() < lowestHP {
+		// equal HP% stays equal: the ratios carry rounding errors of about 1e-16
+		if char.CurrentHPRatio() < lowestHP-1e-9 {
 			lowestHPInd = i
 			lowestHP = char.CurrentHPRatio()
 		}
