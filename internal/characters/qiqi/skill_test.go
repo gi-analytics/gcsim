@@ -16,8 +16,7 @@ import (
 	"github.com/genshinsim/gcsim/pkg/testhelper"
 )
 
-// The Herald of Frost is a gadget: it heals from its birth 7f after the press and every 5s, and its first hit freezes the
-// target, not Qiqi.
+// The Herald of Frost is a gadget: it heals from its birth 7f after the press and every 5s. The cast hit is Qiqi's own attack, so it freezes her too (0.05s + 0.06s).
 func TestHeraldHealsAndFirstHit(t *testing.T) {
 	c, _ := core.New(core.Opt{Seed: 1})
 	c.Flags.EnableHitlag = true
@@ -51,12 +50,16 @@ func TestHeraldHealsAndFirstHit(t *testing.T) {
 	if err := c.Player.Exec(action.ActionSkill, keys.Qiqi, nil); err != nil {
 		t.Fatal(err)
 	}
+	frozen := 0
 	for f := 1; f <= 1000; f++ {
 		c.F++
 		c.Tick()
-		if f <= skillHitmark+2 && c.Player.ByIndex(idx).FramePausedOnHitlag() {
-			t.Fatalf("Qiqi frozen by the Herald's hit at %df", f)
+		if f <= skillHitmark+20 && c.Player.ByIndex(idx).FramePausedOnHitlag() {
+			frozen++
 		}
+	}
+	if frozen < 6 || frozen > 7 {
+		t.Errorf("Qiqi frozen for %df by her cast hit, want 7f", frozen)
 	}
 	if !hit {
 		t.Fatal("the Herald's first hit did not land")

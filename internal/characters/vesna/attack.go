@@ -13,13 +13,15 @@ import (
 
 const normalHitNum = 6
 
-// Normal Attack frames: action length (every next action, before hitlag: impact hitlag extends it), hit marks and Wind Pinion summons (frames from the press),
-// and impact hitlag (halt seconds; factor 0.01, defense-halted).
+// Normal Attack frames before her own hit freezes: the first frame of the next Normal or Charged Attack and of everything else (Skill, Burst and swap open with
+// the last hit or Wind Pinion), hit marks and Wind Pinion summons (frames from the press), and impact hitlag (halt seconds; factor 0.01, defense-halted).
+// N3 and N4 follow the attack before them 0.01 into their clips, so their marks come 2.46f and 2.2f sooner.
 var (
 	attackFrames   [][]int
-	attackLength   = []int{24, 23, 28, 34, 34, 48}
-	attackHitmarks = [][]float64{{11}, {17.5}, {10.8, 21.6}, {22.8}, {19.8}, {28}}
-	attackPinions  = [][]float64{{10.1}, {14.3}, {8.6, 21.2}, {18.3}, {12.3}, {0, 14.4, 28.8}}
+	attackChain    = []int{12, 31, 21, 27, 35, 49}
+	attackRest     = []int{11, 18, 20, 21, 20, 29}
+	attackHitmarks = [][]float64{{11}, {17.5}, {10.8 - 2.46, 21.6 - 2.46}, {22.8 - 2.2}, {19.8}, {28}}
+	attackPinions  = [][]float64{{10.1}, {14.3}, {8.6 - 2.46, 21.2 - 2.46}, {18.3 - 2.2}, {12.3}, {0, 14.4, 28.8}}
 	attackHitlag   = []float64{0.05, 0.05, 0.03, 0.02, 0.03, 0.08}
 	attack         = [][]float64{attack1, attack2, attack3, attack4, attack5, attack6}
 )
@@ -27,7 +29,7 @@ var (
 func init() {
 	attackFrames = make([][]int, normalHitNum)
 	for i := range normalHitNum {
-		attackFrames[i] = frames.InitAbilSlice(attackLength[i])
+		attackFrames[i] = cancels(attackRest[i], map[action.Action]int{action.ActionAttack: attackChain[i], action.ActionCharge: attackChain[i]})
 	}
 }
 
@@ -67,11 +69,12 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 		ai.Element = attributes.Anemo
 	}
 	for _, mark := range attackHitmarks[n] {
-		hit := frame(mark)
-		c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 2), hit, hit)
+		c.QueueCharTask(func() {
+			c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 2), 0, 0)
+		}, frame(mark))
 	}
 	if mode {
-		c.queuePinions(attackPinions[n], float64(attackLength[n]))
+		c.queuePinions(attackPinions[n], float64(attackRest[n]))
 	}
 
 	defer c.AdvanceNormalIndex()
@@ -79,7 +82,7 @@ func (c *char) Attack(p map[string]int) (action.Info, error) {
 	return action.Info{
 		Frames:          frames.NewAttackFunc(c.Character, attackFrames),
 		AnimationLength: attackFrames[n][action.InvalidAction],
-		CanQueueAfter:   attackLength[n],
+		CanQueueAfter:   attackRest[n],
 		State:           action.NormalAttackState,
 	}, nil
 }
@@ -92,7 +95,7 @@ func (c *char) queuePinions(at []float64, length float64) {
 		if f > length {
 			continue
 		}
-		c.Core.Tasks.Add(func() {
+		c.QueueCharTask(func() {
 			if token != c.modeToken || !c.inMode() {
 				return
 			}

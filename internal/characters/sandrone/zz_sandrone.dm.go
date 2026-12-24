@@ -15,7 +15,7 @@ import (
 func init() {
 	core.RegisterCharFunc(keys.Sandrone, NewChar)
 	paramsFor := map[action.Action][]string{
-		action.ActionCharge: {"beams", "frames", "n0"},
+		action.ActionCharge: {"beams", "frames", "hold", "n0"},
 		action.ActionSkill:  {"travel"},
 	}
 	validation.RegisterCharParamValidationFunc(keys.Sandrone, func(a action.Action, keys []string) error {

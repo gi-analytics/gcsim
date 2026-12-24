@@ -15,6 +15,7 @@ type (
 	// Status is basic mod for keeping track Status; usually affected by hitlag
 	Status struct {
 		modifier.Base
+		cooldown bool // see AddICD
 	}
 	AttackMod struct {
 		modifier.Base
@@ -49,11 +50,16 @@ type (
 // AddICD holds a cooldown of dur frames as a status: the effect can trigger again exactly dur frames later. A status is still
 // active on its last frame, so it lasts one frame less.
 func (c *CharWrapper) AddICD(key string, dur int, hitlag bool) {
-	c.AddStatus(key, max(dur-1, 0), hitlag)
+	c.addStatus(key, max(dur-1, 0), hitlag, true)
 }
 
 func (c *CharWrapper) AddStatus(key string, dur int, hitlag bool) {
+	c.addStatus(key, dur, hitlag, false)
+}
+
+func (c *CharWrapper) addStatus(key string, dur int, hitlag, cooldown bool) {
 	mod := Status{
+		cooldown: cooldown,
 		Base: modifier.Base{
 			ModKey: key,
 			Dur:    dur,

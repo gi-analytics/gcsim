@@ -32,6 +32,7 @@ var weaponMap = map[string]string{
 	"blackmarrowlantern":              "UI_EquipIcon_Catalyst_Ilmarinen_Awaken",
 	"blacktassel":                     "UI_EquipIcon_Pole_Noire_Awaken",
 	"bladeofatonement":                "UI_EquipIcon_Claymore_GlintstoneClaymore_Awaken",
+	"blazinglionfang":                 "UI_EquipIcon_Claymore_NatlanEventVennessa_Awaken",
 	"bloodsoakedruins":                "UI_EquipIcon_Pole_TummaLyhty_Awaken",
 	"bloodtaintedgreatsword":          "UI_EquipIcon_Claymore_Siegfry_Awaken",
 	"breezebornerefrain":              "UI_EquipIcon_Bow_Windtalker_Awaken",

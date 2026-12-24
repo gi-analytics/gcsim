@@ -20,7 +20,8 @@ func init() {
 	skillFrames = frames.InitAbilSlice(39)
 	skillFrames[action.ActionDash] = 14
 	skillFrames[action.ActionJump] = 14
-	skillFrames[action.ActionSwap] = 38
+	skillFrames[action.ActionBurst] = 37
+	skillFrames[action.ActionSwap] = 37
 }
 
 func (c *char) Skill(p map[string]int) (action.Info, error) {

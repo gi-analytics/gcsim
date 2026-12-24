@@ -91,6 +91,10 @@ func (s *Set) pc4() {
 		if !ok {
 			return
 		}
+		// a plunge's falling hit gives none (in game the ground impact still has the old count)
+		if atk.Info.AttackTag == attacks.AttackTagPlunge && atk.Info.Durability == 0 {
+			return
+		}
 		if s.char.StatusIsActive(info.icdStatus) {
 			return
 		}

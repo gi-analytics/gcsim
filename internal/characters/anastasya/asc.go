@@ -27,8 +27,8 @@ const (
 	jubileeKey   = "anastasya-stellar-base"
 )
 
-// memberSealed: Love seals Anastasya (logical IsSealed until 8s after the handler ends or Triumph), Honor seals the
-// teammates (until 8s after Doom frees them or the seal ends).
+// memberSealed: Love seals Anastasya (until 8s after her seal is full, or after the handler ends or Triumph if it never is), Honor
+// seals the teammates (until 8s after Doom is ready or the seal ends).
 func (c *char) memberSealed(i int) bool {
 	if i == c.Index() {
 		return c.Core.F < c.sharingEnd
@@ -117,8 +117,8 @@ func (c *char) jubileeInit() {
 }
 
 // A4 Lament for the Lost: the Polestar Field grants 1 stack at creation and +1 at every later grant (5s buff);
-// a new Stellar Vortex starts at Level 2 (3 stacks) once per 1s; every Stellar Swirl contribution multiplier gains
-// +0.1 and every direct Stellar Swirl hit deals x1.1.
+// a new Stellar Vortex starts at Level 2 (3 stacks) once per 1s; every Stellar Swirl contribution multiplier and every direct
+// Stellar Swirl hit is x1.1.
 func (c *char) a4Init() {
 	if c.Base.Ascension < 4 {
 		return

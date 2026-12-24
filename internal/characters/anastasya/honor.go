@@ -68,8 +68,8 @@ var doomPresses = []doomPress{
 	{nil, 84, always, 110, 110, 105},
 }
 
-// Doom stage 1's Cryo application: hits 1 and 3 of 5 (V3; the earlier data listed all 5).
-var doomCryoApplies = []bool{true, false, true, false, false}
+// Doom stage 1's five Cryo hits have an ICD tag of their own in the default group (3 hits / 2.5s), so the first and the fourth apply Cryo.
+var doomCryoApplies = []bool{true, false, false, true, false}
 
 func (c *char) blessed() bool { return c.Core.F < c.blessingEnd }
 
@@ -270,11 +270,18 @@ func (c *char) stopHandler() {
 	}
 }
 
-// gainSeal: Evernight's seal value; Doom becoming ready also ends C6's free press.
+// gainSeal: Evernight's seal value; Doom becoming ready ends C6's free press and the teammates' Sealed state (8s later). A Doom press only lets one of them swap
+// in again.
 func (c *char) gainSeal(add float64) {
 	c.honorValue = min(honorSealMax, c.honorValue+add)
-	if c.honorValue >= honorDoomReady-1e-9 {
-		c.c6ReadyEnd = never
+	if c.honorValue < honorDoomReady-1e-9 {
+		return
+	}
+	c.c6ReadyEnd = never
+	for _, i := range c.teammates() {
+		if c.sealedEnd[i] == always {
+			c.sealedEnd[i] = c.Core.F + sharingTailSecs*60
+		}
 	}
 }
 
@@ -358,7 +365,6 @@ func (c *char) doom(p map[string]int) (action.Info, error) {
 		c.stellarHit(fmt.Sprintf("Doom %v-Hit", press), ssc[lvl], ssw[lvl], false, c.c2HonorMult(), 0)
 		if target >= 0 && c.frozenEnd[target] == always {
 			c.frozenEnd[target] = c.Core.F + 6
-			c.sealedEnd[target] = c.Core.F + 6 + sharingTailSecs*60
 		}
 		if press == 3 {
 			c.stopHandler()

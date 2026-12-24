@@ -23,7 +23,7 @@ func init() {
 	burstFrames = frames.InitAbilSlice(148)
 	burstFrames[action.ActionDash] = 115 // sheet assumed wrong dash frames
 	burstFrames[action.ActionJump] = 115
-	burstFrames[action.ActionSwap] = 24
+	burstFrames[action.ActionSwap] = 23
 }
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {

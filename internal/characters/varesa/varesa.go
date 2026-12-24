@@ -21,6 +21,7 @@ type char struct {
 	a1Atk             float64
 	a4Stacks          *stacks.MultipleRefreshNoRemove
 	usedShortBurst    bool
+	c4Kick            bool // the last Burst started in Fiery Passion or Apex Drive
 }
 
 func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) error {

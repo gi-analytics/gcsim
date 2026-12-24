@@ -18,17 +18,25 @@ var (
 const (
 	skillPressHitmark = 5  // release
 	skillHoldHitmark  = 29 // release
+
+	// The Hold launches its paws wider than the Press, so they fly 7f longer: the first one lands at 41f (counted 41 / 41 / 40f).
+	skillHoldFlight = 7
 )
 
 func init() {
-	skillPressFrames = frames.InitAbilSlice(33) // Tap E -> N1 / E / Q
+	// counted in game, three trials each at 60 fps
+	skillPressFrames = frames.InitAbilSlice(34) // Tap E -> E
+	skillPressFrames[action.ActionAttack] = 33  // Tap E -> N1
+	skillPressFrames[action.ActionBurst] = 33   // Tap E -> Q
 	skillPressFrames[action.ActionDash] = 11    // Tap E -> D
 	skillPressFrames[action.ActionJump] = 11    // Tap E -> J
 	skillPressFrames[action.ActionSwap] = 16    // Tap E -> Swap
 
-	skillHoldFrames = frames.InitAbilSlice(35) // Hold E -> N1 / E / Q
-	skillHoldFrames[action.ActionDash] = 29    // Hold E -> D
-	skillHoldFrames[action.ActionJump] = 29    // Hold E -> J
+	skillHoldFrames = frames.InitAbilSlice(49) // Hold E -> E
+	skillHoldFrames[action.ActionAttack] = 36  // Hold E -> N1
+	skillHoldFrames[action.ActionBurst] = 37   // Hold E -> Q
+	skillHoldFrames[action.ActionDash] = 31    // Hold E -> D
+	skillHoldFrames[action.ActionJump] = 31    // Hold E -> J
 	skillHoldFrames[action.ActionSwap] = 23    // Hold E -> Swap: the paws still leave at 29f
 }
 
@@ -77,7 +85,7 @@ func (c *char) skillPress() (action.Info, error) {
 
 func (c *char) skillHold() (action.Info, error) {
 	c.QueueCharTask(c.revelationOnSkill, revelationDelay)
-	c.pawsPewPew(skillHoldHitmark, c.skillTravel, holdPawDelays)
+	c.pawsPewPew(skillHoldHitmark, c.skillTravel+skillHoldFlight, holdPawDelays)
 
 	c.QueueCharTask(func() {
 		c.SetCD(action.ActionSkill, 900)

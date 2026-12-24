@@ -76,7 +76,7 @@ func TestC1FollowsTheClouds(t *testing.T) {
 	}
 }
 
-// The Swirl bonus outlives Dreamdrifter by 0.7s and the party EM by 0.25s, also when a second press ends it.
+// The Swirl bonus and the party EM outlive Dreamdrifter by 0.7s, also when a second press ends it, but not past the moment she leaves the field.
 func TestBuffsOutliveTheDrift(t *testing.T) {
 	c, ch, _, run := floating(t, 0)
 	bonus := func() float64 { return ch.ReactBonus(info.AttackInfo{AttackTag: attacks.AttackTagSwirlCryo}) }
@@ -91,21 +91,22 @@ func TestBuffsOutliveTheDrift(t *testing.T) {
 		t.Fatalf("no bonus during the drift: %v %v", during, share)
 	}
 	press(t, c) // ends the drift
-	run(14)
-	if em() != share {
-		t.Errorf("party EM gone %df after the drift", 14)
+	run(41)
+	if math.Abs(em()-share) > 1e-9 || math.Abs(bonus()-during) > 1e-9 {
+		t.Errorf("41f after the drift: party EM %v, Swirl bonus %v; during it %v and %v", em(), bonus(), share, during)
 	}
 	run(1)
-	if em() != 0 {
-		t.Errorf("party EM still up 15f after the drift")
+	if em() != 0 || bonus() != 0 {
+		t.Errorf("42f after the drift: party EM %v, Swirl bonus %v, want none", em(), bonus())
 	}
-	run(26)
-	if math.Abs(bonus()-during*ch.Stat(attributes.EM)/(ch.Stat(attributes.EM)+share)) > 1e-9 {
-		t.Errorf("Swirl bonus %v 41f after the drift, %v during it", bonus(), during)
-	}
-	run(1)
-	if bonus() != 0 {
-		t.Errorf("Swirl bonus still up 42f after the drift")
+	run(skillCd) // the next float
+	press(t, c)
+	run(60)
+	press(t, c)
+	run(10)
+	c.Events.Emit(event.OnCharacterSwap, ch.Index(), 1) // she leaves 10f after the end
+	if em() != 0 || bonus() != 0 {
+		t.Errorf("after leaving the field: party EM %v, Swirl bonus %v, want none", em(), bonus())
 	}
 }
 

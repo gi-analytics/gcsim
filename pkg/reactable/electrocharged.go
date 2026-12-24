@@ -80,6 +80,7 @@ func (r *Reactable) TryAddEC(a *info.AttackEvent) bool {
 	// TODO: need to check if refresh ec triggers new tick immediately or not
 	if r.ecTickSrc == -1 {
 		r.ecTickSrc = r.core.F
+		r.ecLastHit = -1
 		r.core.QueueAttackWithSnap(
 			r.ecAtk,
 			r.ecSnapshot,
@@ -95,7 +96,6 @@ func (r *Reactable) TryAddEC(a *info.AttackEvent) bool {
 			// target should be first, then snapshot
 			n := args[0].(info.Target)
 			a := args[1].(*info.AttackEvent)
-			dmg := args[2].(float64)
 			// TODO: there's no target index
 			if n.Key() != r.self.Key() {
 				return
@@ -103,10 +103,8 @@ func (r *Reactable) TryAddEC(a *info.AttackEvent) bool {
 			if a.Info.AttackTag != attacks.AttackTagECDamage {
 				return
 			}
-			// ignore if this dmg instance has been wiped out due to icd
-			if dmg == 0 {
-				return
-			}
+			// an instance the 0.5s cooldown turned to 0 still uses up both auras: the cost hangs on the landed attack, not on damage
+			r.ecLastHit = r.core.F
 			// ignore if we no longer have both electro and hydro
 			if r.GetAuraDurability(info.ReactionModKeyElectro) < info.ZeroDur ||
 				r.GetAuraDurability(info.ReactionModKeyHydro) < info.ZeroDur {
@@ -155,6 +153,17 @@ func (r *Reactable) checkEC() {
 			Write("hydro", r.GetAuraDurability(info.ReactionModKeyHydro)).
 			Write("electro", r.GetAuraDurability(info.ReactionModKeyElectro))
 	}
+}
+
+// ecDriedUp: the Electro ran out by itself while Hydro is still there. The next tick then comes at once, unless the last one
+// was less than 0.5s ago (tested in game). Not when another reaction or a tick took the Electro.
+func (r *Reactable) ecDriedUp() {
+	if r.ecLastHit < 0 || r.core.F-r.ecLastHit <= 30 || r.auraBelow(info.ReactionModKeyHydro, info.ZeroDur) || !r.auraBelow(info.ReactionModKeyElectro, info.ZeroDur) {
+		return
+	}
+	r.core.Tasks.Add(func() {
+		r.core.QueueAttackWithSnap(r.ecAtk, r.ecSnapshot, combat.NewSingleTargetHit(r.self.Key()), 0)
+	}, 0)
 }
 
 func (r *Reactable) nextECTick(src int) func() {

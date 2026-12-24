@@ -29,10 +29,9 @@ const (
 )
 
 func init() {
-	skillFrames = frames.InitAbilSlice(43)
+	skillFrames = frames.InitAbilSlice(41)
 	skillFrames[action.ActionDash] = 14
 	skillFrames[action.ActionJump] = 16
-	skillFrames[action.ActionSwap] = 42
 
 	skillRecastFrames = frames.InitAbilSlice(37)
 	skillRecastFrames[action.ActionAttack] = 36

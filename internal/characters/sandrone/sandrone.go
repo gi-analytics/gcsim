@@ -11,7 +11,10 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/player/character"
 )
 
-const maxDecode = 1000
+const (
+	maxDecode       = 1000
+	overdriveDecode = 995 // Power Overdrive starts from 99.5
+)
 
 type fagioState int
 
@@ -35,18 +38,22 @@ type char struct {
 	caSrc                int
 	skillSrc             int
 	decodeReduceSrc      int
+	decayStop            int // the frame a Charged Attack's ExtraAttack starts: Decoding Power decays until then
+	beamGains            int
+	forceSrc             int // the beam's gain that sets Decoding Power to 100 after 0.25s; -1 when none is waiting
+	releasedAt           int
 	currFagio            fagioState
 	// decode values are stored as 10x the actual value to avoid floating point errors
 	a1DecreasedDecode int
 	a1RefinedTactics  int
-	c1Src             int // the Charged Attack that renews C1's party bonus
-	c1BuffEnd         int
+	c1From            int // C1: the party's bonus lasts from here while the Charged Attack states do,
+	c1Until           int // at most until here
 	c2stacks          int
 	c6stacks          int
 }
 
 func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) error {
-	c := char{}
+	c := char{forceSrc: -1, releasedAt: -1}
 	c.Character = tmpl.NewWithWrapper(s, w)
 
 	c.EnergyMax = 60

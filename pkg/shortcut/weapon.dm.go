@@ -59,6 +59,7 @@ var WeaponNameToKey = map[string]keys.Weapon{
 	"blackmarrowlantern":              keys.BlackmarrowLantern,
 	"blacktassel":                     keys.BlackTassel,
 	"bladeofatonement":                keys.BladeOfAtonement,
+	"blazinglionfang":                 keys.BlazingLionfang,
 	"bloodsoakedruins":                keys.BloodsoakedRuins,
 	"bloodsoaked":                     keys.BloodsoakedRuins,
 	"bloodtaintedgreatsword":          keys.BloodtaintedGreatsword,

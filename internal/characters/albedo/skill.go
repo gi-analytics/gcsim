@@ -16,11 +16,12 @@ var skillFrames []int
 const skillHitmark = 25
 
 func init() {
-	skillFrames = frames.InitAbilSlice(33) // E -> Q
-	skillFrames[action.ActionAttack] = 32  // E -> N1
-	skillFrames[action.ActionDash] = 29    // E -> D
-	skillFrames[action.ActionJump] = 28    // E -> J
-	skillFrames[action.ActionSwap] = 31    // E -> Swap
+	skillFrames = frames.InitAbilSlice(32)
+	skillFrames[action.ActionCharge] = 31 // E -> CA
+	skillFrames[action.ActionBurst] = 30  // E -> Q
+	skillFrames[action.ActionDash] = 29   // E -> D
+	skillFrames[action.ActionJump] = 28   // E -> J
+	skillFrames[action.ActionSwap] = 30   // E -> Swap
 }
 
 const (

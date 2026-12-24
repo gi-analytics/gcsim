@@ -39,13 +39,12 @@ func (c *char) c4() {
 	c.AddAttackMod(character.AttackMod{
 		Base: modifier.NewBase("varesa-c4", -1),
 		Amount: func(atk *info.AttackEvent, t info.Target) []float64 {
-			if atk.Info.AttackTag != attacks.AttackTagElementalBurst && atk.Info.Abil != kablamAbil {
-				return nil
+			// Volcano Kablam, or a Flying Kick that started in Fiery Passion or Apex Drive: the plain one enters Fiery Passion before it lands, but only
+			// gives Diligent Refinement
+			if atk.Info.Abil == kablamAbil || (atk.Info.AttackTag == attacks.AttackTagElementalBurst && c.c4Kick) {
+				return m
 			}
-			if !c.nightsoulState.HasBlessing() && !c.StatusIsActive(apexState) {
-				return nil
-			}
-			return m
+			return nil
 		},
 	})
 }
@@ -54,7 +53,8 @@ func (c *char) c4Burst() {
 	if c.Base.Cons < 4 {
 		return
 	}
-	if c.nightsoulState.HasBlessing() || c.StatusIsActive(apexState) {
+	c.c4Kick = c.nightsoulState.HasBlessing() || c.StatusIsActive(apexState)
+	if c.c4Kick {
 		return
 	}
 	c.AddStatus(c4Status, 15*60, true)

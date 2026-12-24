@@ -11,18 +11,17 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/info"
 )
 
-// Charged Attack: 50f before hitlag (every next action), hit at 30f, two Wind Pinions at 32.5f in Armed for Action.
-var chargeFrames []int
+// Charged Attack before her own hit freeze: hit at 30f, two Wind Pinions at 32.5f in Armed for Action. Skill, Burst and swap open with the last of them, a Normal
+// Attack at 56f.
+var chargeFrames, chargeModeFrames []int
 
-const (
-	chargeLength  = 50
-	chargeHitmark = 30
-)
+const chargeHitmark = 30
 
 var chargePinions = []float64{32.5, 32.5}
 
 func init() {
-	chargeFrames = frames.InitAbilSlice(chargeLength)
+	chargeFrames = cancels(chargeHitmark, map[action.Action]int{action.ActionAttack: 56})
+	chargeModeFrames = cancels(33, map[action.Action]int{action.ActionAttack: 56})
 }
 
 func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
@@ -47,15 +46,19 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 	if mode {
 		ai.Element = attributes.Anemo
 	}
-	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 2), chargeHitmark, chargeHitmark)
+	c.QueueCharTask(func() {
+		c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 2), 0, 0)
+	}, chargeHitmark)
+	f := chargeFrames
 	if mode {
-		c.queuePinions(chargePinions, chargeLength)
+		f = chargeModeFrames
+		c.queuePinions(chargePinions, float64(f[action.ActionSkill]))
 	}
 
 	return action.Info{
-		Frames:          frames.NewAbilFunc(chargeFrames),
-		AnimationLength: chargeFrames[action.InvalidAction],
-		CanQueueAfter:   chargeLength,
+		Frames:          frames.NewAbilFunc(f),
+		AnimationLength: f[action.InvalidAction],
+		CanQueueAfter:   f[action.ActionSkill],
 		State:           action.ChargeAttackState,
 	}, nil
 }

@@ -16,7 +16,12 @@ var burstFrames []int
 const burstHitmark = 82
 
 func init() {
-	burstFrames = frames.InitAbilSlice(110) // the 110f clip; its after-state takes every next action from the start
+	// counted in game, three trials each at 60 fps, without cancelling the camera move
+	burstFrames = frames.InitAbilSlice(115) // Q -> D
+	burstFrames[action.ActionJump] = 114    // Q -> J
+	burstFrames[action.ActionAttack] = 113  // Q -> N1
+	burstFrames[action.ActionSkill] = 113   // Q -> E
+	burstFrames[action.ActionSwap] = 112    // Q -> Swap
 }
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {
@@ -93,6 +98,10 @@ func (c *char) burstInit() {
 		}
 		// do nothing if talisman still on icd
 		if e.GetTag(talismanICDKey) > c.Core.F {
+			return
+		}
+		// it heals the dealer only while they are on the field (tested in game)
+		if atk.Info.ActorIndex != c.Core.Player.Active() {
 			return
 		}
 

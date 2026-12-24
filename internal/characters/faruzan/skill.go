@@ -104,7 +104,6 @@ func (c *char) pressurizedCollapse(pos info.Point) {
 		Durability: 25,
 		Mult:       vortexDmg[c.TalentLvlSkill()],
 	}
-	snap := c.Snapshot(&ai)
 
 	// A1:
 	// She can apply The Wind's Secret Ways' Perfidious Wind's Bale to opponents
@@ -114,10 +113,11 @@ func (c *char) pressurizedCollapse(pos info.Point) {
 		shredCb = applyBurstShredCb
 	}
 
+	// Faruzan herself carries out the attack when the vortex's timer ends, so it reads her stats of that moment (tested in game: "Pressurized Collapse does not
+	// snapshot").
 	c.Core.Tasks.Add(func() {
-		c.Core.QueueAttackLastWithSnap(
+		c.Core.QueueAttackLast(
 			ai,
-			snap,
 			combat.NewCircleHitOnTarget(pos, nil, 6),
 			c.makeC4Callback(),
 			shredCb,

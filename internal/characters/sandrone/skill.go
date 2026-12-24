@@ -36,6 +36,11 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 		travel = 10
 	}
 
+	// a waiting set to 100 happens now, before the A1 check and the 70 points
+	if c.forceSrc >= 0 {
+		c.fillDecode()
+	}
+
 	bonusMult := 1 + c.a1OnSkillBonusMult()
 
 	// the shots are 0.25s apart (15f and 30f after the press), not on one frame
@@ -62,8 +67,9 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	}
 
 	// Reduce by 70 on cast and then 10 every 0.1s
-	// The E flow lasts until its 0.1s ticks have moved the remaining Decoding Power into the Frost reduction (the last tick must land).
-	// N1 / E / Q (and the attack press that starts a CA) open at 0f. Dash / swap keep the fork locks.
+	// N1 / E can start at once; the Skill lasts until its 0.1s ticks have used the remaining Decoding Power (the last tick must land).
+	// The Burst comes 6f after the press, or after one tick (7f) while Decoding Power is left. An attack press that starts a CA waits
+	// until 25f (charge[n0=1]).
 	drain := 0
 	if left := c.decode - 700; left > 0 {
 		drain = (left+99)/100*6 + 1
@@ -86,6 +92,8 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 			switch next {
 			case action.ActionDash, action.ActionSwap, action.ActionJump:
 				return max(drain, skillFrames[next])
+			case action.ActionBurst:
+				return max(skillFrames[next], min(drain, 7))
 			}
 			return drain
 		},

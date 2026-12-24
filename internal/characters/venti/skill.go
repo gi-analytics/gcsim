@@ -20,7 +20,7 @@ func init() {
 	skillPressFrames[action.ActionAttack] = 22
 	skillPressFrames[action.ActionAim] = 22   // assumed
 	skillPressFrames[action.ActionSkill] = 22 // uses burst frames
-	skillPressFrames[action.ActionBurst] = 22
+	skillPressFrames[action.ActionBurst] = 20
 	skillPressFrames[action.ActionDash] = 22
 	skillPressFrames[action.ActionJump] = 22
 
@@ -45,7 +45,7 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	act := action.Info{
 		Frames:          frames.NewAbilFunc(skillPressFrames),
 		AnimationLength: skillPressFrames[action.InvalidAction],
-		CanQueueAfter:   skillPressFrames[action.ActionDash], // earliest cancel
+		CanQueueAfter:   skillPressFrames[action.ActionBurst], // earliest cancel
 		State:           action.SkillState,
 	}
 

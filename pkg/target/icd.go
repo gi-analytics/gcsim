@@ -62,6 +62,10 @@ func (t *Target) WillApplyEle(tag attacks.ICDTag, grp attacks.ICDGroup, char int
 }
 
 func (t *Target) GroupTagDamageMult(tag attacks.ICDTag, grp attacks.ICDGroup, char int) float64 {
+	// The attacker of Electro-Charged damage is the enemy that carries it, so its 0.5s count for all owners together (tested in game).
+	if tag == attacks.ICDTagECDamage {
+		char = 0
+	}
 	s := t.icdState(char, tag, grp)
 
 	// check if we need to start timer

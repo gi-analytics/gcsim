@@ -139,6 +139,9 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 }
 
 func (c *char) applyDreamDrifterEffect() {
+	// a new state replaces the drivers of the last one, with the mark that hangs on them
+	c.leftAfterDrift = false
+	c.DeleteStatus(dreamDrifterBuffKey)
 	c.AddStatus(dreamDrifterStateKey, dreamDrifterBaseDuration, true)
 
 	c.startCloudAttacks()
@@ -183,6 +186,8 @@ func (c *char) skillInit() {
 		}
 		if c.StatusIsActive(dreamDrifterStateKey) {
 			c.cancelDreamDrifterState()
+		} else {
+			c.leftAfterDrift = true
 		}
 		c.cloudSrc = -1 // the cloud driver can outlast Dreamdrifter by a moment
 	}, mizukiSwapOutKey)

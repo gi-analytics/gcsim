@@ -27,6 +27,7 @@ type Reactable struct {
 	ecAtk      info.AttackInfo // index of owner of next ec ticks
 	ecSnapshot info.Snapshot
 	ecTickSrc  int
+	ecLastHit  int // frame of the chain's last damage instance, -1 before the first
 	lcAtkOwner int // index of owner of next LC tick
 	// burning specific
 	burningAtk      info.AttackInfo
@@ -404,6 +405,8 @@ func (r *Reactable) Tick() {
 	//
 	// per frame then we have decay * (1 + 0.25 * (x/60))
 
+	ecElectro := r.ecTickSrc > -1 && !r.auraBelow(info.ReactionModKeyElectro, info.ZeroDur)
+
 	// Only live mods can have anything to decay (see live). The next live mod is looked up
 	// after each step because the depleted events can change the auras.
 
@@ -468,6 +471,9 @@ func (r *Reactable) Tick() {
 	// for ec we need to reset src if ec is gone
 	if r.ecTickSrc > -1 {
 		if r.auraBelow(info.ReactionModKeyElectro, info.ZeroDur) || r.auraBelow(info.ReactionModKeyHydro, info.ZeroDur) {
+			if ecElectro {
+				r.ecDriedUp()
+			}
 			r.ecTickSrc = -1
 		}
 	}

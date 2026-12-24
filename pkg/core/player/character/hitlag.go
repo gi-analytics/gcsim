@@ -5,6 +5,7 @@ import (
 	"math"
 
 	"github.com/genshinsim/gcsim/pkg/core/glog"
+	"github.com/genshinsim/gcsim/pkg/modifier"
 )
 
 func (c *CharWrapper) QueueCharTask(f func(), delay int) {
@@ -54,7 +55,7 @@ func (c *CharWrapper) ApplyHitlag(factor, dur float64) {
 	}
 
 	for i, v := range c.mods {
-		if v.AffectedByHitlag() && v.Expiry() != -1 && v.Expiry() > *c.f {
+		if c.hitlagExtends(v) {
 			mod := c.mods[i]
 			mod.Extend(mod.Key(), c.log, c.Index(), ext)
 			if c.debug {
@@ -70,6 +71,19 @@ func (c *CharWrapper) ApplyHitlag(factor, dur float64) {
 	}
 }
 
+// hitlagExtends: whether hitlag that starts now extends the mod. A cooldown held as a status (AddICD) runs through its last
+// frame, so hitlag on that frame still reaches it.
+func (c *CharWrapper) hitlagExtends(m modifier.Mod) bool {
+	if !m.AffectedByHitlag() || m.Expiry() == -1 || m.Expiry() < *c.f {
+		return false
+	}
+	if m.Expiry() > *c.f {
+		return true
+	}
+	s, ok := m.(*Status)
+	return ok && s.cooldown
+}
+
 // ApplyTimerHitlag extends the hitlag-affected mods and statuses like ApplyHitlag, but neither freezes the running
 // action nor its queued tasks: their frames already contain the hitlag.
 func (c *CharWrapper) ApplyTimerHitlag(factor, dur float64) {
@@ -80,7 +94,7 @@ func (c *CharWrapper) ApplyTimerHitlag(factor, dur float64) {
 	}
 	c.timerHitlagEnd = end
 	for i, v := range c.mods {
-		if v.AffectedByHitlag() && v.Expiry() != -1 && v.Expiry() > *c.f {
+		if c.hitlagExtends(v) {
 			c.mods[i].Extend(v.Key(), c.log, c.Index(), ext)
 		}
 	}

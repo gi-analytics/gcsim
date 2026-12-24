@@ -63,7 +63,7 @@ func TestHoldSwapsBeforeThePaws(t *testing.T) {
 		t.Fatal(err)
 	}
 	run(120)
-	if want := []int{34, 34, 37, 37, 37}; !slices.Equal(paws, want) {
+	if want := []int{41, 41, 44, 44, 44}; !slices.Equal(paws, want) {
 		t.Errorf("paws hit %v frames after the press, want %v", paws, want)
 	}
 }

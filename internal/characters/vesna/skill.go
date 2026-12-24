@@ -9,12 +9,21 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/info"
 )
 
-// Every Skill press (The Art of Victory, Windborne Sword) is 32f for every next action.
-var skillFrames []int
+// Frames from the press until what follows can start. The hit freezes of her own blades come on top.
+var (
+	artFrames []int
+	lvFrames  [3][]int
+)
 
 const (
-	skillLength = 32
-	skillHit    = 26
+	skillHit  = 26
+	lv3Length = 68 // the mode also ends here after the last Lv. 3
+
+	// hit freezes, seconds at factor 0.01: struck by her own animation, so they hold her too
+	lv2Halt             = 0.03
+	lv3Halt             = 0.03
+	transposeStrikeHalt = 0.04
+	transposeBladeHalt  = 0.03
 
 	// Windborne Sword hit frames from the press.
 	lv1Hit      = 4.8
@@ -39,7 +48,8 @@ var (
 )
 
 func init() {
-	skillFrames = frames.InitAbilSlice(skillLength)
+	artFrames = cancels(26, map[action.Action]int{action.ActionSwap: 39})
+	lvFrames = [3][]int{cancels(23, map[action.Action]int{action.ActionSwap: 24}), cancels(38, map[action.Action]int{action.ActionSwap: 40}), cancels(lv3Length, nil)}
 }
 
 func (c *char) Skill(p map[string]int) (action.Info, error) {
@@ -47,15 +57,17 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	if c.inTranspose() {
 		return c.transpose(), nil
 	}
+	f := artFrames
 	if c.inMode() {
 		c.windborne()
+		f = lvFrames[c.level-1]
 	} else {
 		c.artOfVictory()
 	}
 	return action.Info{
-		Frames:          frames.NewAbilFunc(skillFrames),
-		AnimationLength: skillFrames[action.InvalidAction],
-		CanQueueAfter:   skillLength,
+		Frames:          frames.NewAbilFunc(f),
+		AnimationLength: f[action.InvalidAction],
+		CanQueueAfter:   f[action.ActionSkill],
 		State:           action.SkillState,
 	}, nil
 }
@@ -107,25 +119,27 @@ func (c *char) windborne() {
 	c.level = min(c.level+1, 3)
 	c.gainStack()
 
-	strike := func(abil string, mult []float64, at float64) {
+	strike := func(abil string, mult []float64, at, halt float64) {
 		ai := info.AttackInfo{
-			ActorIndex: c.Index(),
-			Abil:       abil,
-			AttackTag:  attacks.AttackTagElementalArt,
-			ICDTag:     attacks.ICDTagVesnaMagicSword,
-			ICDGroup:   attacks.ICDGroupVesnaMagicSword,
-			StrikeType: attacks.StrikeTypeSlash,
-			Element:    attributes.Anemo,
-			Durability: 25,
-			Mult:       mult[c.TalentLvlSkill()],
+			ActorIndex:       c.Index(),
+			Abil:             abil,
+			AttackTag:        attacks.AttackTagElementalArt,
+			ICDTag:           attacks.ICDTagVesnaMagicSword,
+			ICDGroup:         attacks.ICDGroupVesnaMagicSword,
+			StrikeType:       attacks.StrikeTypeSlash,
+			Element:          attributes.Anemo,
+			Durability:       25,
+			Mult:             mult[c.TalentLvlSkill()],
+			HitlagHaltFrames: halt * 60,
+			HitlagFactor:     0.01,
 		}
 		c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 3), frame(at), frame(at), c.particleCB)
 	}
 	switch c.level {
 	case 1:
-		strike("Windborne Sword Lv. 1", lv1, lv1Hit)
+		strike("Windborne Sword Lv. 1", lv1, lv1Hit, 0)
 	case 2:
-		strike("Windborne Sword Lv. 2", lv2, lv2Hit)
+		strike("Windborne Sword Lv. 2", lv2, lv2Hit, lv2Halt)
 		c.queueBlade(lv2BladeHit, bladeLv2, 0, c.stint)
 	default:
 		for i, at := range lv3BladeHits {
@@ -137,15 +151,13 @@ func (c *char) windborne() {
 		}
 		c.lv3++
 		if c.lv3 >= c.lv3Max {
-			// The mode ends when she leaves this Lv. 3's state: the action's end, at most 1.205s.
-			c.exitAt = c.Core.F + frame(min(float64(skillLength), lv3ExitMax))
-			c.modeEnd = min(c.modeEnd, c.exitAt)
+			// The mode ends when she leaves this Lv. 3's state, on her own clock.
 			token := c.modeToken
-			c.Core.Tasks.Add(func() {
+			c.QueueCharTask(func() {
 				if token == c.modeToken {
 					c.exitMode()
 				}
-			}, c.exitAt-c.Core.F)
+			}, lv3Length)
 		}
 	}
 }
@@ -156,21 +168,23 @@ func (c *char) transpose() action.Info {
 	c.transposeUntil = -1
 	c.transposedNow = true
 	star := false
-	c.Core.Tasks.Add(func() { star = c.radiance() }, frame(transposeSwitch))
+	c.QueueCharTask(func() { star = c.radiance() }, frame(transposeSwitch))
 
 	ai := info.AttackInfo{
-		ActorIndex: c.Index(),
-		Abil:       "Windborne Sword: Transpose",
-		AttackTag:  attacks.AttackTagNone,
-		ICDTag:     attacks.ICDTagVesnaTranspose,
-		ICDGroup:   attacks.ICDGroupVesnaMagicSword,
-		StrikeType: attacks.StrikeTypeSlash,
-		Element:    attributes.Anemo,
-		Durability: 25,
-		Mult:       transposeStrikeMult,
+		ActorIndex:       c.Index(),
+		Abil:             "Windborne Sword: Transpose",
+		AttackTag:        attacks.AttackTagNone,
+		ICDTag:           attacks.ICDTagVesnaTranspose,
+		ICDGroup:         attacks.ICDGroupVesnaMagicSword,
+		StrikeType:       attacks.StrikeTypeSlash,
+		Element:          attributes.Anemo,
+		Durability:       25,
+		Mult:             transposeStrikeMult,
+		HitlagHaltFrames: transposeStrikeHalt * 60,
+		HitlagFactor:     0.01,
 	}
 	c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 3), frame(transposeStrike), frame(transposeStrike), c.particleCB)
-	c.Core.Tasks.Add(func() { c.landBlade(bladeTranspose, 0, star, c.stint) }, frame(transposeBlade))
+	c.QueueCharTask(func() { c.landBlade(bladeTranspose, 0, star, c.stint) }, frame(transposeBlade))
 	if c.inMode() {
 		c.queuePinions(transposePinion, transposeLength)
 	}
@@ -198,7 +212,12 @@ const (
 // queueBlade: a Spirit Blade summoned now (in field stint `stint`) that lands `at` frames later. It deals Stellar Swirl
 // DMG when Radiance: Stellar Swirl is active as it lands.
 func (c *char) queueBlade(at float64, kind bladeKind, index, stint int) {
-	c.Core.Tasks.Add(func() { c.landBlade(kind, index, c.radiance(), stint) }, frame(at))
+	land := func() { c.landBlade(kind, index, c.radiance(), stint) }
+	if kind == bladeLv3 || kind == bladeLv3Final { // struck by her own animation, the others by an object of their own
+		c.QueueCharTask(land, frame(at))
+		return
+	}
+	c.Core.Tasks.Add(land, frame(at))
 }
 
 func (c *char) landBlade(kind bladeKind, index int, ssw bool, stint int) {
@@ -219,8 +238,10 @@ func (c *char) landBlade(kind bladeKind, index int, ssw bool, stint int) {
 		ai.Abil, anemo, star = "Windborne Sword Lv. 2 Spirit Blade", lv2Blade, lv2BladeSSw
 	case bladeLv3:
 		ai.Abil, anemo, star = "Windborne Sword Lv. 3 Spirit Blade", lv3Blade, lv3BladeSSw
+		ai.HitlagHaltFrames, ai.HitlagFactor = lv3Halt*60, 0.01
 	case bladeLv3Final:
 		ai.Abil, anemo, star = "Windborne Sword Lv. 3 Spirit Blade Final Hit", lv3Final, lv3FinalSSw
+		ai.HitlagHaltFrames, ai.HitlagFactor = lv3Halt*60, 0.01
 	case bladeBurst:
 		ai.Abil, anemo, star = "Spirit Blade", burstBlade, burstBladeSSw
 		lvl = c.TalentLvlBurst()
@@ -235,6 +256,7 @@ func (c *char) landBlade(kind bladeKind, index int, ssw bool, stint int) {
 		ai.AttackTag = attacks.AttackTagNone
 		ai.ICDTag = attacks.ICDTagVesnaTranspose
 		ai.Mult = transposeBladeMult
+		ai.HitlagHaltFrames, ai.HitlagFactor = transposeBladeHalt*60, 0.01
 		particles = ssw
 	}
 	if anemo != nil {

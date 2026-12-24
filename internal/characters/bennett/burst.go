@@ -24,6 +24,7 @@ const (
 
 func init() {
 	burstFrames = frames.InitAbilSlice(53)
+	burstFrames[action.ActionSkill] = 52
 	burstFrames[action.ActionDash] = 49
 	burstFrames[action.ActionJump] = 50
 	burstFrames[action.ActionSwap] = 51

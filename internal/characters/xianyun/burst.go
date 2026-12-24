@@ -37,7 +37,7 @@ func init() {
 	burstFrames = frames.InitAbilSlice(103) // Q -> J
 	burstFrames[action.ActionAttack] = 101  // Q -> N1
 	burstFrames[action.ActionCharge] = 102  // Q -> CA
-	burstFrames[action.ActionSkill] = 101   // Q -> E
+	burstFrames[action.ActionSkill] = 100   // Q -> E
 	burstFrames[action.ActionDash] = 101    // Q -> D
 	burstFrames[action.ActionWalk] = 101    // Q -> Walk
 	burstFrames[action.ActionSwap] = 99     // Q -> Swap

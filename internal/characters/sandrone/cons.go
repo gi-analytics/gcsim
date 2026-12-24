@@ -1,6 +1,7 @@
 package sandrone
 
 import (
+	"math"
 	"slices"
 
 	"github.com/genshinsim/gcsim/pkg/core/action"
@@ -23,9 +24,6 @@ const (
 
 	// TODO: Get c6 hitmark
 	c6Hitmark = 3
-
-	c1BuffDur      = 120 // the party holds C1's bonus for 2s,
-	c1BuffInterval = 90  // renewed every 1.5s while the Charged Attack states last
 )
 
 // the first beam already has a stack so the 0.4 is never used
@@ -43,36 +41,29 @@ func (c *char) c1Init() {
 		char.AddReactBonusMod(character.ReactBonusMod{
 			Base: modifier.NewBase(c1Key, -1),
 			Amount: func(ai info.AttackInfo) float64 {
-				if c.Core.F >= c.c1BuffEnd || !ai.AttackTag.IsStellar() {
+				if !ai.AttackTag.IsStellar() || !c.c1Decoding() {
 					return 0
 				}
-
 				return 0.3
 			},
 		})
 	}
 }
 
-// c1OnCAStart gives the party C1's bonus when the attack begins, after its wind-up, and every 1.5s while the Charged Attack lasts. Each
-// time it holds for 2s, so it outlasts the Charged Attack by up to 2s.
+// c1OnCAStart: Decoding mode lasts from the start of ExtraAttack for as long as the Charged Attack states do. The bonus hangs on them and leaves no tail.
 func (c *char) c1OnCAStart(windup int) {
-	if c.Base.Cons < 1 {
-		return
-	}
-	src := c.Core.F
-	c.c1Src = src
-	c.Core.Tasks.Add(func() {
-		c.c1BuffEnd = c.Core.F + c1BuffDur
-		c.Core.Tasks.Add(func() { c.c1Refresh(src) }, c1BuffInterval)
-	}, windup)
+	c.c1From = c.Core.F + windup
+	c.c1Until = math.MaxInt
 }
 
-func (c *char) c1Refresh(src int) {
-	if c.c1Src != src || c.Core.Player.Active() != c.Index() || c.Core.Player.CurrentState() != action.ChargeAttackState {
-		return
-	}
-	c.c1BuffEnd = c.Core.F + c1BuffDur
-	c.Core.Tasks.Add(func() { c.c1Refresh(src) }, c1BuffInterval)
+// c1OnRelease: without a next action the Charged Attack states end chargeEndFrames after the release
+func (c *char) c1OnRelease() {
+	c.c1Until = c.Core.F + chargeEndFrames[action.InvalidAction] + 1
+}
+
+func (c *char) c1Decoding() bool {
+	return c.c1From > 0 && c.Core.F >= c.c1From && c.Core.F <= c.c1Until &&
+		c.Core.Player.Active() == c.Index() && c.Core.Player.CurrentState() == action.ChargeAttackState
 }
 
 func (c *char) c1DecoderGainDiv() int {

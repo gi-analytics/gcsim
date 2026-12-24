@@ -31,7 +31,11 @@ func (c *char) applyOrbital(duration, delay int) {
 			"next expected tick", src+40,
 		)
 	}
-	c.AddStatus(orbitalKey, duration, true)
+	// a Skill during the Burst leaves the Burst's longer swords alone
+	if c.StatusDuration(orbitalKey) < duration {
+		c.AddStatus(orbitalKey, duration, true)
+	}
+	c.a1(src)
 	c.Core.Log.NewEvent(
 		"orbital duration extended", glog.LogCharacterEvent, c.Index(),
 	).Write(

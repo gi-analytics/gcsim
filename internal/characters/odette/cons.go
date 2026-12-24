@@ -250,11 +250,11 @@ func (c *char) c4Init() {
 			radianceNone:
 			ai.Abil += stellarConductText
 			ai.AttackTag = attacks.AttackTagDirectStellarConduct
-			ai.Mult = 0.66
+			ai.Mult = 0.66 * c.a4StellarGlimmerMult()
 		case radianceStellarSwirl:
 			ai.Abil += stellarSwirlText
 			ai.AttackTag = attacks.AttackTagDirectStellarSwirl
-			ai.Mult = 0.99
+			ai.Mult = 0.99 * c.a4StellarGlimmerMult()
 		default:
 			return
 		}

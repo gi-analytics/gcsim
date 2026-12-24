@@ -17,9 +17,9 @@ const (
 	stellarSwirlText       = " (Stellar Swirl)"
 	dreamDrifterBuffKey    = "dreamdrifter-buff"
 	dreamDrifterBuffICDKey = "dreamdrifter-buff-icd"
-	// The swirl listener that sets the Vast Be the Dream mark outlives the Dreamdrifter state by 0.7s.
+	// The swirl listener, the Vast Be
+	// the Dream mark it sets and the party EM outlive the Dreamdrifter state by 0.7s, and end at once when she leaves the field in that time.
 	vastDriverRemover    = 42
-	partyEMRemover       = 15 // the party EM stays 0.25s after the state
 	revelationShareEMKey = "mizuki-revelation-share-em"
 )
 
@@ -35,8 +35,7 @@ func (c *char) revelationInit() {
 	onSkillHit := func(args ...any) {
 		atk := args[1].(*info.AttackEvent)
 
-		// The mark is consumed only on attacks tagged MizukiEArtTickAttack: the cloud ticks, not the press.
-		// The mark itself (no duration) is not removed when the state ends.
+		// Only the clouds use up the mark, not the press. The mark itself lives as long as the state that set it.
 		if atk.Info.AttackTag != attacks.AttackTagElementalArt || atk.Info.Abil != cloudDmgName {
 			return
 		}
@@ -45,7 +44,7 @@ func (c *char) revelationInit() {
 			return
 		}
 
-		if !c.StatusIsActive(dreamDrifterBuffKey) {
+		if !c.StatusIsActive(dreamDrifterBuffKey) || !c.driftedWithin(vastDriverRemover) {
 			return
 		}
 		c.QueueCharTask(func() {
@@ -80,9 +79,8 @@ func (c *char) revelationInit() {
 		if !c.driftedWithin(vastDriverRemover) {
 			return
 		}
-		// The swirl listener adds the mark only when the caster's mark cooldown and mark flag are both 0;
-		// the mark flag stays 1 until the buff is removed (0.25s after the consuming cloud).
-		// A held mark (carried from the previous state or awaiting removal) blocks the swirl and starts no cooldown.
+		// A swirl sets the mark only when its cooldown is over and no mark is held; a used mark is removed 0.25s after the cloud.
+		// A held mark (also one awaiting removal) blocks the swirl and starts no cooldown.
 		if c.StatusIsActive(dreamDrifterBuffICDKey) || c.StatusIsActive(dreamDrifterBuffKey) {
 			return
 		}
@@ -108,7 +106,7 @@ func (c *char) revelationInit() {
 			Base:  modifier.NewBase(revelationShareEMKey, -1),
 			Extra: true,
 			Amount: func() []float64 {
-				if c.driftedWithin(partyEMRemover) {
+				if c.driftedWithin(vastDriverRemover) {
 					return c.revelationBuff
 				}
 				return nil
@@ -117,10 +115,13 @@ func (c *char) revelationInit() {
 	}
 }
 
-// driftedWithin: Dreamdrifter is active or ended (expired or cancelled) less than the given frames ago.
+// driftedWithin: Dreamdrifter is active or ended (expired or cancelled) less than the given frames ago. Leaving the field after its end cuts that short.
 func (c *char) driftedWithin(frames int) bool {
 	if c.StatusIsActive(dreamDrifterStateKey) {
 		return true
+	}
+	if c.leftAfterDrift {
+		return false
 	}
 	if e := c.StatusExpiry(dreamDrifterStateKey); e > 0 && c.Core.F < e+frames {
 		return true

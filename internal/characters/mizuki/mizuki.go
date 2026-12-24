@@ -27,6 +27,7 @@ type char struct {
 	revelation                      bool
 	revelationBuff                  []float64
 	driftCancelF                    int
+	leftAfterDrift                  bool
 }
 
 func NewChar(s *core.Core, w *character.CharWrapper, p info.CharacterProfile) error {

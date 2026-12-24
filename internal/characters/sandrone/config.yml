@@ -24,6 +24,8 @@ abilities:
       params:
           beams: How many beams to fire. Default 3 beams (6 at c1+).
           frames: How many frames to hold the CA for. Cannot be used with beams param.
+          hold: How many frames the button is held; she lets go behind everything that happens on that frame. Cannot be used with beams or frames.
+          n0: 1 for a Charged Attack pressed during the Skill (E N0 CA). Default 0.
     - name: skill
       params:
           travel: Projectile travel time. Default 10 frames.

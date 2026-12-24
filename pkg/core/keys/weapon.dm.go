@@ -72,6 +72,7 @@ const (
 	BlackmarrowLantern                            // blackmarrowlantern
 	BlackTassel                                   // blacktassel
 	BladeOfAtonement                              // bladeofatonement
+	BlazingLionfang                               // blazinglionfang
 	BloodsoakedRuins                              // bloodsoakedruins
 	BloodtaintedGreatsword                        // bloodtaintedgreatsword
 	BreezeborneRefrain                            // breezebornerefrain
@@ -329,6 +330,7 @@ var _WeaponNames = [...]string{
 	"blackmarrowlantern",
 	"blacktassel",
 	"bladeofatonement",
+	"blazinglionfang",
 	"bloodsoakedruins",
 	"bloodtaintedgreatsword",
 	"breezebornerefrain",
@@ -586,6 +588,7 @@ var _WeaponValues = [...]Weapon{
 	BlackmarrowLantern,
 	BlackTassel,
 	BladeOfAtonement,
+	BlazingLionfang,
 	BloodsoakedRuins,
 	BloodtaintedGreatsword,
 	BreezeborneRefrain,

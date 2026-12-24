@@ -21,10 +21,10 @@ const (
 
 func init() {
 	burstFrames = frames.InitAbilSlice(40)
-	burstFrames[action.ActionAttack] = 33
-	burstFrames[action.ActionSkill] = 33
-	burstFrames[action.ActionDash] = 33
-	burstFrames[action.ActionJump] = 33
+	burstFrames[action.ActionAttack] = 30
+	burstFrames[action.ActionSkill] = 30
+	burstFrames[action.ActionDash] = 30
+	burstFrames[action.ActionJump] = 30
 }
 
 /**
@@ -158,5 +158,5 @@ func (c *char) summonSwordWave() {
 		c.nextRegen = false
 	}
 
-	c.AddStatus(burstICDKey, 60, true)
+	c.AddICD(burstICDKey, 60, true)
 }

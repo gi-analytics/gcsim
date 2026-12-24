@@ -299,17 +299,20 @@ func (c *char) unlockIfReady() {
 	}
 	c.sealed = false
 	c.sealValue = sealMax
+	c.sharingEnd = c.Core.F + sharingTailSecs*60
 	c.Core.Log.NewEvent("anastasya unsealed", glog.LogCharacterEvent, c.Index())
 }
 
-// stopBurst ends To the New World's handler (its duration or Triumph). Sealing sharing keeps running 8s more,
-// and a full seal leaves a 5s Triumph grace.
+// stopBurst ends To the New World's handler (its duration or Triumph). Accolades stay shared until 8s after the seal was full, or
+// 8s after this if it never was, and a full seal leaves a 5s Triumph grace.
 func (c *char) stopBurst() {
 	live := c.qEnd != never
 	c.qEnd = never
 	if c.sealStarted && live {
 		c.sealed = false
-		c.sharingEnd = c.Core.F + sharingTailSecs*60
+		if c.sharingEnd == always {
+			c.sharingEnd = c.Core.F + sharingTailSecs*60
+		}
 		if c.sealValue >= sealMax {
 			c.graceEnd = c.Core.F + triumphGrace
 		}

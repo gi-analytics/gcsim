@@ -21,12 +21,9 @@ const (
 
 func init() {
 	// skill (press) -> x
-	skillPressFrames = frames.InitAbilSlice(38)
-	skillPressFrames[action.ActionAttack] = 37
-	skillPressFrames[action.ActionBurst] = 38
-	skillPressFrames[action.ActionDash] = 23
-	skillPressFrames[action.ActionJump] = 23
-	skillPressFrames[action.ActionSwap] = 37
+	skillPressFrames = frames.InitAbilSlice(37)
+	skillPressFrames[action.ActionDash] = 22
+	skillPressFrames[action.ActionJump] = 22
 
 	// skill (hold) -> x
 	skillHoldFrames = frames.InitAbilSlice(96)

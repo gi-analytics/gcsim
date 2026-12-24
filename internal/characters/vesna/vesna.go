@@ -10,6 +10,7 @@ package vesna
 import (
 	"math"
 
+	"github.com/genshinsim/gcsim/internal/frames"
 	tmpl "github.com/genshinsim/gcsim/internal/template/character"
 	"github.com/genshinsim/gcsim/pkg/core"
 	"github.com/genshinsim/gcsim/pkg/core/action"
@@ -32,14 +33,10 @@ const (
 
 	lv3Uses   = 3
 	lv3UsesC1 = 4
-	// The last Lv. 3 ends the mode when Vesna leaves its state: min(the action's length, 1.205s) after the press.
-	lv3ExitMax = 1.205 * 60
 
 	particleICDKey = "vesna-particle-icd"
 	particleICD    = 150
 )
-
-const never = math.MaxInt32
 
 type char struct {
 	*tmpl.Character
@@ -52,7 +49,6 @@ type char struct {
 	lv3       int
 	lv3Max    int
 	firstFree bool
-	exitAt    int
 
 	// C6 Transpose window (absolute frame) and whether the last action was a Transpose.
 	transposeUntil int
@@ -79,7 +75,6 @@ func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) er
 	c.NormalHitNum = normalHitNum
 
 	c.modeEnd = -1
-	c.exitAt = never
 	c.transposeUntil = -1
 	c.bladeStacks = -1
 	c.lv3Max = lv3Uses
@@ -128,15 +123,7 @@ func (c *char) exitMode() {
 	c.essence = 0
 	c.level = 0
 	c.lv3 = 0
-	c.exitAt = never
 	c.firstFree = false
-}
-
-// settle: the last Lv. 3 ends the mode when she leaves its state; an action at that frame sees it ended.
-func (c *char) settle() {
-	if c.Core.F >= c.exitAt {
-		c.exitMode()
-	}
 }
 
 func (c *char) inTranspose() bool { return c.Base.Cons >= 6 && c.Core.F < c.transposeUntil }
@@ -146,14 +133,10 @@ func (c *char) freeLv3() bool { return c.Base.Cons >= 1 && c.firstFree && c.leve
 func (c *char) addEssence(v float64) { c.essence = min(essenceMax, c.essence+v) }
 
 // startAction: bookkeeping every Vesna action shares.
-func (c *char) startAction() {
-	c.settle()
-	c.onField = true
-}
+func (c *char) startAction() { c.onField = true }
 
 func (c *char) ActionReady(a action.Action, p map[string]int) (bool, action.Failure) {
 	if a == action.ActionSkill {
-		c.settle()
 		if c.inTranspose() {
 			return true, action.NoFailure
 		}
@@ -170,10 +153,8 @@ func (c *char) ActionReady(a action.Action, p map[string]int) (bool, action.Fail
 func (c *char) Condition(fields []string) (any, error) {
 	switch fields[0] {
 	case "essence":
-		c.settle()
 		return c.essence, nil
 	case "mode":
-		c.settle()
 		return c.inMode(), nil
 	case "level":
 		return c.level, nil
@@ -186,3 +167,15 @@ func (c *char) Condition(fields []string) (any, error) {
 func (c *char) radiance() bool { return c.StatusIsActive(reactable.RadianceSwirlKey) }
 
 func frame(f float64) int { return int(math.Round(f)) }
+
+// cancels: rest frames into every action but the listed ones. gcsim frees every action once the animation is over, so it lasts until the latest of them.
+func cancels(rest int, other map[action.Action]int) []int {
+	f := frames.InitAbilSlice(rest)
+	longest := rest
+	for a, n := range other {
+		f[a] = n
+		longest = max(longest, n)
+	}
+	f[action.InvalidAction] = longest
+	return f
+}

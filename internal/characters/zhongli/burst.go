@@ -14,10 +14,9 @@ var burstFrames []int
 const burstHitmark = 101
 
 func init() {
-	burstFrames = frames.InitAbilSlice(139) // Q -> N1/E
-	burstFrames[action.ActionDash] = 123    // Q -> D
-	burstFrames[action.ActionJump] = 123    // Q -> J
-	burstFrames[action.ActionSwap] = 138    // Q -> Swap
+	burstFrames = frames.InitAbilSlice(138)
+	burstFrames[action.ActionDash] = 123 // Q -> D
+	burstFrames[action.ActionJump] = 123 // Q -> J
 }
 
 func (c *char) Burst(p map[string]int) (action.Info, error) {

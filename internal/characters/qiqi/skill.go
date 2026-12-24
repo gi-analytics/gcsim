@@ -16,21 +16,23 @@ var skillFrames []int
 const (
 	skillHitmark = 32
 	skillBuffKey = "qiqi-e"
-	// 17s flag on Qiqi from the Herald gadget's birth, not cleared when the gadget (contact ticks, 1.03s + 15s) dies.
-	// It gates the coordinated attacks and the Seven Sacred Treasures team buffs. The birth is taken as the 32f hit
-	// mark minus the bullet's 0.41s delay = 7.4f after the cast.
+	// From the Herald's birth (7.4f after the cast) until it is gone (1.03s + 15s later, 969.2f). It gates the coordinated attacks
+	// and the Seven Sacred Treasures team buffs.
 	skillActiveKey   = "qiqi-e-active"
 	skillActiveBirth = 7
 	// The Herald heals the active character at its birth and every 5s for 15.3s.
 	skillHealInterval   = 5 * 60
 	skillHealTicks      = 4
-	skillActiveDuration = 17 * 60
+	skillActiveDuration = 970 - skillActiveBirth
 	skillICDKey         = "qiqi-e-icd"
 	skillParticleICDKey = "qiqi-particle-icd"
 )
 
 func init() {
-	skillFrames = frames.InitAbilSlice(56) // the 56f clip; its after-state takes N1 / E / Q / swap from the start
+	// counted in game, three trials each at 60 fps; the cast hit's own hitlag (7f) comes on top
+	skillFrames = frames.InitAbilSlice(58) // E -> E / Q
+	skillFrames[action.ActionAttack] = 57  // E -> N1
+	skillFrames[action.ActionSwap] = 57    // E -> Swap
 	skillFrames[action.ActionDash] = 6     // E -> D
 	skillFrames[action.ActionJump] = 5     // E -> J
 }
@@ -63,25 +65,29 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 	}, skillActiveBirth)
 
 	// Initial damage
-	// Both healing and damage are snapshot
+	// The cast hit and the ticks keep her stats of the press (snapshot tests in game)
+	ai := info.AttackInfo{
+		ActorIndex:         c.Index(),
+		Abil:               "Herald of Frost: Initial Damage",
+		AttackTag:          attacks.AttackTagElementalArt,
+		ICDTag:             attacks.ICDTagQiqiElementalArt,
+		ICDGroup:           attacks.ICDGroupDefault,
+		StrikeType:         attacks.StrikeTypeDefault,
+		Element:            attributes.Cryo,
+		Durability:         25,
+		Mult:               skillInitialDmg[c.TalentLvlSkill()],
+		HitlagFactor:       0.05,
+		HitlagHaltFrames:   0.05 * 60,
+		CanBeDefenseHalted: true, // her own attack: it freezes her too
+	}
+	snap := c.Snapshot(&ai)
+	aiTick := ai
+	aiTick.Abil = "Herald of Frost: Skill Damage"
+	aiTick.Mult = skillDmgCont[c.TalentLvlSkill()]
+	aiTick.ICDTag = attacks.ICDTagElementalArt // the gadget's ticks count apart from the cast hit and the coordinated attacks
+	aiTick.IsDeployable = true
+	snapTick := c.Snapshot(&aiTick)
 	c.Core.Tasks.Add(func() {
-		ai := info.AttackInfo{
-			ActorIndex:         c.Index(),
-			Abil:               "Herald of Frost: Initial Damage",
-			AttackTag:          attacks.AttackTagElementalArt,
-			ICDTag:             attacks.ICDTagQiqiElementalArt,
-			ICDGroup:           attacks.ICDGroupQiqiElementalArt,
-			StrikeType:         attacks.StrikeTypeDefault,
-			Element:            attributes.Cryo,
-			Durability:         25,
-			Mult:               skillInitialDmg[c.TalentLvlSkill()],
-			HitlagFactor:       0.05,
-			HitlagHaltFrames:   0.05 * 60,
-			CanBeDefenseHalted: true,
-			IsDeployable:       true, // the Herald's hit, not hers: it freezes the target only
-		}
-		snap := c.Snapshot(&ai)
-
 		// Queue up damage swipe instances.
 		// No exact frame data on when the damage ticks happen. Just roughly guessing here
 		// Occurs 9 times over the course of the skill
@@ -91,18 +97,12 @@ func (c *char) Skill(p map[string]int) (action.Info, error) {
 		// No exact frame data available plus the skill duration is affected by hitlag
 		// Damage procs occur (in sec 0 = skill cast): 1.5, 3.75, 4.75, 7, 8, 10.25, 11.25, 13.5, 14.5
 
-		aiTick := ai
-		aiTick.Abil = "Herald of Frost: Skill Damage"
-		aiTick.Mult = skillDmgCont[c.TalentLvlSkill()]
-
-		snapTick := c.Snapshot(&aiTick)
-
 		// assumes ruin guard hitlag as extra delay (E Tick 1 gets delayed by E Initial hitlag)
 		// can't use char queue for this because hitlag from other sources shouldn't count
 		c.Core.Tasks.Add(c.skillDmgTickTask(src, &aiTick, &snapTick, 60), 57+7)
 
 		// Apply damage needs to take place after above takes place to ensure stats are handled correctly
-		c.Core.QueueAttackWithSnap(ai, snap, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 2.5), 0)
+		c.Core.QueueAttackWithSnap(ai, snap, combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 2.5), 0, c.c1RevelationCB)
 	}, skillHitmark)
 
 	c.QueueCharTask(func() {
@@ -132,7 +132,7 @@ func (c *char) skillDmgTickTask(src int, ai *info.AttackInfo, snap *info.Snapsho
 		// pattern shouldn't snapshot on attack event creation because the skill follows the player
 		ap := combat.NewCircleHitOnTarget(c.Core.Combat.Player(), nil, 2.5)
 
-		c.Core.QueueAttackLastWithSnap(*ai, *snap, ap, c.particleCB, c.c1CB, c.c1RevelationCB)
+		c.Core.QueueAttackLastWithSnap(*ai, *snap, ap, c.particleCB, c.c1CB)
 
 		nextTick := 60
 		if lastTickDuration == 60 {
@@ -201,7 +201,7 @@ func (c *char) skillInit() {
 			Abil:               "Herald of Frost: Coordinated Attack",
 			AttackTag:          attacks.AttackTagElementalArt,
 			ICDTag:             attacks.ICDTagQiqiElementalArt,
-			ICDGroup:           attacks.ICDGroupQiqiElementalArt,
+			ICDGroup:           attacks.ICDGroupDefault,
 			StrikeType:         attacks.StrikeTypeDefault,
 			Element:            attributes.Cryo,
 			Durability:         25,
@@ -214,9 +214,8 @@ func (c *char) skillInit() {
 
 		ap := combat.NewCircleHitOnTarget(e, nil, 2)
 
-		// based on video it's the same frame. But to prevent issues due to delayed aura attachment,
-		// it's set to 1 frame after
-		c.Core.QueueAttack(ai, ap, 1, 1, c.particleCB, c.c1CB, c.c1RevelationCB)
+		// the same frame (video and game files), behind the hit that started it: that hit's aura is attached at the end of the frame
+		c.Core.Tasks.Add(func() { c.Core.QueueAttackLast(ai, ap, c.particleCB, c.c1RevelationCB) }, 0)
 	}, "qiqi-e-hook")
 }
 

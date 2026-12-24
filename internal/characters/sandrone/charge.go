@@ -16,18 +16,18 @@ import (
 
 var (
 	chargeEndFrames []int
-	// Every Charged Attack waits the 0.18s hold threshold (10.8f) before
-	// ExtraAttack starts, whatever came before. The ExtraAttack clip (40f, entered
-	// at 0.05) fires the first sweep at normalized 0.65 (26f) and ends into ExtraAttack1, the held state, at 38f. In the held
+	// The Charged Attack starts 25f after the press, fires its first sweep 26f later and is in the held state from 38f on. In the held
 	// state Decoding Power rises 3.2 every 0.2s, the Condensed Beams fire 0.85s in and then every second, and each beam's +17
 	// lands 1s in and then every second. A beams=N Charged Attack is released on the Nth beam's gain.
-	chargeWindup         = 11
+	chargeWindup         = 25
 	chargeFirstTick      = 26 // first sweep, after the wind-up
 	chargeHeldDelay      = 38 - chargeFirstTick
 	heldTickRate         = 12
 	beamFirstDelay       = 51
 	beamGainFirstDelay   = 60
-	overdriveFirstTick   = 38 // the weak bullet fires when the held state starts
+	overdriveFirstTick   = 38 // the first shot fires with the held state
+	overdriveTravel      = 3  // travel of the first shot
+	forceSetDelay        = 15 // 0.25s after the third beam's gain (sixth from C1) Decoding Power becomes 100
 	sweepingFireTickRate = []int{24, 18, 25, 15, 18, 24, 18, 18, 22, 18, 18, 24, 18, 18, 24, 18, 18, 24, 18, 18, 24, 18, 18, 24}
 	beamTickRate         = 60
 
@@ -79,6 +79,7 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 	c.caLength = 0
 	c.currSweepingFireTick = 0
 	c.caToBeams = true
+	c.beamGains = 0
 
 	beams, okBeams := p["beams"]
 	if !okBeams {
@@ -128,6 +129,7 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 		c.Core.Log.NewEvent(fmt.Sprintf("CA started with Decode (%.2f)", float64(c.decode)/10), glog.LogCharacterEvent, c.Index())
 	}
 
+	c.decayStop = c.Core.F + windup // Decoding Power decays until ExtraAttack starts
 	c.c1OnCAStart(windup)
 	c.c2OnCAStart()
 	c.c6OnCaStart()
@@ -181,6 +183,7 @@ func (c *char) endCA() {
 	// setting the length to 0 immediately stops the CA
 	c.caLength = 0
 	c.caSrc = -1
+	c.c1OnRelease()
 	src := c.Core.F
 	c.decodeReduceSrc = src
 	c.Core.Tasks.Add(func() { c.heatReduceTicker(src) }, 0.5*60)
@@ -192,6 +195,7 @@ func (c *char) releaseCA() {
 	length := c.Core.F - c.caSrc - 1
 	c.endCA()
 	c.caLength = length
+	c.releasedAt = c.Core.F
 }
 
 func (c *char) sweepingFireTicker(src int) {
@@ -248,6 +252,11 @@ func (c *char) overdriveTicker(src int) {
 		return
 	}
 
+	c.overdriveShot()
+	c.Core.Tasks.Add(func() { c.overdriveTicker(src) }, 24)
+}
+
+func (c *char) overdriveShot() {
 	ai := info.AttackInfo{
 		ActorIndex: c.Index(),
 		Abil:       "Power Overdrive",
@@ -267,10 +276,7 @@ func (c *char) overdriveTicker(src int) {
 		3,
 		15,
 	)
-	c.Core.QueueAttack(ai, ap, 0, 10)
-
-	delay := 24
-	c.Core.Tasks.Add(func() { c.overdriveTicker(src) }, delay)
+	c.Core.QueueAttack(ai, ap, 0, overdriveTravel)
 }
 
 func (c *char) beamTicker(src int) {
@@ -331,6 +337,16 @@ func (c *char) beamGainTicker(src int) {
 		return
 	}
 
+	c.beamGains++
+	if c.beamGains == c.forceBeams() {
+		at := c.Core.F
+		c.forceSrc = at
+		c.Core.Tasks.Add(func() {
+			if c.forceSrc == at {
+				c.fillDecode()
+			}
+		}, forceSetDelay)
+	}
 	c.addDecode(170)
 
 	if c.currFagio != stateDecoding {
@@ -358,7 +374,9 @@ func (c *char) heatReduceTicker(src int) {
 	case stateIdle:
 	case stateOverdriveIdle:
 	default:
-		return
+		if c.Core.F >= c.decayStop {
+			return
+		}
 	}
 
 	amt := 25
@@ -399,50 +417,57 @@ func (c *char) gainHeatTicker(src int) {
 	c.Core.Tasks.Add(func() { c.gainHeatTicker(src) }, delay)
 }
 
-func (c *char) enterOverdriveCharge() {
-	// switch CA to slower ticks
-	// start ticker for slower CA ticks
-	if c.currFagio != stateOverdriveCharge {
-		return
+// enterOverdrive: Power Overdrive starts at once. The hold ticks, beams and sweeps stop and the first of its own shots leaves with the
+// change. A Charged Attack held for a number of beams is let go here.
+func (c *char) enterOverdrive() {
+	switch c.currFagio {
+	case stateDecoding:
+		c.currFagio = stateOverdriveCharge
+		if c.Core.Flags.LogDebug {
+			c.Core.Log.NewEvent("Enter Overdrive", glog.LogCharacterEvent, c.Index())
+		}
+		if c.caToBeams {
+			c.overdriveShot()
+			c.releaseCA()
+			return
+		}
+		c.overdriveTicker(c.caSrc)
+	case stateIdle:
+		c.currFagio = stateOverdriveIdle
+		if c.releasedAt == c.Core.F { // still in the held state on the frame she lets go
+			c.overdriveShot()
+		}
 	}
-	c.Core.Tasks.Add(func() { c.overdriveTicker(c.caSrc) }, overdriveFirstTick)
+}
+
+// forceBeams: the beam whose gain is followed by the set to 100 (none at C6, where the third beam becomes the Condensed Cluster Beam).
+func (c *char) forceBeams() int {
+	switch {
+	case c.Base.Cons >= 6:
+		return -1
+	case c.Base.Cons >= 1:
+		return 6
+	}
+	return 3
+}
+
+// fillDecode: the set to 100, 0.25s after that beam's gain or at once when the Skill starts first.
+func (c *char) fillDecode() {
+	c.forceSrc = -1
+	c.addDecode(maxDecode * c.c1DecoderGainDiv())
 }
 
 func (c *char) addDecode(amt int) {
 	amt /= c.c1DecoderGainDiv()
-	c.decode += amt
+	c.decode = min(c.decode+amt, maxDecode)
 
 	if c.Core.Flags.LogDebug {
-		c.Core.Log.NewEvent(fmt.Sprintf("Gained %.2f Decode (%.2f)", float64(amt)/10, float64(min(c.decode, maxDecode))/10), glog.LogCharacterEvent, c.Index())
+		c.Core.Log.NewEvent(fmt.Sprintf("Gained %.2f Decode (%.2f)", float64(amt)/10, float64(c.decode)/10), glog.LogCharacterEvent, c.Index())
 	}
 
-	if c.decode < maxDecode {
-		return
+	if c.decode >= overdriveDecode {
+		c.enterOverdrive()
 	}
-	c.decode = maxDecode
-
-	reachedMaxDecode := func() {
-		if c.decode < maxDecode {
-			return
-		}
-		if c.currFagio == stateDecoding {
-			c.currFagio = stateOverdriveCharge
-			if c.Core.Flags.LogDebug {
-				c.Core.Log.NewEvent("Enter Overdrive", glog.LogCharacterEvent, c.Index())
-			}
-			if c.caToBeams {
-				c.exitCA()
-			} else {
-				c.enterOverdriveCharge()
-			}
-		}
-
-		if c.currFagio == stateIdle {
-			c.currFagio = stateOverdriveIdle
-		}
-	}
-	// delay on entering overdrive state
-	c.Core.Tasks.Add(reachedMaxDecode, 19)
 }
 
 func (c *char) reduceDecode(amt int) {
@@ -453,7 +478,8 @@ func (c *char) reduceDecode(amt int) {
 	start := c.decode
 	c.decode -= amt
 
-	if c.decode < 500 {
+	// Overdrive ends at 50 or less. A Charged Attack that is winding up keeps its state.
+	if c.decode <= 500 && c.currFagio != stateDecoding {
 		c.currFagio = stateIdle
 	}
 

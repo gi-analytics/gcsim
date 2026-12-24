@@ -24,7 +24,7 @@ const (
 
 	// Kit callbacks (Core.Flags.Custom), set by a character that changes Stellar Swirl (Anastasya A4 Lament for the
 	// Lost). Zero / unset keeps the default behaviour.
-	// StellarSwirlMultDeltaKey: added to every contribution multiplier (the reaction's 0.75 and the vortex's 2 / 3).
+	// StellarSwirlMultDeltaKey: raises every contribution multiplier (the reaction's 0.75 and the vortex's 2 / 3) by this share of it.
 	// StellarVortexInitStacksKey: stacks a newly created vortex starts at, at most once per StellarVortexInitCDKey frames.
 	StellarSwirlMultDeltaKey   = StellarSwirlKey + "-mult-delta"
 	StellarVortexInitStacksKey = StellarSwirlKey + "-vortex-init-stacks"
@@ -43,6 +43,35 @@ type sswContribution = struct {
 	isCrit  bool
 	charInd int
 	ae      info.AttackEvent
+
+	noCrit, critRate, critMult float64
+}
+
+// sswMean is the mean of the damage-sorted sum over every combination of the contributors' crit rolls (crit_average).
+func sswMean(contributions []sswContribution) float64 {
+	total := 0.0
+	for roll := range 1 << len(contributions) {
+		p, dmg := 1.0, make([]float64, len(contributions))
+		for i := range contributions {
+			c := &contributions[i]
+			if roll>>i&1 == 1 {
+				p *= c.critRate
+				dmg[i] = c.noCrit * c.critMult
+			} else {
+				p *= 1 - c.critRate
+				dmg[i] = c.noCrit
+			}
+		}
+		if p <= 0 {
+			continue
+		}
+		slices.Sort(dmg)
+		slices.Reverse(dmg)
+		for i, d := range dmg {
+			total += p * d * sswContributorMult[i]
+		}
+	}
+	return total
 }
 
 func (r *Reactable) queueStellarSwirl(charIndex int, mod info.ReactionModKey) {
@@ -127,7 +156,7 @@ func (r *Reactable) nearbySSwVortex() info.Gadget {
 }
 
 func (r *Reactable) calcStellarSwirlDmg(target info.Target, ai info.AttackInfo, ap info.AttackPattern, contribMap [info.MaxChars]bool, mult float64) (info.AttackInfo, info.Snapshot) {
-	mult += r.core.Flags.Custom[StellarSwirlMultDeltaKey]
+	mult *= 1 + r.core.Flags.Custom[StellarSwirlMultDeltaKey]
 	contributions := []sswContribution{}
 	for charInd, char := range r.core.Player.Chars() {
 		if !contribMap[charInd] {
@@ -155,14 +184,13 @@ func (r *Reactable) calcStellarSwirlDmg(target info.Target, ai info.AttackInfo, 
 		contr := ae.Info
 		contr.FlatDmg /= mult
 		flatdmg := mult * combat.CalcSpecialReactionDmg(char.Base.Level, char.ReactBonus(ae.Info), contr, em)
-		isCrit := false
-
+		c := sswContribution{dmg: flatdmg, charInd: charInd, ae: ae, noCrit: flatdmg, critRate: min(max(cr, 0), 1), critMult: 1 + cd}
 		if r.core.Rand.Float64() <= cr {
-			flatdmg *= (1 + cd)
-			isCrit = true
+			c.dmg *= c.critMult
+			c.isCrit = true
 		}
 
-		contributions = append(contributions, sswContribution{flatdmg, isCrit, charInd, ae})
+		contributions = append(contributions, c)
 	}
 
 	if len(contributions) == 0 {
@@ -198,6 +226,10 @@ func (r *Reactable) calcStellarSwirlDmg(target info.Target, ai info.AttackInfo, 
 			Write("elevation", &contr.ae.Info.Elevation)
 
 		ai.FlatDmg += contr.dmg * sswContributorMult[i]
+	}
+
+	if r.core.Flags.CritAverage {
+		ai.FlatDmg = sswMean(contributions)
 	}
 
 	snap := info.Snapshot{}

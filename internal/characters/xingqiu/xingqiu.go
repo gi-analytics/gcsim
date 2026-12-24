@@ -15,6 +15,7 @@ type char struct {
 	nextRegen     bool
 	burstCounter  int
 	orbitalActive bool
+	orbitalSrc    int
 	burstWatcher  *minazuki.Watcher
 }
 

@@ -30,10 +30,12 @@ const (
 	particleICD    = 16 * 60
 	particleCount  = 5
 
-	skillHitmark   = 50 // E press -> Anchor impact
+	// reference kit RECORDED_TIMINGS.danica (frames)
+	skillHitmark   = 23 // E press -> her own number (23 / 24 / 25 / 23f in three clips)
+	skillCDStart   = 20 // her cooldown shows 20-21f after the press: it starts with the attack
 	skillToBurst   = 33 // E -> Q usable; also used for E -> swap
 	skillToNormal  = 65 // E press -> first Anchor N1 hit (Normals are hit-aligned)
-	entryHitmark   = 29
+	entryHitmark   = 43 // from the frame she is on the field: 42-43f in seven filmed turns
 	entryToBurst   = 63
 	purgeHitmark   = 33
 	purgeToBurst   = 59
@@ -150,7 +152,7 @@ func (c *char) skillOrdinary() action.Info {
 			c.startAnchor()
 		}
 	}, skillHitmark)
-	c.SetCD(action.ActionSkill, skillCD)
+	c.SetCDWithDelay(action.ActionSkill, skillCD, skillCDStart)
 
 	return action.Info{
 		Frames:          frames.NewAbilFunc(skillFrames),
@@ -287,6 +289,8 @@ func (c *char) purge(empowered bool, extraDelay int) action.Info {
 	purgeFrames := frames.InitAbilSlice(roughSkill + extraDelay)
 	purgeFrames[action.ActionBurst] = purgeToBurst + extraDelay
 	switch {
+	case !entered && c.purgeCount == purgeMaxCount-1:
+		// the 5th Purge takes the Anchor along: an ordinary Normal follows
 	case stacks >= 3:
 		purgeFrames[action.ActionAttack] = purgeToN4At3 - anchorHitmark + extraDelay
 	case stacks == 2:

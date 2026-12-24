@@ -19,9 +19,9 @@ import (
 )
 
 const (
-	ian = 0
+	ian  = 0
 	var_ = 1
-	fis = 2
+	fis  = 2
 )
 
 // Team Iansan (cons), Varesa C0, Fischl C0; Iansan starts active.

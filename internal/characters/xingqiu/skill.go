@@ -13,16 +13,20 @@ import (
 
 var (
 	skillFrames   []int
-	skillHitmarks = []int{12, 31}
+	skillHitmarks = []int{10, 24} // without hitlag; the first hit's hitlag delays the second
 	skillHitboxes = [][]float64{{3}, {3.5, 4.5}}
 	skillOffsets  = []float64{0.8, -1.5}
 )
 
 func init() {
-	skillFrames = frames.InitAbilSlice(67)
-	skillFrames[action.ActionSkill] = 65
-	skillFrames[action.ActionDash] = 31
-	skillFrames[action.ActionJump] = 34
+	skillFrames = frames.InitAbilSlice(79) // E -> Swap
+	skillFrames[action.ActionAttack] = 64
+	skillFrames[action.ActionCharge] = 64
+	skillFrames[action.ActionSkill] = 64
+	skillFrames[action.ActionBurst] = 64
+	skillFrames[action.ActionWalk] = 64
+	skillFrames[action.ActionDash] = 24 // at the second hit
+	skillFrames[action.ActionJump] = 24
 }
 
 const (
@@ -95,6 +99,6 @@ func (c *char) particleCB(a info.AttackCB) {
 	if c.StatusIsActive(particleICDKey) {
 		return
 	}
-	c.AddStatus(particleICDKey, 1*60, true)
+	c.AddICD(particleICDKey, 1*60, true)
 	c.Core.QueueParticle(c.Base.Key.String(), 5, attributes.Hydro, c.ParticleDelay)
 }

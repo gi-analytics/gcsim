@@ -51,9 +51,6 @@ func (s *Sacrificial) NewWeapon(c *core.Core, char *character.CharWrapper, p inf
 		if char.StatusIsActive(icdKey) {
 			return
 		}
-		if char.Cooldown(action.ActionSkill) == 0 {
-			return
-		}
 		if dmg == 0 {
 			return
 		}

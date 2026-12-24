@@ -18,9 +18,8 @@ import (
 
 func init() { testhelper.RegisterTestWeapon() }
 
-// C1: the party's Stellar bonus starts with the Charged Attack, is renewed every 1.5s while it lasts and holds for 2s each
-// time, so a teammate who comes on right after the release still has it.
-func TestC1BonusOutlastsTheChargedAttack(t *testing.T) {
+// C1: the party's Stellar bonus starts with ExtraAttack and ends with the Charged Attack states: a teammate who comes on right after them has none.
+func TestC1BonusLastsAsLongAsTheChargedAttack(t *testing.T) {
 	c, _ := core.New(core.Opt{Seed: 1})
 	c.Combat.SetPlayer(avatar.New(c, info.Point{}, 1))
 	e := enemy.New(c, info.EnemyProfile{Level: 100, Resist: make(map[attributes.Element]float64), Pos: info.Coord{R: 1}})
@@ -66,10 +65,7 @@ func TestC1BonusOutlastsTheChargedAttack(t *testing.T) {
 			swapped = c.F - start
 		}
 	}
-	if swapped < chargeWindup+c1BuffInterval || swapped >= chargeWindup+2*c1BuffInterval {
-		t.Fatalf("the one-beam Charged Attack left the field at %df; the test needs one renewal before it", swapped)
-	}
-	if first != chargeWindup || last != chargeWindup+c1BuffInterval+c1BuffDur-1 {
-		t.Errorf("bonus from %df to %df, want %df to %df", first, last, chargeWindup, chargeWindup+c1BuffInterval+c1BuffDur-1)
+	if first != chargeWindup || last != swapped {
+		t.Errorf("bonus from %df to %df, want %df to the swap at %df", first, last, chargeWindup, swapped)
 	}
 }

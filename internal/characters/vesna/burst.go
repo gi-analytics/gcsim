@@ -5,13 +5,13 @@ import (
 	"github.com/genshinsim/gcsim/pkg/core/action"
 )
 
-// For the Tsaritsa!: 98f; one Spirit Blade lands at 146f (the ability starts at 95f, then 0.3s strike delay and 0.55s
-// flight). +30 Sword Essence in or out of Armed for Action and one Disciplinary Action stack.
+// For the Tsaritsa!: 128f; one Spirit Blade lands at 128f (the ability starts at 95f and creates the blade, which flies for 0.55s).
+// +30 Sword Essence in or out of Armed for Action and one Disciplinary Action stack.
 var burstFrames []int
 
 const (
-	burstLength     = 98
-	burstBladeFrame = 0.95*100 + (0.3+0.55)*60
+	burstLength     = 128
+	burstBladeFrame = 0.95*100 + 0.55*60
 )
 
 func init() {

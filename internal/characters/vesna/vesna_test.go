@@ -3,13 +3,28 @@ package vesna
 import (
 	"math"
 	"testing"
+
+	"github.com/genshinsim/gcsim/pkg/core/action"
 )
 
-// The Burst's Spirit Blade lands 146f after the press: the ability starts at 0.95 of the 100f state, then a 0.3s
-// strike delay and a 0.55s flight.
+// The Burst's Spirit Blade lands 128f after the press: the ability starts at 0.95 of the 100f state and the blade flies for 0.55s.
 func TestBurstBladeFrame(t *testing.T) {
-	if math.Abs(burstBladeFrame-146) > 1e-9 || frame(burstBladeFrame) != 146 {
-		t.Fatalf("burst blade at %v, want 146", burstBladeFrame)
+	if math.Abs(burstBladeFrame-128) > 1e-9 || frame(burstBladeFrame) != 128 {
+		t.Fatalf("burst blade at %v, want 128", burstBladeFrame)
+	}
+}
+
+// A lock that is longer than the others must not be cut off by the end of the animation.
+func TestCancels(t *testing.T) {
+	for name, f := range map[string][]int{"art": artFrames, "Lv. 1": lvFrames[0], "Lv. 2": lvFrames[1], "Lv. 3": lvFrames[2], "N2": attackFrames[1], "CA": chargeFrames} {
+		for a, n := range f {
+			if n > f[0] {
+				t.Errorf("%s: action %d opens at %df, after the animation's end at %df", name, a, n, f[0])
+			}
+		}
+	}
+	if attackFrames[2][action.ActionAttack] != 21 || attackFrames[2][action.ActionSkill] != 20 || lvFrames[1][action.ActionSwap] != 40 {
+		t.Errorf("N3 -> N %d, N3 -> E %d, Lv. 2 -> swap %d", attackFrames[2][action.ActionAttack], attackFrames[2][action.ActionSkill], lvFrames[1][action.ActionSwap])
 	}
 }
 
