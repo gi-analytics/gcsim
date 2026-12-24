@@ -145,6 +145,8 @@ function hub(section) {
 
 // ---------- detail pages ----------
 // Entries the beta changes have two versions; ?beta picks the second.
+// The address keeps what a page is switched to: ?beta, ?as=support.
+const query = (set) => { const p = new URLSearchParams(location.search); for (const [k, v] of Object.entries(set)) { if (v === null) p.delete(k); else p.set(k, v); } const s = p.toString().replace(/=(?=&|$)/g, ""); return s ? `?${s}` : ""; };
 const wantBeta = (e) => Boolean(e.b2) && new URLSearchParams(location.search).has("beta");
 const entry = (dir, e) => (wantBeta(e) ? load(`${dir}/${e.k}.beta.json`, e.b2) : load(`${dir}/${e.k}.json`, e.h));
 const versions = (e) => (e.b2 ? `<div class="seg" role="group" aria-label="Version">${[[false, `Live ${INDEX.live}`], [true, `Beta ${INDEX.beta}`]].map(([b, t]) => `<button type="button" data-beta="${b ? 1 : ""}" aria-pressed="${wantBeta(e) === b}">${t}</button>`).join("")}</div>` : "");
@@ -159,17 +161,24 @@ const levelBox = (id, rows, start, names) => {
 let charts = [], chartLib;
 const loadCharts = () => (chartLib ??= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "vendor/chart.umd.min.js"; s.onload = ok; s.onerror = no; document.head.append(s); }));
 
+// Characters who are played both ways: their Overview has a DPS / Support switch. The first member leads a run, as on the tier list.
+const TWO_ROLES = new Set(["anastasya", "yaemiko", "mitya", "danica"]), ROLE = { dps: "DPS", support: "Support" };
 const TABS = [["", "Overview"], ["talents", "Combat Talents"], ["stats", "Passives & Stats"], ["constellations", "Constellations"]];
 async function character(c, tab) {
   const [d, T, gear] = await Promise.all([entry("c", c), teams(), INDEX.gear && !TABS.slice(1).some(([k]) => k === tab) ? load("gear.json", INDEX.gear).catch(() => ({})) : {}]);
   const is = (m) => T.char[m.key] === c;
-  const { runs, note } = pickRuns(T, (t) => t.members.some(is)), now = TABS.some(([k]) => k === tab) ? tab : "";
-  const q = wantBeta(c) ? "?beta" : "";
+  const pick = (role) => pickRuns(T, (t) => t.members.some(is) && (!role || is(t.members[0]) === (role === "dps"))), now = TABS.some(([k]) => k === tab) ? tab : "";
+  const both = Object.keys(T.char).some((k) => T.char[k] === c && TWO_ROLES.has(k)) ? { dps: pick("dps"), support: pick("support") } : null, peak = (r) => both[r].runs[0]?.dps.mean ?? 0;
+  // One role without runs: no switch. Otherwise the asked one, else the stronger.
+  const role = !both || !peak("dps") || !peak("support") ? "" : both[new URLSearchParams(location.search).get("as")] ? new URLSearchParams(location.search).get("as") : peak("dps") >= peak("support") ? "dps" : "support";
+  const { runs, note } = role ? both[role] : pick();
+  const q = query({ beta: wantBeta(c) ? "" : null });
   const mates = runs.length ? options(runs, (t) => t.members.map((m) => T.char[m.key]).filter((x) => x && x !== c)) : [];
-  // Gear is only compared by sims on the best run itself (gear.json). Without them for this run there are no gear cards.
+  // Gear is compared by sims in the character's best team (gear.json). Without them there are no gear cards.
   let weapons = [], picks = [], sets = []; // picks: the weapons shown before "show all"
   const setsOf = (o) => o.k.split("+").map((k) => by.artifacts[k]);
-  const lab = runs[0] && Object.entries(gear).find(([k, g]) => T.char[k] === c && g.file === runs[0].file)?.[1];
+  const lab = runs[0] && Object.entries(gear).find(([k]) => T.char[k.replace("-support", "")] === c && k.endsWith("-support") === (role === "support"))?.[1];
+  const other = lab && [...lab.team].sort().join() !== runs[0].members.map((m) => m.key).sort().join() ? lab.team.map((k) => T.char[k]?.n ?? k).join(" · ") : ""; // not the team of the first run
   if (lab) {
     const list = (rows, worn, of) => [...(worn ? [{ ...of(worn), id: worn, gap: 0, worn: true }] : []), ...rows.map(([id, v, sets]) => ({ ...of(id), id, gap: v, on: sets && setOf(sets).k ? setsOf(setOf(sets)) : null }))].filter((o) => o.k).sort((a, b) => b.gap - a.gap);
     const weaponOf = (id) => { const [k, r] = id.split("@"); return { k: T.weapon[k], refine: Number(r) }; }, setOf = (id) => { const ks = id.split("+").map((k) => T.set[k.split(":")[0]]?.k); return { k: ks.every(Boolean) ? ks.sort().join("+") : "" }; };
@@ -181,7 +190,7 @@ async function character(c, tab) {
   const subs = (lab?.subs ?? []).filter(([, v]) => v > 0.0005);
   const weaponRows = (list) => list.map((o) => itemRow("weapons", [o.k], o, RARE[o.k.r], true)).join("");
   const bestRuns = () => box("Best runs", runs.slice(0, 5).map((t, i) => runRow(T, t, i)).join(""), `<small>${note}</small>`);
-  const overview = () => (runs.length ? (lab ? bestRuns() : "") + `<div class="${lab ? `w-cols${subs.length ? "" : " three"}` : "w-duo"}">${lab ? "" : bestRuns()}${
+  const overview = () => (runs.length ? (lab ? bestRuns() : "") + `${other ? `<p class="w-text muted">Weapons, sets and substats tested in ${esc(other)}</p>` : ""}<div class="${lab ? `w-cols${subs.length ? "" : " three"}` : "w-duo"}">${lab ? "" : bestRuns()}${
     optionCard("Best teammates", mates.map((o) => itemRow("characters", [o.k], o, elColor(o.k.e))))}${
     picks.length ? box("Top Weapons", `<div id="picks">${weaponRows(picks)}</div>${weapons.length > picks.length ? `<button type="button" class="btn w-all" aria-expanded="false" aria-controls="picks">show all ${weapons.length}</button>` : ""}`, "<small>vs run build</small>") : ""}${
     optionCard("Top Artifact sets", sets.map((o) => itemRow("artifacts", setsOf(o), o, RARE[setsOf(o)[0].r], true)), "vs run build")}${
@@ -199,14 +208,14 @@ async function character(c, tab) {
   return {
     title: c.n,
     card: async () => ({
-      name: c.n, color: elementColor(c.e), tags: [icon(c.e), icon(c.w)], label: `${cap(c.e)} · ${cap(c.w)}`, splash: pic(c.a), face: c.f, mark: `images/wiki/mark-${c.e}.webp`, url: `gi.analytics.moe/wiki/characters/${c.k}`, mates: mates.slice(0, 5).map(row((o) => [o.k])),
+      name: c.n, color: elementColor(c.e), tags: [icon(c.e), icon(c.w)], label: `${cap(c.e)} · ${cap(c.w)}${role ? ` · ${ROLE[role]}` : ""}`, splash: pic(c.a), face: c.f, mark: `images/wiki/mark-${c.e}.webp`, url: `gi.analytics.moe/wiki/characters/${c.k}`, mates: mates.slice(0, 5).map(row((o) => [o.k])),
       weapons: picks.map((o) => ({ ...row(() => [o.k])(o), names: [`${o.k.n} R${o.refine}`] })), sets: sets.slice(0, 5).map(row(setsOf)), subs: subs.slice(0, 6).map(([k, v]) => [{ em: "EM", er: "ER" }[k] ?? SUBSTATS[k], v]),
       ...(runs[0] ? unitSlices(await prefetch(runs[0].file), runs[0].members.findIndex(is)) : { cat: [], react: [] }), stats: d.names.map((n, i) => [n, typeof top[i + 1] === "number" ? int(top[i + 1]) : top[i + 1]]),
       runs: runs.slice(0, 3).map((t, i) => ({ dps: t.dps.mean, base: !i, faces: t.members.map((m) => ({ src: pic(T.char[m.key]?.t), color: elementColor(T.char[m.key]?.e ?? "physical"), cons: m.cons })) })),
     }),
     html: hero({ name: c.n, sub: d.title, face: c.t, splash: c.a, at: c.f, mark: `images/wiki/mark-${c.e}.webp`, tint: elColor(c.e), tags: [`<span class="el"><img src="${icon(c.e)}" alt="">${cap(c.e)}</span>`, typeTag(c.w), `<span>${stars(c.r)}</span>`, ...(d.region ? [`<span>${esc(d.region)}</span>`] : []), ...betaTag(c)],
       facts: runs.length ? [["Runs", int(runs.length)], ["Peak DPS", int(runs[0].dps.mean)]] : [] })
-      + `<div class="w-tabs"><nav aria-label="${esc(c.n)}">${TABS.map(([k, l]) => `<a class="w-tab" href="/wiki/characters/${c.k}${k ? `/${k}` : ""}${q}"${k === now ? ' aria-current="page"' : ""}>${esc(l)}</a>`).join("")}</nav><span class="w-tools">${versions(c)}${shareCard}</span></div><div class="w-pane">${panes[now]()}</div>`,
+      + `<div class="w-tabs"><nav aria-label="${esc(c.n)}">${TABS.map(([k, l]) => `<a class="w-tab" href="/wiki/characters/${c.k}${k ? `/${k}` : ""}${q}"${k === now ? ' aria-current="page"' : ""}>${esc(l)}</a>`).join("")}</nav><span class="w-tools">${role && !now ? `<div class="seg" role="group" aria-label="Role">${Object.entries(ROLE).map(([k, l]) => `<button type="button" data-as="${k}" aria-pressed="${k === role}">${l}</button>`).join("")}</div>` : ""}${versions(c)}${shareCard}</span></div><div class="w-pane">${panes[now]()}</div>`,
     wire() {
       if (now === "stats") stats.wire();
       const all = $(".w-all");
@@ -386,7 +395,9 @@ document.addEventListener("click", (e) => {
   if (t.closest("[data-card]") && card) return openShare(location.href, $(".w-meta h2").textContent, card());
   if (t.closest("[data-retry]")) return route();
   const version = t.closest("[data-beta]");
-  if (version) { history.replaceState(null, "", location.pathname + (version.dataset.beta ? "?beta" : "")); return route(); }
+  if (version) { history.replaceState(null, "", location.pathname + query({ beta: version.dataset.beta ? "" : null })); return route(); }
+  const as = t.closest("[data-as]");
+  if (as) { history.replaceState(null, "", location.pathname + query({ as: as.dataset.as })); return route(); }
   const sw = t.closest("[data-splash]");
   if (sw) { splashOn = !splashOn; sw.setAttribute("aria-checked", splashOn); try { localStorage.setItem("wiki-splash", splashOn ? "on" : "off"); } catch { /* not remembered */ } return; }
   const a = t.closest("a[href]");
