@@ -41,7 +41,8 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 		}
 	}, fmt.Sprintf("newbough-skill-%v", char.Base.Key.String()))
 
-	c.Events.Subscribe(event.OnEnemyHit, func(args ...any) {
+	// a stack is earned by the hit landing: the hit itself still deals the damage of the stacks before it
+	c.Events.Subscribe(event.OnEnemyDamage, func(args ...any) {
 		atk, ok := args[1].(*info.AttackEvent)
 		if !ok {
 			return
