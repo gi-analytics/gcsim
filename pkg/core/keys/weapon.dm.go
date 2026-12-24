@@ -145,6 +145,7 @@ const (
 	HereticsMoltenBlade                           // hereticsmoltenblade
 	HuntersBow                                    // huntersbow
 	HuntersPath                                   // hunterspath
+	HymnOfTheMaelstrom                            // hymnofthemaelstrom
 	IbisPiercer                                   // ibispiercer
 	IronPoint                                     // ironpoint
 	IronSting                                     // ironsting
@@ -226,6 +227,7 @@ const (
 	SerenitysCall                                 // serenityscall
 	SerpentSpine                                  // serpentspine
 	SharpshootersOath                             // sharpshootersoath
+	Silverdawn                                    // silverdawn
 	SilverLight                                   // silverlight
 	SilvershowerHeartstrings                      // silvershowerheartstrings
 	SilverSword                                   // silversword
@@ -273,6 +275,7 @@ const (
 	ThunderingPulse                               // thunderingpulse
 	TidalShadow                                   // tidalshadow
 	TomeOfTheEternalFlow                          // tomeoftheeternalflow
+	TorrentsOfSpring                              // torrentsofspring
 	ToukabouShigure                               // toukaboushigure
 	TravelersHandySword                           // travelershandysword
 	TulaytullahsRemembrance                       // tulaytullahsremembrance
@@ -403,6 +406,7 @@ var _WeaponNames = [...]string{
 	"hereticsmoltenblade",
 	"huntersbow",
 	"hunterspath",
+	"hymnofthemaelstrom",
 	"ibispiercer",
 	"ironpoint",
 	"ironsting",
@@ -484,6 +488,7 @@ var _WeaponNames = [...]string{
 	"serenityscall",
 	"serpentspine",
 	"sharpshootersoath",
+	"silverdawn",
 	"silverlight",
 	"silvershowerheartstrings",
 	"silversword",
@@ -531,6 +536,7 @@ var _WeaponNames = [...]string{
 	"thunderingpulse",
 	"tidalshadow",
 	"tomeoftheeternalflow",
+	"torrentsofspring",
 	"toukaboushigure",
 	"travelershandysword",
 	"tulaytullahsremembrance",
@@ -558,6 +564,7 @@ var _WeaponNames = [...]string{
 }
 
 var _WeaponValues = [...]Weapon{
+	HymnOfTheMaelstrom,
 	NoWeapon,
 	Absolution,
 	Akuoumaru,
@@ -742,6 +749,7 @@ var _WeaponValues = [...]Weapon{
 	SerenitysCall,
 	SerpentSpine,
 	SharpshootersOath,
+	Silverdawn,
 	SilverLight,
 	SilvershowerHeartstrings,
 	SilverSword,
@@ -789,6 +797,7 @@ var _WeaponValues = [...]Weapon{
 	ThunderingPulse,
 	TidalShadow,
 	TomeOfTheEternalFlow,
+	TorrentsOfSpring,
 	ToukabouShigure,
 	TravelersHandySword,
 	TulaytullahsRemembrance,

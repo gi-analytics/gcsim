@@ -714,6 +714,13 @@
       "weapon_class": "WEAPON_BOW",
       "image_name": "UI_EquipIcon_Bow_Ayus_Awaken"
     },
+    "hymnofthemaelstrom": {
+      "id": 14524,
+      "key": "hymnofthemaelstrom",
+      "rarity": 5,
+      "weapon_class": "WEAPON_CATALYST",
+      "image_name": "UI_EquipIcon_Catalyst_Bludnye_Awaken"
+    },
     "ibispiercer": {
       "id": 15419,
       "key": "ibispiercer",
@@ -1281,6 +1288,13 @@
       "weapon_class": "WEAPON_BOW",
       "image_name": "UI_EquipIcon_Bow_Arjuna_Awaken"
     },
+    "silverdawn": {
+      "id": 15517,
+      "key": "silverdawn",
+      "rarity": 5,
+      "weapon_class": "WEAPON_BOW",
+      "image_name": "UI_EquipIcon_Bow_Ullr_Awaken"
+    },
     "silverlight": {
       "id": 11438,
       "key": "silverlight",
@@ -1609,6 +1623,13 @@
       "rarity": 5,
       "weapon_class": "WEAPON_CATALYST",
       "image_name": "UI_EquipIcon_Catalyst_Iudex_Awaken"
+    },
+    "torrentsofspring": {
+      "id": 12517,
+      "key": "torrentsofspring",
+      "rarity": 5,
+      "weapon_class": "WEAPON_CLAYMORE",
+      "image_name": "UI_EquipIcon_Claymore_Anchor_Awaken"
     },
     "toukaboushigure": {
       "id": 11422,
