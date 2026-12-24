@@ -102,7 +102,7 @@ const consBody = (T, g) => {
   const [c, m] = [T.char[g.member.key], g.member], base = g.rows[0].run.dps.mean, prev = g.rows.length > 2, none = '<b class="top">—</b>';
   const face = (x) => `<img class="face" src="${pic(T.char[x.key]?.t)}" alt="" style="--tint:${elColor(T.char[x.key]?.e ?? "physical")}">${esc(T.name(x.key))}`, gear = (e) => (e ? `<img src="${pic(e.i)}" alt="${esc(e.n)}" title="${esc(e.n)}">` : "");
   return `<div class="w-cg-team"><span>${face(m)}${gear(T.weapon[m.weapon?.key])}<small>R${m.weapon?.refine ?? 1}</small>${Object.keys(m.sets ?? {}).map((k) => gear(T.set[k])).join("")}</span>${g.run.members.filter((x) => x !== m).map((x) => `<span>${face(x)}<small>C${x.cons}R${x.weapon?.refine ?? 1}</small></span>`).join("")}</div>
-    <div class="w-cg-row head"><span></span>${prev ? "<i>vs prev</i>" : ""}<i>vs base</i></div>${g.rows.map((r, i) => `<a class="w-cg-row" href="/tc.html?result=${encodeURIComponent(r.run.file)}" title="${esc(`${c?.n ?? ""} C${r.cons}`)}"><span><em>C${r.cons}</em>${int(r.run.dps.mean)}</span>${prev ? (i ? gap(r.run.dps.mean / g.rows[i - 1].run.dps.mean - 1) : none) : ""}${i ? gap(r.run.dps.mean / base - 1) : none}</a>`).join("")}`;
+    <div class="w-cg-row head"><span></span>${prev ? "<i>vs prev</i>" : ""}<i>vs base</i></div>${g.rows.map((r, i) => `<${r.run.file ? `a href="/tc.html?result=${encodeURIComponent(r.run.file)}"` : "div"} class="w-cg-row" title="${esc(`${c?.n ?? ""} C${r.cons}`)}"><span><em>C${r.cons}</em>${int(r.run.dps.mean)}</span>${prev ? (i ? gap(r.run.dps.mean / g.rows[i - 1].run.dps.mean - 1) : none) : ""}${i ? gap(r.run.dps.mean / base - 1) : none}</${r.run.file ? "a" : "div"}>`).join("")}`;
 };
 const consCard = (T, groups) => {
   if (!groups.length) return "";
@@ -184,13 +184,18 @@ async function character(c, tab) {
   // One role without runs: no switch. Otherwise the asked one, else the stronger.
   const role = !both || !peak("dps") || !peak("support") ? "" : both[new URLSearchParams(location.search).get("as")] ? new URLSearchParams(location.search).get("as") : peak("dps") >= peak("support") ? "dps" : "support";
   const { runs, note } = role ? both[role] : pick();
-  const cons = consGroups(T.all.filter((t) => t.members.some(is) && (!role || is(t.members[0]) === (role === "dps"))), is);
   const q = query({ beta: wantBeta(c) ? "" : null });
   const mates = runs.length ? options(runs, (t) => t.members.map((m) => T.char[m.key]).filter((x) => x && x !== c)) : [];
+  let cons = consGroups(T.all.filter((t) => t.members.some(is) && (!role || is(t.members[0]) === (role === "dps"))), is);
   // Gear is compared by sims in the character's best team (gear.json). Without them there are no gear cards.
   let weapons = [], picks = [], sets = []; // picks: the weapons shown before "show all"
   const setsOf = (o) => o.k.split("+").map((k) => by.artifacts[k]);
   const lab = runs[0] && Object.entries(gear).find(([k]) => T.char[k.replace("-support", "")] === c && k.endsWith("-support") === (role === "support"))?.[1];
+  // Constellations in that team come first; its site runs would only repeat them.
+  if (lab?.cons) {
+    const { levels, members, at } = lab.cons, team = [...lab.team].sort().join(), rows = levels.map(([c, dps]) => ({ cons: c, run: { dps: { mean: dps } } }));
+    cons = [{ run: { members }, member: members[at], rows }, ...cons.filter((g) => g.run.members.map((m) => m.key).sort().join() !== team)];
+  }
   const other = lab && [...lab.team].sort().join() !== runs[0].members.map((m) => m.key).sort().join() ? lab.team.map((k) => T.char[k]?.n ?? k).join(" · ") : ""; // not the team of the first run
   if (lab) {
     const list = (rows, worn, of) => [...(worn ? [{ ...of(worn), id: worn, gap: 0, worn: true }] : []), ...rows.map(([id, v, sets]) => ({ ...of(id), id, gap: v, on: sets && setOf(sets).k ? setsOf(setOf(sets)) : null }))].filter((o) => o.k).sort((a, b) => b.gap - a.gap);
@@ -222,7 +227,7 @@ async function character(c, tab) {
     title: c.n,
     card: async () => ({
       name: c.n, color: elementColor(c.e), tags: [icon(c.e), icon(c.w)], label: `${cap(c.e)} · ${cap(c.w)}${role ? ` · ${ROLE[role]}` : ""}`, splash: pic(c.a), face: c.f, mark: `images/wiki/mark-${c.e}.webp`, url: `gi.analytics.moe/wiki/characters/${c.k}`, mates: mates.slice(0, 5).map(row((o) => [o.k])),
-      weapons: picks.map((o) => ({ ...row(() => [o.k])(o), names: [`${o.k.n} R${o.refine}`] })), sets: sets.slice(0, 5).map(row(setsOf)), subs: subs.slice(0, 6).map(([k, v]) => [{ em: "EM", er: "ER" }[k] ?? SUBSTATS[k], v]),
+      weapons: picks.map((o) => ({ ...row(() => [o.k])(o), names: [`${o.k.n} R${o.refine}`] })), sets: sets.slice(0, 5).map(row(setsOf)), cons: (cons[$("#cons-team")?.value ?? 0]?.rows ?? []).map((r) => [r.cons, r.run.dps.mean]), subs: subs.slice(0, 6).map(([k, v]) => [{ em: "EM", er: "ER" }[k] ?? SUBSTATS[k], v]),
       ...(runs[0] ? unitSlices(await prefetch(runs[0].file), runs[0].members.findIndex(is)) : { cat: [], react: [] }), stats: d.names.map((n, i) => [n, typeof top[i + 1] === "number" ? int(top[i + 1]) : top[i + 1]]),
       runs: runs.slice(0, 3).map((t, i) => ({ dps: t.dps.mean, base: !i, faces: t.members.map((m) => ({ src: pic(T.char[m.key]?.t), color: elementColor(T.char[m.key]?.e ?? "physical"), cons: m.cons })) })),
     }),
