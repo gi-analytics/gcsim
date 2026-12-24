@@ -84,8 +84,9 @@ func (c *CharWrapper) hitlagExtends(m modifier.Mod) bool {
 	return ok && s.cooldown
 }
 
-// ApplyTimerHitlag extends the hitlag-affected mods and statuses like ApplyHitlag, but neither freezes the running
-// action nor its queued tasks: their frames already contain the hitlag.
+// ApplyTimerHitlag extends the hitlag-affected mods, statuses and queued tasks like ApplyHitlag, but does not freeze the
+// running action: its frames already contain the hitlag. A character with such attacks therefore queues the parts
+// of an action on the core tasks; what is left on the character's own queue are timers, such as a weapon's 10s cycle.
 func (c *CharWrapper) ApplyTimerHitlag(factor, dur float64) {
 	end := *c.f + int(math.Ceil(dur*(1-factor)))
 	ext := end - max(*c.f, c.timerHitlagEnd)
@@ -98,4 +99,5 @@ func (c *CharWrapper) ApplyTimerHitlag(factor, dur float64) {
 			c.mods[i].Extend(v.Key(), c.log, c.Index(), ext)
 		}
 	}
+	c.queue.Extend(ext)
 }
