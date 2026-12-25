@@ -361,8 +361,8 @@ func (c *char) beamGainTicker(src int) {
 	c.Core.Tasks.Add(func() { c.beamGainTicker(src) }, beamTickRate)
 }
 
-// decayTicker: the client's Decoding Power driver thinks every 0.5s from the start of the fight and takes 2.5 points, 7.5 while she is off
-// the field. It keeps its own clock: neither a release nor the Skill restarts it. It is held back from ExtraAttack to the release of a
+// decayTicker: Decoding Power has its own clock: every 0.5s from the start of the fight it loses 2.5 points, 7.5 while she is off
+// the field. Neither a release nor the Skill restarts it. It is held back from ExtraAttack to the release of a
 // Charged Attack and while the Skill's own 0.1s ticks run. Ignores hitlag.
 func (c *char) decayTicker() {
 	c.Core.Tasks.Add(c.decayTicker, decayInterval)
