@@ -114,3 +114,50 @@ func TestSkillAtTheReleaseFillsDecodingPower(t *testing.T) {
 		}
 	}
 }
+
+// The Decoding Power driver keeps its own 0.5s clock from the start of the fight: steps on frames 30, 60, 90, ... wherever a Charged Attack
+// ended. A Charged Attack counts the steps that still come during its wind-up.
+func TestDecodingPowerDecaysOnItsOwnClock(t *testing.T) {
+	setup := func() (*core.Core, *char) {
+		c, _ := core.New(core.Opt{Seed: 1})
+		c.Combat.SetPlayer(avatar.New(c, info.Point{}, 1))
+		e := enemy.New(c, info.EnemyProfile{Level: 100, Resist: make(map[attributes.Element]float64), Pos: info.Coord{R: 1}})
+		c.Combat.AddEnemy(e)
+		c.Combat.DefaultTarget = e.Key()
+		idx, err := c.AddChar(testhelper.DefaultProfile(keys.Sandrone, testhelper.TestWeaponKey))
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.Player.SetActive(idx)
+		if err := c.Init(); err != nil {
+			t.Fatal(err)
+		}
+		return c, c.Player.ByIndex(idx).Character.(*char)
+	}
+	run := func(c *core.Core, until int) {
+		for c.F < until {
+			c.F++
+			c.Tick()
+		}
+	}
+
+	c, me := setup()
+	run(c, 10)
+	me.decode = 900
+	for _, w := range []struct{ frame, decode int }{{29, 900}, {30, 875}, {59, 875}, {60, 850}, {90, 825}} {
+		if run(c, w.frame); me.decode != w.decode {
+			t.Errorf("frame %d: %.1f Decoding Power, want %.1f", w.frame, float64(me.decode)/10, float64(w.decode)/10)
+		}
+	}
+
+	// 3 beams need 21.2 or less when ExtraAttack starts: 23.0 is fine when a step still comes in the wind-up
+	need := maxDecode - decodeNeededForBeams[3]
+	for press, ok := range map[int]bool{60 - chargeWindup + 1: true, 30: false} {
+		c, me := setup()
+		run(c, press)
+		me.decode = need + 18
+		if err := c.Player.Exec(action.ActionCharge, keys.Sandrone, map[string]int{"beams": 3}); (err == nil) != ok {
+			t.Errorf("3 beams pressed on frame %d with %.1f: %v", press, float64(need+18)/10, err)
+		}
+	}
+}

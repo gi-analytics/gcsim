@@ -30,6 +30,8 @@ var (
 	forceSetDelay        = 15 // 0.25s after the third beam's gain (sixth from C1) Decoding Power becomes 100
 	sweepingFireTickRate = []int{24, 18, 25, 15, 18, 24, 18, 18, 22, 18, 18, 24, 18, 18, 24, 18, 18, 24, 18, 18, 24, 18, 18, 24}
 	beamTickRate         = 60
+	decayInterval        = 30
+	decayAmount          = 25
 
 	decodeNeededForBeams = []int{0, 128, 458, 788, 1118, 1448, 1778}
 )
@@ -76,6 +78,7 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 		windup = max(0, c.skillSrc+25-c.Core.F) + 9
 		firstTick = chargeFirstTick - 6
 	}
+	c.lateDecay()
 	c.caLength = 0
 	c.currSweepingFireTick = 0
 	c.caToBeams = true
@@ -112,14 +115,14 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 		c.caBeamsRemaining = math.MaxInt
 		c.Core.Tasks.Add(c.exitCA, windup+firstTick+c.caLength)
 	} else {
-		// validate that the number of beams requested is possible given the current decode value
+		// validate that the number of beams requested is possible given the decode value ExtraAttack will start with
 		if beams > c.caMaxBeams {
 			return action.Info{}, fmt.Errorf("cannot set more than %v beams", c.caMaxBeams)
 		}
 
 		decodeNeeded := maxDecode - decodeNeededForBeams[beams]/c.c1DecoderGainDiv()
-		if decodeNeeded < c.decode {
-			return action.Info{}, fmt.Errorf("decode too high to fire %v beams. need <%v, got %v", beams, float64(decodeNeeded)/10, float64(c.decode)/10)
+		if start := c.decodeAt(windup); decodeNeeded < start {
+			return action.Info{}, fmt.Errorf("decode too high to fire %v beams. need <%v, got %v", beams, float64(decodeNeeded)/10, float64(start)/10)
 		}
 
 		c.caBeamsRemaining = beams
@@ -138,7 +141,6 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 		c.Core.Tasks.Add(func() {
 			src := c.Core.F
 			c.caSrc = src
-			c.decodeReduceSrc = -1
 			c.overdriveTicker(src)
 		}, windup+overdriveFirstTick-(chargeFirstTick-firstTick))
 	} else {
@@ -147,7 +149,6 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 		c.Core.Tasks.Add(func() {
 			src := c.Core.F
 			c.caSrc = src
-			c.decodeReduceSrc = -1
 			if c.caToBeams {
 				c.caLength = chargeHeldDelay + heldTickRate
 			}
@@ -184,9 +185,7 @@ func (c *char) endCA() {
 	c.caLength = 0
 	c.caSrc = -1
 	c.c1OnRelease()
-	src := c.Core.F
-	c.decodeReduceSrc = src
-	c.Core.Tasks.Add(func() { c.heatReduceTicker(src) }, 0.5*60)
+	c.lateDecay()
 }
 
 // releaseCA ends a beams=N Charged Attack on the Nth beam's gain (10.8f hold threshold + 38f + 60f + 60f a beam from the
@@ -362,31 +361,45 @@ func (c *char) beamGainTicker(src int) {
 	c.Core.Tasks.Add(func() { c.beamGainTicker(src) }, beamTickRate)
 }
 
-func (c *char) heatReduceTicker(src int) {
-	// goes down by 2.5 per 0.5s, upgrade to 7.5 per 0.5s when off field
-	// ignores hitlag
-
-	if c.decodeReduceSrc != src {
+// decayTicker: the client's Decoding Power driver thinks every 0.5s from the start of the fight and takes 2.5 points, 7.5 while she is off
+// the field. It keeps its own clock: neither a release nor the Skill restarts it. It is held back from ExtraAttack to the release of a
+// Charged Attack and while the Skill's own 0.1s ticks run. Ignores hitlag.
+func (c *char) decayTicker() {
+	c.Core.Tasks.Add(c.decayTicker, decayInterval)
+	if c.decayBlocked() {
+		c.decayMissed = c.Core.F
 		return
 	}
+	c.decayStep()
+}
 
-	switch c.currFagio {
-	case stateIdle:
-	case stateOverdriveIdle:
-	default:
-		if c.Core.F >= c.decayStop {
-			return
-		}
+func (c *char) decayBlocked() bool {
+	if c.currFagio == stateDecoding || c.currFagio == stateOverdriveCharge {
+		return c.Core.F >= c.decayStop
 	}
+	return c.Core.Player.Active() == c.Index() && c.Core.Player.CurrentState() == action.SkillState
+}
 
-	amt := 25
+// lateDecay: the step of the frame on which the Charged Attack or the Skill ends counts.
+func (c *char) lateDecay() {
+	if c.decayMissed == c.Core.F {
+		c.decayMissed = -1
+		c.decayStep()
+	}
+}
+
+func (c *char) decayStep() {
+	amt := decayAmount
 	if c.Core.Player.Active() != c.Index() {
 		amt *= 3
 	}
 	c.reduceDecode(amt)
-	if c.decode > 0 {
-		c.Core.Tasks.Add(func() { c.heatReduceTicker(src) }, 0.5*60)
-	}
+}
+
+// decodeAt: Decoding Power left when ExtraAttack starts, `windup` frames from now, with the decay steps still to come.
+func (c *char) decodeAt(windup int) int {
+	steps := (c.Core.F+windup-1)/decayInterval - c.Core.F/decayInterval
+	return max(0, c.decode-steps*decayAmount)
 }
 
 func (c *char) gainHeatTicker(src int) {

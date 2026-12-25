@@ -37,8 +37,8 @@ type char struct {
 	caBeamsRemaining     int
 	caSrc                int
 	skillSrc             int
-	decodeReduceSrc      int
 	decayStop            int // the frame a Charged Attack's ExtraAttack starts: Decoding Power decays until then
+	decayMissed          int // the frame of the last decay step that a Charged Attack or the Skill held back
 	beamGains            int
 	forceSrc             int // the beam's gain that sets Decoding Power to 100 after 0.25s; -1 when none is waiting
 	releasedAt           int
@@ -53,7 +53,7 @@ type char struct {
 }
 
 func NewChar(s *core.Core, w *character.CharWrapper, _ info.CharacterProfile) error {
-	c := char{forceSrc: -1, releasedAt: -1}
+	c := char{forceSrc: -1, releasedAt: -1, decayMissed: -1}
 	c.Character = tmpl.NewWithWrapper(s, w)
 
 	c.EnergyMax = 60
@@ -75,6 +75,7 @@ func (c *char) Init() error {
 	c.c2Init()
 	c.c4Init()
 	c.c6Init()
+	c.Core.Tasks.Add(c.decayTicker, decayInterval)
 	return nil
 }
 
