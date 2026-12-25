@@ -1,4 +1,4 @@
-"""Pictures for the wiki: the game's face icons, splash art for the page headers, and small item and enemy icons.
+"""Pictures for the wiki: the game's face icons, namecards and splash art for the page headers, and small item and enemy icons.
 
   python kodie/tools/wiki-art.py [--cache dir] [--out dir]     needs Pillow
 
@@ -36,6 +36,9 @@ def wanted(cache):
                 continue
             out[c["icon"]] = "face"
             out[c["icon"].replace("UI_AvatarIcon_", "UI_Gacha_AvatarImg_")] = "splash"
+        for c in read("character")["item"].values():  # the Traveler has no namecard
+            if card := ((c.get("chara_info") or {}).get("namecard") or {}).get("icon"):
+                out[card] = "splash"
         for w in read("weapon")["index"].values():
             if not w.get("skin") and w["rank"] >= 3:
                 out[w["icon"]] = "icon"

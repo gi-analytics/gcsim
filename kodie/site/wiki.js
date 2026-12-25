@@ -52,10 +52,10 @@ const charLink = (c, note = "") => `<a class="w-link" href="/wiki/characters/${c
 let splashOn = true;
 try { splashOn = localStorage.getItem("wiki-splash") !== "off"; } catch { /* storage blocked: the switch just isn't remembered */ }
 
-function hero({ name, sub, face, item, splash, at: [x, y] = [], mark, tint, tags = [], facts = [] }) {
-  const art = splash && splashOn;
+function hero({ name, sub, face, item, card, splash, at: [x, y] = [], mark, tint, tags = [], facts = [] }) {
+  const art = (card || splash) && splashOn; // the namecard; the Traveler has none and keeps the splash art
   return `<header class="w-hero${art ? " art" : ""}" style="--tint:${tint}">
-    ${art ? `<div class="w-art"><img src="${pic(splash)}" alt="" style="--fx:${x};--fy:${y}"></div>` : mark ? `<i class="w-mark" style="--mark:url(${mark})"></i>` : ""}${art ? "" : face ? img(face, `w-face${item ? " item" : ""}`) : ""}
+    ${art ? `<div class="w-art${card ? " card" : ""}"><img src="${pic(card ?? splash)}" alt="" style="--fx:${x};--fy:${y}"></div>` : mark ? `<i class="w-mark" style="--mark:url(${mark})"></i>` : ""}${art ? "" : face ? img(face, `w-face${item ? " item" : ""}`) : ""}
     <div class="w-meta"><h2>${esc(name)}</h2>${sub ? `<p class="w-sub">${esc(sub)}</p>` : ""}
       ${tags.length ? `<div class="w-tags">${tags.join("")}</div>` : ""}
       ${facts.length ? `<div class="w-facts">${facts.map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join("")}</div>` : ""}</div></header>`;
@@ -136,7 +136,7 @@ function hub(section) {
   view.innerHTML = `<div class="w-head">${cats(section)}<p class="w-count"><b></b> ${H.noun}</p></div>
     <div class="w-bar"><label class="w-search">${SEARCH}<input type="search" placeholder="Search ${noun}…" autocomplete="off" aria-label="Search ${noun}"></label>
       ${H.filters.map((f) => `<div class="w-group" role="group" aria-label="${f.label}">${f.buttons.map((b) => `<button type="button" data-f="${f.key}" data-v="${b.v}" aria-pressed="false" title="${esc(b.t ?? cap(b.v))}"${b.i ? "" : ' class="text"'}>${b.i ? `<img src="${b.i}" alt="${cap(b.v)}">` : esc(b.t)}</button>`).join("")}</div>`).join("")}
-      ${H.switch ? `<button type="button" class="w-switch" role="switch" aria-checked="${splashOn}" data-splash>Splash art<i></i></button>` : ""}
+      ${H.switch ? `<button type="button" class="w-switch" role="switch" aria-checked="${splashOn}" data-splash>Namecards<i></i></button>` : ""}
       <button type="button" class="btn" data-clear hidden>clear</button></div>
     <div class="w-grid">${list.map((e) => { const t = H.tile(e); return `<a class="w-card ${t.face ? "face" : "item"}" href="/wiki/${section}/${e.k}" style="--tint:${t.tint}"><div class="w-tile">${img(t.img)}${e.b ? '<span class="w-new">Beta</span>' : ""}${t.chips ?? ""}</div><p class="w-name">${esc(e.n)}</p></a>`; }).join("")}</div>
     <p class="w-empty" hidden>No ${noun} match.<button type="button" class="btn" data-clear>clear</button></p>`;
@@ -237,7 +237,7 @@ async function character(c, tab) {
       ...(runs[0] ? unitSlices(await prefetch(runs[0].file), runs[0].members.findIndex(is)) : { cat: [] }), stats: d.names.map((n, i) => [n, typeof top[i + 1] === "number" ? int(top[i + 1]) : top[i + 1]]),
       runs: runs.slice(0, 5).map((t, i) => ({ dps: t.dps.mean, base: !i, faces: t.members.map((m) => ({ src: pic(T.char[m.key]?.t), color: elementColor(T.char[m.key]?.e ?? "physical"), cons: m.cons })) })),
     }),
-    html: hero({ name: c.n, sub: d.title, face: c.t, splash: c.a, at: c.f, mark: `images/wiki/mark-${c.e}.webp`, tint: elColor(c.e), tags: [`<span class="el"><img src="${icon(c.e)}" alt="">${cap(c.e)}</span>`, typeTag(c.w), `<span>${stars(c.r)}</span>`, ...(d.region ? [`<span>${esc(d.region)}</span>`] : []), ...betaTag(c)],
+    html: hero({ name: c.n, sub: d.title, face: c.t, card: c.c, splash: c.a, at: c.f, mark: `images/wiki/mark-${c.e}.webp`, tint: elColor(c.e), tags: [`<span class="el"><img src="${icon(c.e)}" alt="">${cap(c.e)}</span>`, typeTag(c.w), `<span>${stars(c.r)}</span>`, ...(d.region ? [`<span>${esc(d.region)}</span>`] : []), ...betaTag(c)],
       facts: runs.length ? [["Runs", int(runs.length)], ["Peak DPS", int(runs[0].dps.mean)]] : [] })
       + `<div class="w-tabs"><nav aria-label="${esc(c.n)}">${TABS.map(([k, l]) => `<a class="w-tab" href="/wiki/characters/${c.k}${k ? `/${k}` : ""}${q}"${k === now ? ' aria-current="page"' : ""}>${esc(l)}</a>`).join("")}</nav><span class="w-tools">${role && !now ? `<div class="seg" role="group" aria-label="Role">${Object.entries(ROLE).map(([k, l]) => `<button type="button" data-as="${k}" aria-pressed="${k === role}">${l}</button>`).join("")}</div>` : ""}${versions(c)}${shareCard}</span></div><div class="w-pane">${panes[now]()}</div>`,
     wire() {

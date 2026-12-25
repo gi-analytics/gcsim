@@ -258,7 +258,7 @@ export function build({ v, live, beta }, art, gear) {
     const item = src.character.item[id], traveler = /^1000000[57]-/.test(id);
     if (/Mannequin/.test(x.icon) || !item.skills.length || id.startsWith("10000005")) continue; // guests, story copies, and the second Traveler
     const name = traveler ? `Traveler (${x.element})` : DISPLAY[x.en] ?? x.en, k = unique("c", slug(name));
-    const e = { k, n: name, e: x.element.toLowerCase(), w: WEAPON[x.weapon], r: RARITY[x.rank], t: pic(x.icon), a: pic(x.icon.replace("AvatarIcon_", "Gacha_AvatarImg_")), i: x.icon, f: FACES[x.icon.replace("UI_AvatarIcon_", "")] ?? [0.5, 0.25], d: isBeta ? "" : x.release.slice(0, 10), ...(isBeta ? { b: 1 } : {}) };
+    const e = { k, n: name, e: x.element.toLowerCase(), w: WEAPON[x.weapon], r: RARITY[x.rank], t: pic(x.icon), a: pic(x.icon.replace("AvatarIcon_", "Gacha_AvatarImg_")), ...(item.chara_info?.namecard?.icon ? { c: pic(item.chara_info.namecard.icon) } : {}), i: x.icon, f: FACES[x.icon.replace("UI_AvatarIcon_", "")] ?? [0.5, 0.25], d: isBeta ? "" : x.release.slice(0, 10), ...(isBeta ? { b: 1 } : {}) };
     if (!e.w || !e.r) throw new Error(`${name}: weapon ${x.weapon}, rarity ${x.rank}`);
     if (!e.t || !e.a) notes.push(`no picture: ${name}`);
     if (!FACES[x.icon.replace("UI_AvatarIcon_", "")]) notes.push(`no face position in wiki-faces.json: ${name}`);
