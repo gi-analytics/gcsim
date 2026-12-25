@@ -9,7 +9,7 @@ export function summarize(index) {
   return index.map((t) => ({
     id: t.id, file: t.file, title: t.title, date: t.date, version: t.version, status: t.status,
     presets: t.presets, cost: t.cost, iterations: t.iterations,
-    dps: { mean: Math.round(t.dps.mean * 10) / 10 }, steady: t.steady ? { dps: Math.round(t.steady.dps * 10) / 10 } : null,
+    dps: { mean: Math.round(t.dps.mean * 10) / 10 },
     held: t.held, warn: (t.warn ?? []).length, checks: (t.checks ?? []).length, refDps: t.ref?.[0]?.dps ?? null,
     members: t.members.map((m) => ({
       key: m.key, cons: m.cons, talents: m.talents,

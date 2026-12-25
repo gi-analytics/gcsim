@@ -18,8 +18,8 @@
 //   "# @ref DPS | date version | URL" an outside DPS number for the same team (validation only)
 //   "# @status checked"               a person has reviewed the rotation (default draft)
 //   "# @presets a,b"                  investment presets the run satisfies (c0r0, norm, c0r0-r5, norm-r5; kodie/tools/presets.mjs)
-//   "# @steady DPS | rotation s"      steady-state DPS (first rotation excluded, KodieCalcs headline convention); shown as
-//                                     the team's DPS, the whole-run gcsim DPS stays in wholeRun
+//   "# @steady DPS | rotation s"      DPS without the first rotation, only read by the "@engine" check below. The site shows the
+//                                     whole run, first rotation included, so a run on the page gives the number on the card
 //   "# @engine DPS | text"            the same team on the KodieCalcs engine (cross-check; gap shown on the card)
 //   "# @gate pass|fail|no-calc | text" community-calc publish gate for composed teams
 //   "# @explained text"               why a gcsim-vs-engine gap or a gate failure is what it is (needed before publishing)
@@ -124,11 +124,9 @@ function entry(name, cfg, result, mtime) {
     };
   });
   const h = header(name, cfg);
-  const scale = h.steady?.dps && total ? h.steady.dps / total : 1; // members keep their share of the steady-state DPS
-  for (const m of members) m.dps *= scale;
   return {
     ...h, id: name, file: `${name}.json`, date: mtime.toISOString().slice(0, 10),
-    dps: { mean: h.steady?.dps ?? st.dps.mean, sd: st.dps.sd }, wholeRun: { mean: st.dps.mean, sd: st.dps.sd },
+    dps: { mean: st.dps.mean, sd: st.dps.sd },
     iterations: st.iterations, duration: st.duration.mean,
     engine: (result.sim_version ?? "").slice(0, 9), members,
     checks: checks(result, members),
@@ -227,7 +225,7 @@ for (const [kind, rows] of Object.entries(cat)) for (const [k, v] of Object.entr
 }
 for (const t of index) {
   t.held = [];
-  const gap = t.engineCheck?.dps ? t.dps.mean / t.engineCheck.dps - 1 : null;
+  const gap = t.engineCheck?.dps ? (t.steady?.dps ?? t.dps.mean) / t.engineCheck.dps - 1 : null; // both without the first rotation
   if (gap != null && Math.abs(gap) > 0.005 && !t.explained.length) t.held.push(`gcsim vs KodieCalcs engine ${(gap * 100).toFixed(1)}% not explained yet`);
   if (!t.engineCheck) {
     if (!t.gate) t.held.push("no community-calc gate yet");

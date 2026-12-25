@@ -107,7 +107,7 @@ function paint(r, entry = null) {
   </div>`;
   $("copycfg").onclick = (e) => copy(cleanConfig(r.config_file), e.currentTarget);
   if (entry) $("sharelink").onclick = (e) => copy(`${location.origin}${location.pathname}?result=${encodeURIComponent(entry.file)}`, e.currentTarget);
-  render(r, $("page"), names, entry);
+  render(r, $("page"), names);
   charts = draw(document.querySelector('[data-bd="tc"]'), r, members, charName, new Set(members.map((m) => m.key)));
 }
 let latest = 0;

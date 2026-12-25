@@ -58,18 +58,14 @@ function histogram(d) {
     <figcaption class="muted">Spread of team DPS over iterations, ${int(d.min)} to ${int(d.max)}</figcaption></figure>`;
 }
 
-function summary(r, chars, entry) {
+function summary(r, chars) {
   const st = r.statistics;
   const d = st.dps;
-  // steady state (KodieCalcs headline, same number as the leaderboard card): first rotation excluded; members keep their share
-  const steady = entry?.steady?.dps ?? null;
-  const k = steady ? steady / d.mean : 1;
   const rows = chars.map((c) => `<tr><td>${dot(c)}${charName(c)}</td>
-    <td>${int(c.dps.mean * k)}</td><td>${pct(c.share)}</td><td class="barcell">${bar(c.share, c.color)}</td>
+    <td>${int(c.dps.mean)}</td><td>${pct(c.share)}</td><td class="barcell">${bar(c.share, c.color)}</td>
     <td class="muted">± ${int(c.dps.sd)}</td></tr>`).join("");
   return section("summary", "Team DPS", `
-    <div class="big">${int(steady ?? d.mean)} <span class="muted">DPS${steady ? " · steady state, first rotation excluded" : ""}</span></div>
-    ${steady ? `<p class="muted">Whole run ${int(d.mean)} DPS (first rotation included); the spread below is the whole run.</p>` : ""}
+    <div class="big">${int(d.mean)} <span class="muted">DPS</span></div>
     <p class="muted">SD ${int(d.sd)} · min ${int(d.min)} · quartiles ${int(d.q1)} / ${int(d.q2)} / ${int(d.q3)} · max ${int(d.max)}</p>
     ${runFacts(r)}
     ${histogram(d)}
@@ -173,7 +169,7 @@ function stats(chars) {
     "Stats at the start of a run: character, weapon, artifacts and static set or passive bonuses. Team buffs are not included.");
 }
 
-export function render(r, root, names = {}, entry = null) {
+export function render(r, root, names = {}) {
   NAMES = names;
   const st = r.statistics;
   const chars = r.character_details.map((c, i) => ({
@@ -181,6 +177,6 @@ export function render(r, root, names = {}, entry = null) {
     share: st.character_dps[i].mean / st.dps.mean,
   }));
   const byDps = [...chars].sort((a, b) => b.dps.mean - a.dps.mean);
-  root.innerHTML = summary(r, byDps, entry) + timeline(st) +
+  root.innerHTML = summary(r, byDps) + timeline(st) +
     sources(st, byDps) + rotation(r, chars) + energy(r, chars) + stats(chars);
 }
