@@ -25,6 +25,9 @@ function statBox(m) {
     subs ? `<div><span>Substats:</span> ${subs}</div>` : ""}</div>`;
 }
 
+// Characters in the announced Liyue buffs. The simulator still has their kits from before the buffs.
+const PRE_BUFF = new Set(["chongyun", "ganyu", "hutao", "keqing", "shenhe", "xianyun", "xiao", "yanfei", "yelan", "zhongli"]);
+
 // CAT = {chars, weapons, sets} with rarity, element, weapon class and icon; NAMES = names.json.
 export function cardMaker(CAT, NAMES) {
   const name = (kind, key) => NAMES[kind]?.[key] ?? cap(key);
@@ -40,7 +43,7 @@ export function cardMaker(CAT, NAMES) {
     return `<article class="member" data-el="${esc(el)}" style="--el:var(--el-${esc(el)})">
       <div class="mhead">
         <div class="mtext">
-          <div class="mname"><span class="cons r${c.rarity ?? 4}">C${m.cons}</span> ${esc(charName(m.key))}</div>
+          <div class="mname"><span class="nm"><span class="cons r${c.rarity ?? 4}">C${m.cons}</span> ${esc(charName(m.key))}</span>${PRE_BUFF.has(m.key) ? `<span class="kit">Pre-Buff</span>` : ""}</div>
           <div class="msub">${cap(el)} • ${cap(c.weapon ?? "")}${t.attack === 10 && t.skill === 10 && t.burst === 10 ? "" : ` • ${t.attack ?? "–"}/${t.skill ?? "–"}/${t.burst ?? "–"}`}</div>
           <div class="mshare">${pct(m.share)} DMG (${int(m.dps)} DPS)</div>
         </div>
