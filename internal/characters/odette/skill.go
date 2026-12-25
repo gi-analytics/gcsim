@@ -176,6 +176,9 @@ func (c *char) skillRecast(_ map[string]int) (action.Info, error) {
 func (c *char) startDanceDouble(firstTickAttack danceDoubleAttackType, firstTickDelay int, refresh bool) {
 	src := c.Core.F
 	c.danceDoubleSrc = src
+	// A new Dance Double starts with its own first step, whatever the last one danced: a Burst before
+	// that step carries on from here.
+	c.danceDoubleNextAtk = firstTickAttack
 	c.AddStatus(danceDoubleKey, 1262, false)
 	c.Core.Tasks.Add(func() { c.danceDoubleTicker(src, firstTickAttack) }, firstTickDelay)
 
