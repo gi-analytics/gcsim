@@ -81,14 +81,15 @@ func NewWeapon(c *core.Core, char *character.CharWrapper, p info.WeaponProfile) 
 			w.stacks++
 		}
 
+		// the stacks keep the EM of the last Skill hit until the next one
+		mStack := make([]float64, attributes.EndStatType)
+		mStack[attributes.ATK] = atkSkillBuff * char.NonExtraStat(attributes.EM) * float64(w.stacks)
 		char.AddStatMod(character.StatMod{
 			Base:         modifier.NewBaseWithHitlag(skillBuff, 10*60),
 			AffectedStat: attributes.ATK,
 			Extra:        true,
 			Amount: func() []float64 {
-				em := char.NonExtraStat(attributes.EM)
-				mATK[attributes.ATK] = atkSkillBuff * em * float64(w.stacks)
-				return mATK
+				return mStack
 			},
 		})
 
