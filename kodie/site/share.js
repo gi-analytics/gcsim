@@ -9,8 +9,8 @@ const token = (name) => getComputedStyle(document.documentElement).getPropertyVa
 const bitmap = async (src) => { try { const r = await fetch(src); return r.ok ? await createImageBitmap(await r.blob()) : null; } catch { return null; } };
 const layer = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); return c; };
 
-// d: {name, color, tags: [icon], label, splash, face: [x, y], mark, url, mates, weapons, sets, subs: [[stat, gain per roll]], cat, react, runs, stats}
-// rows: {icons, names, gap, worn, note}; cat / react: [label, value, color]; runs: {faces: [{src, color, cons}], dps, base}
+// d: {name, color, tags: [icon], label, splash, face: [x, y], mark, url, mates, weapons, sets, subs: [[stat, gain per roll]], cons: [[level, dps]], cat, runs, stats}
+// rows: {icons, names, gap, worn, note}; cat: [label, value, color]; runs: {faces: [{src, color, cons}], dps, base}
 async function paint(d) {
   const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
   canvas.width = W * SCALE; canvas.height = H * SCALE; g.scale(SCALE, SCALE);
@@ -85,6 +85,19 @@ async function paint(d) {
     return top + h + 11;
   };
 
+  // Constellation gain over the lowest level: a line each, or two columns without the DPS where there is less room.
+  const consH = (small) => (d.cons.length ? 42 + (small ? Math.ceil(d.cons.length / 2) * 23 : d.cons.length * 25) : 0);
+  const gains = (left, top, small) => {
+    const half = Math.ceil(d.cons.length / 2), step = small ? 23 : 25; box(left, top, consH(small), "Constellation gain", small ? `vs C${d.cons[0][0]}` : "");
+    d.cons.forEach(([c, dps], i) => {
+      const x = left + 15 + (small && i >= half ? 162 : 0), at = top + 47 + (small ? i % half : i) * step, v = dps / d.cons[0][1] - 1;
+      g.beginPath(); g.roundRect(x, at - 9, 30, 18, 5); g.fillStyle = rgba(d.color, 0.22); g.fill(); write(`C${c}`, x + 15, at + 0.5, `700 11px ${MONO}`, d.color, { align: "center" });
+      if (!small) write(`${int(dps)} DPS`, x + 40, at, `600 12.5px ${MONO}`, TEXT);
+      write(i ? `${v > -0.0005 ? "+" : ""}${(v * 100).toFixed(1)}%` : "—", small ? x + 148 : left + 325, at, `700 12.5px ${MONO}`, !i ? MUTED : v < -0.0005 ? DOWN : "#4ADE80", { align: "right" });
+    });
+    return top + consH(small) + 11;
+  };
+
   let y = 18;
   if (d.weapons.length) y = list(18, y, "Top Weapons", d.weapons, "vs run build");
   const bottom = H - 40, lines = Math.ceil(d.subs.length / 2), subsH = lines ? 44 + lines * 20 : 0;
@@ -97,10 +110,14 @@ async function paint(d) {
   }
   if (y === 18 && d.mates.length) y = list(18, y, "Best teammates", d.mates, "vs peak");
   if (y === 18) { box(18, y, 44 + d.stats.length * 27, "Base Stats", "Lv. 90"); d.stats.forEach(([k, v], i) => { write(k, 33, 66 + i * 27, `500 13px ${SANS}`, MUTED); write(v, 343, 66 + i * 27, `700 13px ${MONO}`, TEXT, { align: "right" }); }); }
+  let consLeft = d.cons.length > 1; if (!consLeft) d.cons = [];
+  if (consLeft) { const small = [false, true].find((s) => y + consH(s) <= bottom); if (small === undefined) consLeft = false; else gains(18, y, small); }
   y = 18;
   if (d.cat.length) y = donut(842, y, "Damage Distribution", d.cat);
-  if (d.react.length) y = donut(842, y, "Reaction Damage Distribution", d.react);
-  const runs = d.runs.slice(0, Math.max(1, Math.min(3, Math.floor((H - 18 - y - 44) / 46))));
+  // Up to five runs. Constellations below them keep their DPS as long as three teams still fit.
+  const fit = (small) => Math.floor((H - 12 - y - 40 - (small === null ? 0 : consH(small) + 11)) / 46);
+  const small = consLeft || !d.cons.length ? null : fit(false) < Math.min(3, d.runs.length);
+  const runs = d.runs.slice(0, Math.max(1, Math.min(5, fit(small))));
   if (runs.length) {
     box(842, y, 40 + runs.length * 46, "Best runs");
     runs.forEach((r, i) => {
@@ -111,7 +128,9 @@ async function paint(d) {
       write(int(r.dps), 1163 - unit, mid - (r.base ? 7 : 0), `700 14px ${MONO}`, TEXT, { align: "right" });
       if (r.base) write("Baseline", 1167, mid + 10, `500 11px ${SANS}`, MUTED, { align: "right" });
     });
+    y += 40 + runs.length * 46 + 11;
   }
+  if (small !== null) gains(842, y, small);
 
   g.font = `800 12.5px ${SANS}`; const brand = g.measureText("GI ANALYTICS").width; g.font = `500 12.5px ${SANS}`; const from = W / 2 - (brand + 12 + g.measureText(d.url).width) / 2;
   write("GI ANALYTICS", from, H - 22, `800 12.5px ${SANS}`, "#FFB7C5"); write(d.url, from + brand + 12, H - 22, `500 12.5px ${SANS}`, "#C9D1D9");

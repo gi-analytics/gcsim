@@ -38,3 +38,19 @@ export const TIPS = { ...Object.fromEntries(PRESETS.map((p) => [p.id, p.tip])), 
 export const tipHtml = (k, esc) => { const [h, ...lines] = TIPS[k]; return `<span class="tip" role="tooltip"><span class="h">${esc(h)}</span>${lines.map((l, i) => `<span class="tip-line${i === lines.length - 1 ? " note" : ""}">${esc(l)}</span>`).join("")}</span>`; };
 // Link next to the preset row to the written rules.
 export const rulesLink = `<a class="help rules" href="standards.html#conventions" title="Investment rules: Standards page" aria-label="Investment rules">?</a>`;
+
+// Constellation gain, as ZZZ Analytics does its Mindscapes: runs that differ only in one member's constellation, from C0 or the default (C1 for the free event pool) up. One group per team and gear:
+// {run, member, rows: [{cons, run}]}; the group with the most levels first, then the strongest.
+export function consGroups(rows, is) {
+  const sets = (m) => Object.entries(m.sets ?? {}).sort().join("+"), gear = (m) => [m.key, m.weapon?.key, m.weapon?.refine, sets(m)].join(), groups = new Map();
+  for (const t of rows) {
+    const me = t.members.find(is); if (!me) continue;
+    const mates = t.members.filter((m) => m !== me).map((m) => `${gear(m)},${m.cons}`).sort(), id = [t.version === "beta", t.members[0] === me, gear(me), ...mates].join("|");
+    const levels = groups.get(id) ?? groups.set(id, new Map()).get(id), old = levels.get(me.cons);
+    if (!old || old.dps.mean < t.dps.mean) levels.set(me.cons, t);
+  }
+  return [...groups.values()].filter((g) => g.size > 1).map((g) => {
+    const list = [...g].sort((a, b) => a[0] - b[0]).map(([cons, run]) => ({ cons, run })), run = list.at(-1).run;
+    return { run, member: run.members.find(is), rows: list, peak: Math.max(...list.map((r) => r.run.dps.mean)) };
+  }).filter((g) => !g.rows[0].cons || passes(g.rows[0].run, DEFAULT_PRESET, false)).sort((a, b) => b.rows.length - a.rows.length || b.peak - a.peak);
+}
