@@ -11,6 +11,7 @@
 const P = new URLSearchParams(location.search);
 import { loadData, iconUrl } from "./config.js";
 import { onePerTeam } from "./presets.js";
+import { PRE_BUFF } from "./cards.js";
 import { FILTER_DEFAULTS, readFilters, writeFilters, passesFilters, filterHtml, wireFilters } from "./filters.js";
 const withData = (href) => href;
 const IMG = iconUrl;
@@ -247,7 +248,7 @@ function chart(canvas, role, data) {
         ch.$radii = radii; ch.$pos = pos;
         // Leader lines first, under every portrait.
         for (let i = 0; i < pts.length; i++) {
-          if (Math.hypot(pos[i].x - pts[i].x, pos[i].y - pts[i].y) < radii[i]) continue;
+          if (Math.abs(pos[i].x - pts[i].x) < radii[i]) continue;
           ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pos[i].x, pos[i].y);
           ctx.strokeStyle = elColor(data[i].el); ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.stroke();
           ctx.globalAlpha = 1;
@@ -286,62 +287,82 @@ function chart(canvas, role, data) {
 }
 
 // ---------- placement ----------
-// Like ZZZ Analytics: every portrait is full size with its name underneath, always drawn. Where two would overlap,
-// the pair is pushed apart just enough (portrait + name box), then pulled back toward the true position; a portrait
-// moved further than its radius keeps a faint line to where it belongs. Cached per chart size.
-const GAP = 2, LABEL_FONT = "600 10px Inter", LABEL_H = 12;
-function boxes(ch, data, L, pos, r) {
-  ch.ctx.save(); ch.ctx.font = LABEL_FONT;
-  const out = pos.map((p, i) => {
-    const ring = r[i] + 2 + (data[i].missing > 0 ? 5 : 0);
-    const w = L.labels ? Math.max(2 * ring, ch.ctx.measureText(charName(data[i].key)).width + 4) : 2 * ring;
-    const h = 2 * ring + (L.labels ? LABEL_H + 2 : 0);
-    return { w, h, dy: (h - 2 * ring) / 2 }; // box centre sits dy below the portrait centre
-  });
-  ch.ctx.restore();
-  return out;
+// A portrait's height is always its real DPS. Its reliance is exact too, unless two portraits would cover more than a third
+// of each other (supports of the same best team share one spot): those slide sideways just enough, with a faint line back
+// to the real spot. Only the names move out of the way. Cached per chart size.
+const LABEL_FONT = "600 10px Inter", LABEL_H = 12, COVER = 0.67;
+// A driver whose kit is still the one from before the Liyue buffs says so, as on the team cards.
+const nameOf = (d) => charName(d.key) + (d.role === "driver" && PRE_BUFF.has(d.key) ? " (Pre-Buff)" : "");
+const ringOf = (d, r) => r + 2 + (d.missing > 0 ? 5 : 0);
+export function placePortraits(pts, rings, left, right) {
+  const pos = [];
+  // Room a pair needs sideways at its real height difference.
+  const need = (i, j) => { const d = (rings[i] + rings[j]) * COVER, dy = pts[i].y - pts[j].y; return Math.abs(dy) >= d ? 0 : Math.sqrt(d * d - dy * dy); };
+  // Highest DPS first: each takes the free place nearest to its real one.
+  const order = pts.map((_, i) => i).sort((a, b) => pts[a].y - pts[b].y || pts[a].x - pts[b].x || a - b), done = [];
+  for (const i of order) {
+    const near = done.map((j) => [pos[j].x, need(i, j)]).filter(([, n]) => n > 0);
+    const free = [pts[i].x, ...near.flatMap(([x, n]) => [x - n, x + n])]
+      .filter((x) => x === pts[i].x || (x >= left + rings[i] && x <= right - rings[i]))
+      .filter((x) => near.every(([o, n]) => Math.abs(x - o) >= n - 0.01));
+    const x = free.length ? free.reduce((a, b) => (Math.abs(b - pts[i].x) < Math.abs(a - pts[i].x) ? b : a)) : pts[i].x;
+    pos[i] = { x, y: pts[i].y };
+    done.push(i);
+  }
+  return pos;
+}
+// Names: under the portrait when that is free, else above, beside, or one line further out.
+export function placeNames(pos, rings, widths, area) {
+  const at = (i) => { const { x, y } = pos[i], g = rings[i] + LABEL_H / 2 + 1, s = rings[i] + widths[i] / 2 + 3, d = rings[i] * 0.75 + widths[i] / 2, v = rings[i] * 0.75 + 4;
+    return [[x, y + g], [x, y - g], [x + s, y], [x - s, y], [x, y + g + LABEL_H], [x, y - g - LABEL_H],
+      [x + d, y + v], [x - d, y + v], [x + d, y - v], [x - d, y - v]]; };
+  const over = (ax, aw, bx, bw) => Math.max(0, (aw + bw) / 2 - Math.abs(ax - bx));
+  const spots = pos.map((_, i) => at(i)), pick = pos.map(() => 0);
+  const cost = (i, k) => {
+    const [x, y] = spots[i][k], w = widths[i];
+    let c = k * 4;
+    pos.forEach((p, j) => {
+      // How deep the name reaches into a portrait.
+      c += Math.max(0, rings[j] - Math.hypot(Math.max(0, Math.abs(p.x - x) - w / 2), Math.max(0, Math.abs(p.y - y) - LABEL_H / 2))) * 12;
+      if (j !== i) { const [lx, ly] = spots[j][pick[j]]; c += over(x, w + 4, lx, widths[j]) * over(y, LABEL_H, ly, LABEL_H) * 4; }
+    });
+    const out = Math.max(0, area.left - (x - w / 2)) + Math.max(0, x + w / 2 - area.right) + Math.max(0, area.top - (y - 6)) + Math.max(0, y + 6 - area.bottom);
+    return c + out * 40;
+  };
+  for (let it = 0; it < 12; it++) {
+    let changed = false;
+    pos.forEach((_, i) => { const best = spots[i].map((_, k) => cost(i, k)).reduce((b, c, k, a) => (c < a[b] - 0.01 ? k : b), pick[i]);
+      if (best !== pick[i]) { pick[i] = best; changed = true; } });
+    if (!changed) break;
+  }
+  return pos.map((_, i) => ({ x: spots[i][pick[i]][0], y: spots[i][pick[i]][1] }));
 }
 function placePoints(ch, data, L) {
   const pts = ch.getDatasetMeta(0).data, key = `${ch.width}x${ch.height}`;
   if (ch.$place?.key === key) return ch.$place;
-  const n = pts.length, r = pts.map(() => L.radius);
-  const pos = pts.map((p) => ({ x: p.x, y: p.y }));
-  const bx = boxes(ch, data, L, pos, r);
-  for (let it = 0; it < 400; it++) {
-    let moved = false;
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-      const dx = pos[j].x - pos[i].x, dy = (pos[j].y + bx[j].dy) - (pos[i].y + bx[i].dy);
-      const ox = (bx[i].w + bx[j].w) / 2 + GAP - Math.abs(dx), oy = (bx[i].h + bx[j].h) / 2 + GAP - Math.abs(dy);
-      if (ox <= 0 || oy <= 0) continue;
-      moved = true;
-      // Separate along the axis that needs the smaller move.
-      if (ox < oy) { const s = (dx >= 0 ? 1 : -1) * (ox / 2 + 0.1); pos[i].x -= s; pos[j].x += s; }
-      else { const s = (dy > 0 || (dy === 0 && i < j) ? 1 : -1) * (oy / 2 + 0.1); pos[i].y -= s; pos[j].y += s; }
-    }
-    for (let i = 0; i < n; i++) {
-      pos[i].x += (pts[i].x - pos[i].x) * 0.02; pos[i].y += (pts[i].y - pos[i].y) * 0.02;
-      // Keep portrait + name inside the plot, off the axis ticks and titles.
-      const ca = ch.chartArea, hw = bx[i].w / 2, top = bx[i].h / 2 - bx[i].dy, bot = bx[i].h / 2 + bx[i].dy;
-      pos[i].x = Math.min(Math.max(pos[i].x, ca.left + hw), ca.right - hw);
-      pos[i].y = Math.min(Math.max(pos[i].y, ca.top + top), ca.bottom - bot);
-    }
-    if (!moved) break;
+  const r = pts.map(() => L.radius), rings = data.map((d) => ringOf(d, L.radius)), area = ch.chartArea;
+  const pos = placePortraits(pts, rings, area.left, area.right);
+  let names = null;
+  if (L.labels) {
+    ch.ctx.save(); ch.ctx.font = LABEL_FONT;
+    const widths = data.map((d) => ch.ctx.measureText(nameOf(d)).width);
+    ch.ctx.restore();
+    names = placeNames(pos, rings, widths, area);
   }
-  ch.$place = { key, r, pos, bx };
+  ch.$place = { key, r, pos, names };
   return ch.$place;
 }
 
 // ---------- names ----------
-// Always under the portrait, in the space placePoints reserved for it.
 function drawLabels(ch, ctx, data, L, muted, active) {
-  if (!L.labels) return;
-  const pts = ch.$pos ?? ch.getDatasetMeta(0).data, radii = ch.$radii ?? pts.map(() => L.radius);
+  const names = ch.$place?.names;
+  if (!L.labels || !names) return;
   const fg = cssVar("--text-main", "#fff"), bg = cssVar("--bg-card", "#212830");
   ctx.font = LABEL_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  pts.forEach((pt, i) => {
-    const y = pt.y + radii[i] + 2 + (data[i].missing > 0 ? 5 : 0) + LABEL_H / 2 + 1, text = charName(data[i].key);
-    ctx.lineWidth = 3; ctx.strokeStyle = bg; ctx.lineJoin = "round"; ctx.strokeText(text, pt.x, y);
-    ctx.fillStyle = i === active ? fg : muted; ctx.fillText(text, pt.x, y);
+  names.forEach(({ x, y }, i) => {
+    const text = nameOf(data[i]);
+    ctx.lineWidth = 3; ctx.strokeStyle = bg; ctx.lineJoin = "round"; ctx.strokeText(text, x, y);
+    ctx.fillStyle = i === active ? fg : muted; ctx.fillText(text, x, y);
   });
 }
 
@@ -415,7 +436,7 @@ function tipHtml(d, pin) {
   const others = keys(d.best).filter((k) => k !== d.key).map(charName).join(", ");
   const nav = pin && pin.hits.length > 1
     ? `<button data-act="prev">Prev</button><span class="muted">${pin.idx + 1} / ${pin.hits.length}</span><button data-act="next">Next</button>` : "";
-  return `<div class="tt">${esc(charName(d.key))} <span class="muted">(${cap(d.el)} · ${cap(CAT.chars[d.key]?.weapon ?? "")})</span></div>
+  return `<div class="tt">${esc(charName(d.key))}${PRE_BUFF.has(d.key) ? ` <span class="kit">Pre-Buff</span>` : ""} <span class="muted">(${cap(d.el)} · ${cap(CAT.chars[d.key]?.weapon ?? "")})</span></div>
     <div class="kv"><span>Peak team DPS</span><b class="cyan">${int(d.peak)}</b>
       <span>${isDriver ? "Damage share" : "Own share"}</span><b>${(d.share * 100).toFixed(1)}%</b>
       <span>Reliance</span><b class="orange">${d.missing === d.partners.length ? "— (nothing to compare)" : Math.round(d.reliance)}</b>

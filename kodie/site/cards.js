@@ -26,7 +26,7 @@ function statBox(m) {
 }
 
 // Characters in the announced Liyue buffs. The simulator still has their kits from before the buffs.
-const PRE_BUFF = new Set(["chongyun", "ganyu", "hutao", "keqing", "shenhe", "xianyun", "xiao", "yanfei", "yelan", "zhongli"]);
+export const PRE_BUFF = new Set(["chongyun", "ganyu", "hutao", "keqing", "shenhe", "xianyun", "xiao", "yanfei", "yelan", "zhongli"]);
 
 // CAT = {chars, weapons, sets} with rarity, element, weapon class and icon; NAMES = names.json.
 export function cardMaker(CAT, NAMES) {
