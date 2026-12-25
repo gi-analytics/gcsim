@@ -78,7 +78,6 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 		windup = max(0, c.skillSrc+25-c.Core.F) + 9
 		firstTick = chargeFirstTick - 6
 	}
-	c.lateDecay()
 	c.caLength = 0
 	c.currSweepingFireTick = 0
 	c.caToBeams = true
@@ -103,6 +102,7 @@ func (c *char) ChargeAttack(p map[string]int) (action.Info, error) {
 	if okHold && hold < windup+firstTick {
 		return action.Info{}, fmt.Errorf("hold must be at least %v frames", windup+firstTick)
 	}
+	c.lateDecay()
 
 	if okHold {
 		c.caToBeams = false
