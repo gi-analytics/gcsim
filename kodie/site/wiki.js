@@ -55,7 +55,7 @@ try { splashOn = localStorage.getItem("wiki-splash") !== "off"; } catch { /* sto
 function hero({ name, sub, face, item, card, splash, at: [x, y] = [], mark, tint, tags = [], facts = [] }) {
   const art = (card || splash) && splashOn; // the namecard; the Traveler has none and keeps the splash art
   return `<header class="w-hero${art ? " art" : ""}" style="--tint:${tint}">
-    ${art ? `<div class="w-art${card ? " card" : ""}"><img src="${pic(card ?? splash)}" alt="" style="--fx:${x};--fy:${y}"></div>` : mark ? `<i class="w-mark" style="--mark:url(${mark})"></i>` : ""}${art ? "" : face ? img(face, `w-face${item ? " item" : ""}`) : ""}
+    ${art ? `<div class="w-art${card ? " card" : ""}">${card ? `<i style="background-image:url(${pic(card)})"></i>` : ""}<img src="${pic(card ?? splash)}" alt="" style="--fx:${x};--fy:${y}"></div>` : mark ? `<i class="w-mark" style="--mark:url(${mark})"></i>` : ""}${art ? "" : face ? img(face, `w-face${item ? " item" : ""}`) : ""}
     <div class="w-meta"><h2>${esc(name)}</h2>${sub ? `<p class="w-sub">${esc(sub)}</p>` : ""}
       ${tags.length ? `<div class="w-tags">${tags.join("")}</div>` : ""}
       ${facts.length ? `<div class="w-facts">${facts.map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join("")}</div>` : ""}</div></header>`;

@@ -67,8 +67,11 @@
 .w-art { position: absolute; inset: 0; container-type: inline-size; }
 .w-art img { --ph: max(50cqw, var(--h)); width: 100%; height: 100%; object-fit: cover;
   object-position: clamp(100cqw - 2 * var(--ph), 50cqw - var(--fx) * 2 * var(--ph), 0px) clamp(var(--h) - var(--ph), .4 * var(--h) - var(--fy) * var(--ph), 0px); }
+/* A namecard is only 840 x 400: the whole card on the right near its own size, a dark blur of it behind the name. */
+.w-art.card img { position: absolute; top: 0; right: 0; width: calc(2.1 * var(--h)); max-width: 100%; object-position: 50% 50%; -webkit-mask: linear-gradient(90deg, transparent, #000 45%); mask: linear-gradient(90deg, transparent, #000 45%); }
+.w-art.card i { position: absolute; inset: -120px; background: center / cover; filter: blur(64px) brightness(.42) saturate(1.15); }
+.w-hero.art:has(.w-art.card) { --h: clamp(240px, 24vw, 400px); }
 /* Splash art off: the element's symbol on the right, as on ZZZ Analytics. */
-.w-art.card img { object-position: 50% 45%; }
 .w-mark { position: absolute; right: 7%; top: 50%; width: 236px; height: 236px; transform: translateY(-50%) rotate(-8deg); opacity: .5; background: color-mix(in oklab, var(--tint) 78%, var(--bg-card)); -webkit-mask: var(--mark) center / contain no-repeat; mask: var(--mark) center / contain no-repeat; }
 .w-hero:has(.w-mark) { background: linear-gradient(105deg, var(--bg-card) 18%, color-mix(in oklab, var(--tint) 34%, var(--bg-card)) 62%, color-mix(in oklab, var(--tint) 62%, var(--bg-card))); }
 .w-hero.art::after { content: ""; position: absolute; left: 0; bottom: 0; width: min(max(640px, 50%), 100%); height: min(300px, 100%);
@@ -270,7 +273,7 @@ a.g-foe:hover { border-color: var(--accent); }
   .w-name { font-size: 12px; }
   .w-chip { bottom: 5px; width: 22px; height: 22px; } .w-chip.bl { left: 5px; } .w-chip.br { right: 5px; } .w-chip img { width: 15px; height: 15px; }
   .w-new { top: 5px; left: 5px; padding: 2px 5px; font-size: 10px; }
-  .w-hero { gap: 14px; min-height: 0; padding: 16px; } .w-hero.art { --h: 230px; } .w-art.card img { object-position: 72% 50%; } .w-hero:has(.w-art.card)::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(to top, rgb(13 17 23 / .78), rgb(13 17 23 / .5) 45%, transparent 85%); } .w-mark { right: -34px; width: 190px; height: 190px; }
+  .w-hero { gap: 14px; min-height: 0; padding: 16px; } .w-hero.art, .w-hero.art:has(.w-art.card) { --h: 230px; } .w-art.card i { display: none; } .w-art.card img { width: 100%; object-position: 72% 50%; -webkit-mask: none; mask: none; } .w-hero:has(.w-art.card)::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(to top, rgb(13 17 23 / .78), rgb(13 17 23 / .5) 45%, transparent 85%); } .w-mark { right: -34px; width: 190px; height: 190px; }
   .w-face { width: 76px; height: 76px; } .w-meta h2 { font-size: 22px; }
   .w-box { padding: 14px; }
   .w-cols, .w-cols.three, .w-cons, .w-bonus, .w-duo, .bd-pair { grid-template-columns: minmax(0, 1fr); } .w-bonus, .w-unit, .bd-pair { gap: 12px; }

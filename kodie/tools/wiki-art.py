@@ -38,7 +38,7 @@ def wanted(cache):
             out[c["icon"].replace("UI_AvatarIcon_", "UI_Gacha_AvatarImg_")] = "splash"
         for c in read("character")["item"].values():  # the Traveler has no namecard
             if card := ((c.get("chara_info") or {}).get("namecard") or {}).get("icon"):
-                out[card] = "splash"
+                out[card] = "card"
         for w in read("weapon")["index"].values():
             if not w.get("skin") and w["rank"] >= 3:
                 out[w["icon"]] = "icon"
@@ -76,8 +76,11 @@ def download(job):
 def make(job):
     key, src, kind, out = job
     body = src.read_bytes()
-    target = out / f"{key.replace('UI_', '')}-{hashlib.sha256(RECIPE + body).hexdigest()[:8]}.webp"
-    if not target.exists():
+    recipe = RECIPE + b"as is" if kind == "card" else RECIPE
+    target = out / f"{key.replace('UI_', '')}-{hashlib.sha256(recipe + body).hexdigest()[:8]}.webp"
+    if not target.exists() and kind == "card":  # 840 x 400 is all there is: keep the source untouched
+        target.write_bytes(body)
+    elif not target.exists():
         with Image.open(io.BytesIO(body)) as im:
             im = im.convert("RGBA")
             if kind == "icon":
