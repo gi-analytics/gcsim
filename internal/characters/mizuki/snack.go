@@ -133,7 +133,8 @@ func (p *snack) onPickedUp() {
 }
 
 func (p *snack) explode() {
-	p.Core.QueueAttackWithSnap(p.attackInfo, p.snapshot, p.pattern, 0)
+	// The shockwave is a summon's hit: it lands behind whatever is due on this frame (a Stellar Vortex that ends now ends first).
+	p.Core.QueueAttackLastWithSnap(p.attackInfo, p.snapshot, p.pattern)
 }
 
 func (p *snack) HandleAttack(atk *info.AttackEvent) float64 {
