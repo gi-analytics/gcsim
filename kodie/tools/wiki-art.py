@@ -1,4 +1,4 @@
-"""Pictures for the wiki: the game's face icons, namecards and splash art for the page headers, and small item and enemy icons.
+"""Pictures for the wiki: the game's face icons, splash art and the namecards behind it for the page headers, and small item and enemy icons.
 
   python kodie/tools/wiki-art.py [--cache dir] [--out dir]     needs Pillow
 
