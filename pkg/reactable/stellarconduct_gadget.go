@@ -124,10 +124,13 @@ func (p *PolestarField) subscriptionKey() string {
 	return "stellarconduct-hook-" + p.Pos().String()
 }
 
-// end runs when the field times out or is killed: leaving the field applies Radiance once more.
+// end runs when the field times out or is killed: leaving the field applies Radiance once more. The recorded hits go
+// with it (client TeamAbility_StarSuperconductor_Listen sets the count to 0 when it is removed), so the next field
+// starts without stacks.
 func (p *PolestarField) end() {
 	p.applyRadiance()
 	p.unsub()
+	p.Core.Flags.Custom[sscRecordKey] = 0
 }
 
 func (p *PolestarField) applyRadiance() {
