@@ -3,7 +3,6 @@ package escoffier
 import (
 	"github.com/genshinsim/gcsim/pkg/core/attacks"
 	"github.com/genshinsim/gcsim/pkg/core/attributes"
-	"github.com/genshinsim/gcsim/pkg/core/combat"
 	"github.com/genshinsim/gcsim/pkg/core/event"
 	"github.com/genshinsim/gcsim/pkg/core/glog"
 	"github.com/genshinsim/gcsim/pkg/core/info"
@@ -214,7 +213,7 @@ func (c *char) c6Init() {
 			Mult:       c6Scaling,
 		}
 		// trigger damage
-		c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 4), 0, c.skillTravel, c.makeA4CB())
+		c.parfait(ai, 4)
 
 		c.c6Count--
 	}, c6Key+"-on-nacp")

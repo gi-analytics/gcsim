@@ -134,6 +134,14 @@ func (c *char) skillTick(src int) func() {
 			Mult:       skillDot[c.TalentLvlSkill()],
 		}
 		// trigger damage
-		c.Core.QueueAttack(ai, combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, 1.5), 0, c.skillTravel, c.makeA4CB())
+		c.parfait(ai, 1.5)
 	}
+}
+
+// parfait throws one from the Mek: stats as of now, the hit after the travel. It is the summon's hit, so it lands behind what is due on its
+// frame (QueueAttackLast).
+func (c *char) parfait(ai info.AttackInfo, radius float64) {
+	snap := c.Snapshot(&ai)
+	ap := combat.NewCircleHitOnTarget(c.Core.Combat.PrimaryTarget(), nil, radius)
+	c.Core.Tasks.Add(func() { c.Core.QueueAttackLastWithSnap(ai, snap, ap, c.makeA4CB()) }, c.skillTravel)
 }
