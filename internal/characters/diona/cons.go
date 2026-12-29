@@ -73,26 +73,28 @@ func (c *char) c6() {
 			if !c.Core.Combat.Player().IsWithinArea(c.burstBuffArea) {
 				return
 			}
-			// add 200EM to active char
+			// 200 EM above 50% HP, 30% healing bonus at or below it. Both sit on one 120 frame modifier that picks
+			// again whenever the HP changes, so neither outlasts its side of 50%.
 			active := c.Core.Player.ActiveChar()
-			if active.CurrentHPRatio() > 0.5 {
-				active.AddStatMod(character.StatMod{
-					Base:         modifier.NewBaseWithHitlag("diona-c6", 120),
-					AffectedStat: attributes.EM,
-					Amount: func() []float64 {
-						return c.c6buff
-					},
-				})
-			} else {
-				// add healing bonus if hp <= 0.5
-				// bonus only lasts for 120 frames
-				active.AddHealBonusMod(character.HealBonusMod{
-					Base: modifier.NewBaseWithHitlag("diona-c6-healbonus", 120),
-					Amount: func() float64 {
-						return 0.3
-					},
-				})
-			}
+			active.AddStatMod(character.StatMod{
+				Base:         modifier.NewBaseWithHitlag("diona-c6", 120),
+				AffectedStat: attributes.EM,
+				Amount: func() []float64 {
+					if active.CurrentHPRatio() <= 0.5 {
+						return nil
+					}
+					return c.c6buff
+				},
+			})
+			active.AddHealBonusMod(character.HealBonusMod{
+				Base: modifier.NewBaseWithHitlag("diona-c6-healbonus", 120),
+				Amount: func() float64 {
+					if active.CurrentHPRatio() > 0.5 {
+						return 0
+					}
+					return 0.3
+				},
+			})
 
 			switch c.getRadiance() {
 			case radianceStellarConduct:
