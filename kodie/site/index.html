@@ -121,19 +121,21 @@ select { background: var(--bg-subcard); border: 1px solid var(--border-main); bo
   <div id="more" aria-hidden="true"></div>
   <div class="searchbar">
     <svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M380 -320Q271 -320 195.5 -395.5Q120 -471 120 -580Q120 -689 195.5 -764.5Q271 -840 380 -840Q489 -840 564.5 -764.5Q640 -689 640 -580Q640 -536 626 -497Q612 -458 588 -428L812 -204Q823 -193 823 -176Q823 -159 812 -148Q801 -137 784 -137Q767 -137 756 -148L532 -372Q502 -348 463 -334Q424 -320 380 -320ZM380 -400Q455 -400 507.5 -452.5Q560 -505 560 -580Q560 -655 507.5 -707.5Q455 -760 380 -760Q305 -760 252.5 -707.5Q200 -655 200 -580Q200 -505 252.5 -452.5Q305 -400 380 -400Z"/></svg>
-    <input id="q" type="search" placeholder="Search runs (try “Bennett C6”)" aria-label="Search runs">
+    <input id="q" type="search" placeholder="Search sims (try “Bennett C6”)" aria-label="Search sims">
     <kbd>/</kbd><button type="button" class="fshelp" popovertarget="syntax" aria-label="Shortcuts and search syntax">?</button><span id="qcount"></span>
   </div>
   <div id="syntax" class="syntax" popover>
     <b>Shortcuts &amp; search</b>
-    <dl><dt>Search runs</dt><dd><kbd>/</kbd></dd><dt>Character</dt><dd><kbd>bennett</kbd></dd><dt>At a constellation</dt><dd><kbd>bennett c6</kbd></dd>
+    <dl><dt>Search sims</dt><dd><kbd>/</kbd></dd><dt>Character</dt><dd><kbd>bennett</kbd></dd><dt>At a constellation</dt><dd><kbd>bennett c6</kbd></dd>
       <dt>Both characters</dt><dd><kbd>yae odette</kbd></dd><dt>Either character</dt><dd><kbd>yae OR fischl</kbd></dd><dt>Without a character</dt><dd><kbd>-xingqiu</kbd></dd></dl>
   </div>
 </main>
-<script type="module">
+<script type="module" blocking="render">
 import { shell } from "./shell.js";
-import { start } from "./leaderboard.js";
 shell("board", "Leaderboard");
+</script>
+<script type="module">
+import { start } from "./leaderboard.js";
 start();
 </script>
 </body>

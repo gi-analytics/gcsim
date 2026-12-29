@@ -3,9 +3,9 @@
 import { loadData } from "./config.js";
 import { actionLabel, cardMaker, cleanConfig, copy, esc, int } from "./cards.js";
 import { panelHtml, draw, prefetch } from "./breakdown.js";
-import { onePerTeam } from "./presets.js";
+import { foldAway, refresh, rise, unfold } from "./motion.js";
+import { onePerTeam, teamKey } from "./presets.js";
 import { FILTER_DEFAULTS, readFilters, writeFilters, passesFilters, filterHtml, wireFilters } from "./filters.js";
-const tcHref = (file) => `tc.html?result=${encodeURIComponent(file)}`;
 
 const pct = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
 const fold = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -17,6 +17,7 @@ const charName = (k) => CARDS.charName(k);
 // ---------- state <-> URL ----------
 const defaults = () => structuredClone({ sort: "dps", q: "", ...FILTER_DEFAULTS });
 let S = defaults();
+let LINKED = ""; // id from the address (#id), until the visitor filters or searches
 
 function readURL() {
   const p = new URLSearchParams(location.search);
@@ -27,7 +28,7 @@ function writeURL() {
   if (S.sort !== "dps") p.set("sort", S.sort);
   writeFilters(p, S);
   if (S.q.trim()) p.set("q", S.q.trim());
-  history.replaceState(null, "", p.size ? `?${p}` : location.pathname);
+  history.replaceState(null, "", (p.size ? `?${p}` : location.pathname) + (LINKED ? `#${encodeURIComponent(LINKED)}` : ""));
 }
 
 // ---------- search: "wrio c6", "yae OR fischl", "-bennett" ----------
@@ -58,7 +59,13 @@ const fiveW = (m) => CAT.weapons[m.weapon.key]?.rarity === 5;
 function visible() {
   const alts = parseQuery(S.q);
   const out = TEAMS.filter((t) => passesFilters(t, S) && searchHit(t, alts));
-  return onePerTeam(out).sort((a, b) => (S.sort === "new" ? b.date.localeCompare(a.date) : 0) || b.dps.mean - a.dps.mean);
+  const list = onePerTeam(out), linked = TEAMS.find((t) => t.id === LINKED);
+  // A linked sim shows in place of its team's best one, whatever the filters say.
+  if (linked && !list.includes(linked)) {
+    const same = list.findIndex((t) => teamKey(t) === teamKey(linked));
+    if (same < 0) list.push(linked); else list[same] = linked;
+  }
+  return list.sort((a, b) => (S.sort === "new" ? b.date.localeCompare(a.date) : 0) || b.dps.mean - a.dps.mean);
 }
 
 // ---------- rendering ----------
@@ -74,6 +81,10 @@ const link = (u) => (/^https?:\/\//.test(u ?? "") ? `<a href="${esc(u)}" target=
 const SHOW_HELD = false;
 const COST_HELP = "Pulls: each limited 5★ character counts 1 + constellations; each limited 5★ weapon counts its refinement, a standard-banner 5★ weapon half. 4★s, the Traveler, standard-banner 5★ characters, craftable, event and battle-pass weapons count 0.";
 
+// The open part of a card: the charts, then every number behind them (render.js) folded away.
+const breakdown = (t) => `<div class="bd-fold"><div class="bd-wrap">${panelHtml(t.id, t.members.map((m) => ({ ...m, label: charName(m.key) })))}
+  <details class="bd-more"><summary>Rotation, energy and all stats</summary><div class="sheet" data-sheet></div></details></div></div>`;
+
 function team(t, open) {
   const chips = [
     t.version === "beta" ? `<span class="chip beta">Beta</span>` : "",
@@ -87,7 +98,6 @@ function team(t, open) {
     <div class="tfoot">
       <div class="actions">
         <button class="btn" data-share="${esc(t.id)}" aria-label="Share">${actionLabel("share", "share")}</button>
-        <a class="btn" href="${tcHref(t.file)}" aria-label="Team calc">${actionLabel("calc", "team calc")}</a>
         <button class="btn" data-config="${esc(t.file)}" aria-label="Copy config">${actionLabel("copy", "copy config")}</button>
       </div>
       <div class="brand mono">gi.analytics.moe</div>
@@ -97,7 +107,7 @@ function team(t, open) {
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
       </button>
     </div>
-    ${open ? `<div class="bd-wrap">${panelHtml(t.id, t.members.map((m) => ({ ...m, label: charName(m.key) })))}<a class="btn" href="${tcHref(t.file)}">open full team calc →</a></div>` : ""}
+    ${open ? breakdown(t) : ""}
   </section>`;
 }
 
@@ -112,18 +122,33 @@ function loadMore() {
   shown += BATCH;
   return true;
 }
-// keep: stay at the current length (a card was opened or closed); otherwise start again from the first batch.
-function renderList(keep = false) {
+function renderList() {
   const list = LIST = visible();
-  shown = Math.max(keep ? shown : BATCH, list.findIndex((t) => opened.has(t.id)) + 1);
-  document.getElementById("count").innerHTML = `<b>${list.length}</b> run${list.length === 1 ? "" : "s"}`;
-  document.getElementById("qcount").innerHTML = `<b class="cyan">${list.length}</b> runs`;
-  document.getElementById("fshow").textContent = `${list.length} run${list.length === 1 ? "" : "s"}`;
+  shown = Math.max(BATCH, list.findIndex((t) => opened.has(t.id)) + 1);
+  document.getElementById("count").innerHTML = `<b>${list.length}</b> sim${list.length === 1 ? "" : "s"}`;
+  document.getElementById("qcount").innerHTML = `<b class="cyan">${list.length}</b> sim${list.length === 1 ? "" : "s"}`;
+  document.getElementById("fshow").textContent = `${list.length} sim${list.length === 1 ? "" : "s"}`;
   document.getElementById("teams").innerHTML = list.length
     ? cardsHtml(0, shown)
     : `<p class="empty muted">No team matches these filters.</p>`;
   writeURL();
   mountOpen(list);
+}
+// Opens one card and closes the last one, without redrawing the list.
+function toggle(id) {
+  const was = [...opened][0];
+  opened.clear();
+  if (id !== was) opened.add(id);
+  for (const x of new Set([was, id])) {
+    const card = x && document.getElementById(x), on = opened.has(x);
+    if (!card) continue;
+    card.classList.toggle("open", on);
+    card.querySelector("[data-toggle]").setAttribute("aria-expanded", String(on));
+    const old = card.querySelector(".bd-fold");
+    if (old) { old.querySelector("[data-bd]").removeAttribute("data-bd"); foldAway(old); }
+    if (on) { card.insertAdjacentHTML("beforeend", breakdown(LIST.find((t) => t.id === x))); unfold(card.lastElementChild); }
+  }
+  mountOpen(LIST);
 }
 
 // Draw the charts of the one expanded card; the result JSON loads on expand (and on hover over the chevron).
@@ -138,6 +163,8 @@ async function mountOpen(list) {
     const result = await prefetch(t.file);
     if (!root.isConnected) return;
     liveCharts = draw(root, result, t.members, charName, new Set(Object.keys(CAT.chars)));
+    const more = root.parentElement.querySelector(".bd-more");
+    more.addEventListener("toggle", async () => (await import("./render.js")).render(result, more.querySelector("[data-sheet]"), NAMES), { once: true });
   } catch (e) {
     root.innerHTML = `<p class="warntext">Could not load the breakdown (${esc(e)}).</p>`;
   }
@@ -148,20 +175,19 @@ function renderFilters() {
   document.getElementById("filterbody").innerHTML = filterHtml(S, { chars: CAT.chars, charName });
 }
 
+const refreshed = () => { refresh(document.getElementById("teams")); refresh(document.getElementById("count")); };
+
 function wire() {
   wireFilters(() => S, (clear) => {
     if (clear) { S = defaults(); document.getElementById("q").value = ""; }
-    renderFilters(); renderList();
+    LINKED = "";
+    renderFilters(); renderList(); refreshed();
   });
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.toggle) {
-      const id = b.dataset.toggle;
-      const wasOpen = opened.has(id);
-      opened.clear();
-      if (!wasOpen) opened.add(id);
-      renderList(true);
+      toggle(b.dataset.toggle);
     } else if (b.dataset.share) {
       await copy(`${location.origin}${location.pathname}#${b.dataset.share}`, b);
     } else if (b.dataset.config) {
@@ -177,7 +203,7 @@ function wire() {
   });
   document.addEventListener("input", (e) => {
     const el = e.target;
-    if (el.id === "q") { S.q = el.value; renderList(); }
+    if (el.id === "q") { S.q = el.value; LINKED = ""; renderList(); refreshed(); }
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "SELECT") {
@@ -193,9 +219,10 @@ export async function start() {
   CARDS = cardMaker(CAT, NAMES);
   readURL();
   document.getElementById("q").value = S.q;
-  if (location.hash) opened.add(decodeURIComponent(location.hash.slice(1)));
+  if (location.hash) opened.add(LINKED = decodeURIComponent(location.hash.slice(1)));
   renderFilters();
   renderList();
+  if (!LINKED) rise([...document.querySelectorAll("#teams > .team")]);
   wire();
   const more = document.getElementById("more");
   const seen = new IntersectionObserver((x) => {

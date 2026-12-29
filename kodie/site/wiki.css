@@ -38,7 +38,7 @@
 .w-switch i { width: 32px; height: 18px; padding: 2px; border: 1px solid var(--border-main); border-radius: 9px; background: var(--bg-hover); }
 .w-switch i::before { content: ""; display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--text-muted); }
 .w-switch[aria-checked="true"] i { background: var(--accent); border-color: var(--accent); }
-.w-switch[aria-checked="true"] i::before { margin-left: auto; background: var(--on-accent); }
+.w-switch[aria-checked="true"] i::before { transform: translateX(14px); background: var(--on-accent); }
 .w-empty { margin: 0; padding: 48px 16px; text-align: center; color: var(--text-muted); }
 .w-empty .btn { margin-left: 10px; }
 

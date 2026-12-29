@@ -16,7 +16,7 @@ export const PRESETS = [
   },
   {
     id: "off", label: "Uncapped",
-    tip: ["Uncapped", "Every run, including constellation and signature-weapon variants."],
+    tip: ["Uncapped", "Every sim, including constellation and signature-weapon variants."],
     rule: () => true,
   },
 ];

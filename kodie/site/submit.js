@@ -1,4 +1,4 @@
-// "Submit Run" dialog, opened from the site menu and from Team Calc. The config is checked against the rules (rules.js),
+// "Submit Sim" dialog, opened from the site menu and from the Simulator. The config is checked against the rules (rules.js),
 // then simulated in this browser; only a run that passes both can be sent. The Worker repeats the rule check, and nothing
 // is published without a review.
 import { loadData } from "./config.js";
@@ -11,8 +11,8 @@ const $ = (s) => box.querySelector(s);
 
 function build() {
   document.body.insertAdjacentHTML("beforeend", `<dialog class="submit" id="submit" aria-labelledby="submit-title">
-    <div class="top"><h2 id="submit-title">Submit Run</h2><button type="button" class="x" aria-label="Close">✕</button></div>
-    <p>Paste a gcsim config that follows our <a href="standards.html#submit">standards</a>. We review every run before it goes on the site.</p>
+    <div class="top"><h2 id="submit-title">Submit Sim</h2><button type="button" class="x" aria-label="Close">✕</button></div>
+    <p>Paste a gcsim config that follows our <a href="standards.html#submit">standards</a>. We review every sim before it goes on the site.</p>
     <form>
       <textarea name="config" spellcheck="false" placeholder="Paste a gcsim config" aria-label="gcsim config" required></textarea>
       <div class="two">
@@ -21,7 +21,7 @@ function build() {
       </div>
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="out" role="status"></div>
-      <div class="go"><button type="submit">check run</button><span class="state"></span></div>
+      <div class="go"><button type="submit">check sim</button><span class="state"></span></div>
     </form>
   </dialog>`);
   box = document.getElementById("submit");
@@ -35,7 +35,7 @@ function say(kind, html) { const o = $(".out"); o.className = `out ${kind}`; o.i
 function reset() {
   job?.abort(); job = null; checked = null;
   say("", ""); $(".state").textContent = "";
-  $(".go button").textContent = "check run"; $(".go button").disabled = false;
+  $(".go button").textContent = "check sim"; $(".go button").disabled = false;
 }
 const list = (items) => `<ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
 

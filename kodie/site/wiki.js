@@ -1,8 +1,9 @@
 // Wiki and endgame pages. wiki.html answers every /wiki/<section>/<entry>/<tab> and /endgame/<mode>/<season>/<part> address.
 // Data: index.json and one JSON per entry under wiki/ on the data host (kodie/tools/build-wiki.mjs), plus the team list
-// for the best runs.
+// for the best sims.
 import { DATA_BASE, loadData } from "./config.js";
-import { shell, setPage } from "./shell.js";
+import { setPage } from "./shell.js";
+import { still } from "./motion.js";
 import { copy, esc, int } from "./cards.js";
 import { drawUnit, prefetch, unitHtml, unitSlices } from "./breakdown.js";
 import { consGroups, DEFAULT_PRESET, onePerTeam, passes } from "./presets.js";
@@ -62,7 +63,6 @@ function hero({ name, sub, face, item, card, splash, at: [x, y] = [], mark, tint
 }
 
 // ---------- index and teams ----------
-shell("wiki", "Wiki");
 let INDEX;
 const by = {}; // section -> slug -> entry
 const CATS = [["characters", "Characters"], ["weapons", "Weapons"], ["artifacts", "Artifacts"], ["enemies", "Enemies"]];
@@ -84,7 +84,7 @@ const teams = () => (teamsReady ??= (async () => {
   return { all, base: onePerTeam(all.filter((t) => passes(t, DEFAULT_PRESET, false))).sort((a, b) => b.dps.mean - a.dps.mean), char, weapon, set, known: new Set(Object.keys(cat.chars ?? {})), name: (k) => char[k]?.n ?? names.character_names?.[k] ?? cap(k) };
 })());
 const pickRuns = (T, has) => { const base = T.base.filter(has); return base.length ? { runs: base, note: "C0R0" } : { runs: onePerTeam(T.all.filter(has)), note: "Uncapped" }; };
-const runRow = (T, t, i) => `<a class="w-run${i ? "" : " base"}" href="/tc.html?result=${encodeURIComponent(t.file)}"><i>${i + 1}</i><span class="w-team">${t.members.map((m) => {
+const runRow = (T, t, i) => `<a class="w-run${i ? "" : " base"}" href="/#${encodeURIComponent(t.id)}"><i>${i + 1}</i><span class="w-team">${t.members.map((m) => {
   const c = T.char[m.key];
   return `<span class="w-mem" style="--tint:${elColor(c?.e ?? "physical")}" title="${esc(T.name(m.key))} C${m.cons}">${img(c?.t, "", T.name(m.key))}<small>C${m.cons}</small></span>`;
 }).join("")}</span><span class="w-dps">${t.version === "beta" ? '<span class="chip beta">Beta</span>' : ""}${i ? "" : "Baseline "}<b>${int(t.dps.mean)}</b> DPS</span></a>`;
@@ -102,7 +102,7 @@ const consBody = (T, g) => {
   const [c, m] = [T.char[g.member.key], g.member], base = g.rows[0].run.dps.mean, prev = g.rows.length > 2, none = '<b class="top">—</b>';
   const face = (x) => `<img class="face" src="${pic(T.char[x.key]?.t)}" alt="" style="--tint:${elColor(T.char[x.key]?.e ?? "physical")}">${esc(T.name(x.key))}`, gear = (e) => (e ? `<img src="${pic(e.i)}" alt="${esc(e.n)}" title="${esc(e.n)}">` : "");
   return `<div class="w-cg-team"><span>${face(m)}${gear(T.weapon[m.weapon?.key])}<small>R${m.weapon?.refine ?? 1}</small>${((sets) => two(sets) + sets.map((s) => (s.plain ? "" : gear(s))).join(""))(parts(Object.keys(m.sets ?? {}).map((k) => T.set[k]).filter(Boolean)))}</span>${g.run.members.filter((x) => x !== m).map((x) => `<span>${face(x)}<small>C${x.cons}R${x.weapon?.refine ?? 1}</small></span>`).join("")}</div>
-    <div class="w-cg-row head"><span></span>${prev ? "<i>vs prev</i>" : ""}<i>vs base</i></div>${g.rows.map((r, i) => `<${r.run.file ? `a href="/tc.html?result=${encodeURIComponent(r.run.file)}"` : "div"} class="w-cg-row" title="${esc(`${c?.n ?? ""} C${r.cons}`)}"><span><em>C${r.cons}</em>${int(r.run.dps.mean)}</span>${prev ? (i ? gap(r.run.dps.mean / g.rows[i - 1].run.dps.mean - 1) : none) : ""}${i ? gap(r.run.dps.mean / base - 1) : none}</${r.run.file ? "a" : "div"}>`).join("")}`;
+    <div class="w-cg-row head"><span></span>${prev ? "<i>vs prev</i>" : ""}<i>vs base</i></div>${g.rows.map((r, i) => `<${r.run.id ? `a href="/#${encodeURIComponent(r.run.id)}"` : "div"} class="w-cg-row" title="${esc(`${c?.n ?? ""} C${r.cons}`)}"><span><em>C${r.cons}</em>${int(r.run.dps.mean)}</span>${prev ? (i ? gap(r.run.dps.mean / g.rows[i - 1].run.dps.mean - 1) : none) : ""}${i ? gap(r.run.dps.mean / base - 1) : none}</${r.run.id ? "a" : "div"}>`).join("")}`;
 };
 const consCard = (T, groups) => {
   if (!groups.length) return "";
@@ -213,13 +213,13 @@ async function character(c, tab) {
   }
   const subs = (lab?.subs ?? []).filter(([, v]) => v > 0.0005);
   const weaponRows = (list) => list.map((o) => itemRow("weapons", [o.k], o, RARE[o.k.r], true)).join("");
-  const bestRuns = () => box("Best runs", runs.slice(0, 5).map((t, i) => runRow(T, t, i)).join(""), `<small>${note}</small>`);
+  const bestRuns = () => box("Best sims", runs.slice(0, 5).map((t, i) => runRow(T, t, i)).join(""), `<small>${note}</small>`);
   const overview = () => (runs.length ? (lab ? bestRuns() + consCard(T, cons) : "") + `${other ? `<p class="w-text muted">Weapons, sets and substats tested in ${esc(other)}</p>` : ""}<div class="${lab ? `w-cols${subs.length ? "" : " three"}` : "w-duo"}">${lab ? "" : bestRuns()}${
     optionCard("Best teammates", mates.map((o) => itemRow("characters", [o.k], o, elColor(o.k.e))))}${
-    picks.length ? box("Top Weapons", `<div id="picks">${weaponRows(picks)}</div>${weapons.length > picks.length ? `<button type="button" class="btn w-all" aria-expanded="false" aria-controls="picks">show all ${weapons.length}</button>` : ""}`, "<small>vs run build</small>") : ""}${
-    optionCard("Top Artifact sets", sets.map((o) => itemRow("artifacts", parts(setsOf(o)), o, RARE[setsOf(o)[0].r], true)), "vs run build")}${
+    picks.length ? box("Top Weapons", `<div id="picks">${weaponRows(picks)}</div>${weapons.length > picks.length ? `<button type="button" class="btn w-all" aria-expanded="false" aria-controls="picks">show all ${weapons.length}</button>` : ""}`, "<small>vs sim build</small>") : ""}${
+    optionCard("Top Artifact sets", sets.map((o) => itemRow("artifacts", parts(setsOf(o)), o, RARE[setsOf(o)[0].r], true)), "vs sim build")}${
     subs.length ? box("Substat value", subs.map(([k, v]) => `<div class="w-item"><span>${SUBSTATS[k]}</span><b class="up">+${(v * 100).toFixed(2)}%</b></div>`).join(""), "<small>per roll</small>") : ""}</div>${lab ? "" : consCard(T, cons)}<div class="w-unit" id="unit">${unitHtml()}</div>`
-    : box("Best runs", `<p class="w-text muted">No runs yet.</p>`));
+    : box("Best sims", `<p class="w-text muted">No sims yet.</p>`));
   const stats = levelBox("lv", d.stats, "90/90", d.names), first = d.stats[0], top = d.stats.find(([l]) => l === "90/90");
   const panes = {
     "": overview,
@@ -238,7 +238,7 @@ async function character(c, tab) {
       runs: runs.slice(0, 5).map((t, i) => ({ dps: t.dps.mean, base: !i, faces: t.members.map((m) => ({ src: pic(T.char[m.key]?.t), color: elementColor(T.char[m.key]?.e ?? "physical"), cons: m.cons })) })),
     }),
     html: hero({ name: c.n, sub: d.title, face: c.t, card: c.c, splash: c.a, at: c.f, mark: `images/wiki/mark-${c.e}.webp`, tint: elColor(c.e), tags: [`<span class="el"><img src="${icon(c.e)}" alt="">${cap(c.e)}</span>`, typeTag(c.w), `<span>${stars(c.r)}</span>`, ...(d.region ? [`<span>${esc(d.region)}</span>`] : []), ...betaTag(c)],
-      facts: runs.length ? [["Runs", int(runs.length)], ["Peak DPS", int(runs[0].dps.mean)]] : [] })
+      facts: runs.length ? [["Sims", int(runs.length)], ["Peak DPS", int(runs[0].dps.mean)]] : [] })
       + `<div class="w-tabs"><nav aria-label="${esc(c.n)}">${TABS.map(([k, l]) => `<a class="w-tab" href="/wiki/characters/${c.k}${k ? `/${k}` : ""}${q}"${k === now ? ' aria-current="page"' : ""}>${esc(l)}</a>`).join("")}</nav><span class="w-tools">${role && !now ? `<div class="seg" role="group" aria-label="Role">${Object.entries(ROLE).map(([k, l]) => `<button type="button" data-as="${k}" aria-pressed="${k === role}">${l}</button>`).join("")}</div>` : ""}${versions(c)}${shareCard}</span></div><div class="w-pane">${panes[now]()}</div>`,
     wire() {
       if (now === "stats") stats.wire();
@@ -397,6 +397,13 @@ async function route() {
     page = { title: "Wiki", html: '<p class="w-empty">This page didn’t load.<button type="button" class="btn" data-retry>try again</button></p>' };
   }
   if (me !== turn) return; // a newer click won
+  const address = location.pathname + location.search;
+  // Another page or tab slides in; the same page redrawn (theme, version, role) doesn't.
+  if (!here || still() || !document.startViewTransition || address.split("?")[0] === here.split("?")[0]) return put(page, section, place, address);
+  const move = document.startViewTransition(() => { if (me === turn) put(page, section, place, address); });
+  move.ready.catch(() => {}); // skipped by a newer click, or the tab is in the background
+}
+function put(page, section, place, address) {
   clearInterval(clock);
   charts.forEach((x) => x.destroy()); charts = [];
   card = page?.card ?? null;
@@ -406,7 +413,6 @@ async function route() {
     for (const n of $$("nav:has(> [aria-current])")) { const a = $("[aria-current]", n); n.scrollLeft = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; } // narrow screens: keep the chosen tab in sight
     document.title = `${page.title} · GI Analytics`;
   } else { hub(section); document.title = `${HUBS[section].noun} · Wiki · GI Analytics`; }
-  const address = location.pathname + location.search;
   if (place !== route.place) scrollTo(0, page ? 0 : spots.get(address) ?? 0);
   route.place = place; here = address;
 }
