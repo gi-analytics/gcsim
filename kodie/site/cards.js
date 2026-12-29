@@ -1,4 +1,4 @@
-// Member cards shared by the leaderboard and Simulator: portrait, weapon, sets, main stats and substat rolls.
+// Member cards shared by the leaderboard and Loadout Lab: portrait, weapon, sets, main stats and substat rolls.
 import { iconUrl } from "./config.js";
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

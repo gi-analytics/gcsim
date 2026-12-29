@@ -1,4 +1,4 @@
-/* Simulator page. Colours come from site.css (site tokens), so it follows the light/dark switch. */
+/* Loadout Lab page. Colours come from site.css (site tokens), so it follows the light/dark switch. */
 .tc {
   --bg: var(--bg-subcard); --panel: var(--bg-card); --text: var(--text-main); --muted: var(--text-muted);
   --line: var(--border-main); --warn: var(--c-red);

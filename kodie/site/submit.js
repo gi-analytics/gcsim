@@ -1,4 +1,4 @@
-// "Submit Sim" dialog, opened from the site menu and from the Simulator. The config is checked against the rules (rules.js),
+// "Submit Sim" dialog, opened from the site menu and from the Loadout Lab. The config is checked against the rules (rules.js),
 // then simulated in this browser; only a run that passes both can be sent. The Worker repeats the rule check, and nothing
 // is published without a review.
 import { loadData } from "./config.js";

@@ -4,20 +4,26 @@
 <meta charset="utf-8">
 <base href="/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wiki · GI Analytics</title>
+<title>Wiki — GI Analytics</title>
 <meta name="description" content="Genshin Impact characters, weapons, artifacts, enemies and endgame seasons, with the best teams for each.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GI Analytics">
-<meta property="og:title" content="Wiki · GI Analytics">
+<meta property="og:title" content="Wiki — GI Analytics">
 <meta property="og:description" content="Genshin Impact characters, weapons, artifacts, enemies and endgame seasons, with the best teams for each.">
+<meta property="og:url" content="https://gi.analytics.moe/wiki/characters">
 <meta property="og:image" content="https://gi.analytics.moe/images/og-cover.png">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0D1117">
+<link rel="canonical" href="https://gi.analytics.moe/wiki/characters">
+<link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <!-- What every wiki page needs, asked for at once instead of one after the other. The host is DATA_BASE in config.js. -->
 <link rel="preload" as="fetch" crossorigin href="https://gi-assets.analytics.moe/wiki/index.json">
 <link rel="preload" as="fetch" crossorigin href="https://gi-assets.analytics.moe/manifest.json">
 <link rel="modulepreload" href="config.js">
 <link rel="modulepreload" href="shell.js">
+<link rel="modulepreload" href="address.js">
 <link rel="modulepreload" href="cards.js">
 <link rel="modulepreload" href="breakdown.js">
 <link rel="modulepreload" href="presets.js">
@@ -30,7 +36,9 @@
 <main class="shell-main"><div class="wiki" id="wiki" aria-live="polite"></div></main>
 <script type="module" blocking="render">
 import { shell } from "./shell.js";
+import { wikiPage } from "./skeleton.js";
 shell(location.pathname.startsWith("/endgame") ? "endgame" : "wiki", location.pathname.startsWith("/endgame") ? "Endgame" : "Wiki");
+document.getElementById("wiki").innerHTML = wikiPage(location.pathname);
 </script>
 <script type="module" src="wiki.js"></script>
 </body>

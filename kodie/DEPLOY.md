@@ -30,7 +30,7 @@ static assets refuse files over 25 MiB and `main.wasm` is ~45 MB, so the build s
 `simworker.js` and `aggworker.js` fetch `parts.json`, then all parts in parallel, and concatenate them before instantiating.
 For local dev: `node kodie/tools/build-site.mjs --wasm-only` writes `kodie/site/wasm/` (gitignored, same parts).
 
-The wasm is lazy: only `tc.html` (the Simulator) and the submit dialog import `run.js`, which creates the workers (and fetches the wasm) when "Run" is
+The wasm is lazy: only `tc.html` (the Loadout Lab) and the submit dialog import `run.js`, which creates the workers (and fetches the wasm) when "Run" is
 pressed. Leaderboard, tier list, about and viewing a precomputed team never request it.
 
 ## Data base URL
