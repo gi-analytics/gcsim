@@ -8,7 +8,7 @@
 // Visitors to precomputed pages never download the wasm.
 //
 // usage: node kodie/tools/precompute.mjs (--wasm kodie/smoke/main.wasm | --native gcsim.exe) --configs DIR --out DIR [--iters N]
-//          [--reuse] [--publish]   --reuse keeps a result whose config only differs in "#" lines; --publish lists publishable teams only
+//          [--reuse] [--publish] [--kits FILE]   --reuse keeps a result whose config only differs in "#" lines; --publish lists publishable teams only
 //   --native runs the native gcsim binary (multi-core, much faster than the wasm in Node) on the same config.
 // Config header comments:
 //   first line "# Title. More text"   page title up to the first period
@@ -25,7 +25,8 @@
 //   "# @explained text"               why a gcsim-vs-engine gap or a gate failure is what it is (needed before publishing)
 // Publish rule: nothing goes public with an unexplained gap. A team is publishable when
 //   - engine teams: |gcsim / engine - 1| <= 0.5% (Monte Carlo noise at 300 iterations), or an "@explained" line;
-//   - composed teams: "@gate pass", or "@gate fail" with an "@explained" line. "no-calc" teams are held.
+//   - composed teams: every kit has passed the source audit (--kits FILE) and the rotation was compared with community calcs:
+//     "@gate pass", "@gate fail" with an "@explained" line, or "@gate no-calc" when none was found. See holds.mjs.
 // --publish writes only publishable teams to index.json; without it every team is listed with its "held" reasons.
 // Every run also gets automatic checks (see checks()).
 import fs from "node:fs";
@@ -34,6 +35,7 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import os from "node:os";
 import { writeSummary } from "./summary.mjs";
+import { holds } from "./holds.mjs";
 import { ROOT, charInfo, weaponInfo, setInfo } from "./catalog.mjs";
 
 const args = Object.fromEntries(
@@ -223,15 +225,9 @@ for (const t of index) t.cost = cost(t, cat);
 for (const [kind, rows] of Object.entries(cat)) for (const [k, v] of Object.entries(rows)) {
   if (Object.values(v).some((x) => x == null)) console.error(`catalog: ${kind}.${k} is missing ${JSON.stringify(v)}`);
 }
+const audit = args.kits ? JSON.parse(fs.readFileSync(args.kits, "utf8")) : null;
 for (const t of index) {
-  t.held = [];
-  const gap = t.engineCheck?.dps ? (t.steady?.dps ?? t.dps.mean) / t.engineCheck.dps - 1 : null; // both without the first rotation
-  if (gap != null && Math.abs(gap) > 0.005 && !t.explained.length) t.held.push(`gcsim vs KodieCalcs engine ${(gap * 100).toFixed(1)}% not explained yet`);
-  if (!t.engineCheck) {
-    if (!t.gate) t.held.push("no community-calc gate yet");
-    else if (t.gate.verdict === "no-calc") t.held.push("no community calc found yet");
-    else if (t.gate.verdict !== "pass" && !t.explained.length) t.held.push(`community-calc gate ${t.gate.verdict}, not explained yet`);
-  }
+  t.held = holds(t, audit);
 }
 if (args.publish) { const before = index.length; index.splice(0, index.length, ...index.filter((t) => !t.held.length)); console.error(`--publish: ${index.length}/${before} teams publishable`); }
 index.sort((a, b) => b.dps.mean - a.dps.mean);
