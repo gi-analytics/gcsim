@@ -88,7 +88,7 @@ func (c *char) Burst(p map[string]int) (action.Info, error) {
 		c.Core.QueueAttack(ai, ap, 0, burstHitmarkFinal)
 	}, burstHitmarkInitial)
 
-	c.SetCD(action.ActionBurst, 15*60)
+	c.SetCD(action.ActionBurst, 20*60)
 
 	c.ConsumeEnergy(4)
 

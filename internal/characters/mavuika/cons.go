@@ -36,7 +36,7 @@ func (c *char) c1OnFightingSpirit() {
 		return
 	}
 	c.AddStatMod(character.StatMod{
-		Base: modifier.NewBaseWithHitlag(c1Key, 10*60),
+		Base: modifier.NewBaseWithHitlag(c1Key, 8*60),
 		Amount: func() []float64 {
 			return c.c1buff
 		},
