@@ -19,4 +19,7 @@ export const dataUrl = (name) => {
   return DATA_BASE + name.split("/").map(encodeURIComponent).join("/") + (h ? `?v=${h}` : "");
 };
 export const fetchData = (name) => fetch(dataUrl(name));
+// The team list a page can't do without: a failure is thrown, so it doesn't look like an empty list.
+export const loadTeams = () => fetchData("summary.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error(`summary.json: ${r.status}`))));
+export const LOAD_FAILED = '<p class="empty muted">The teams didn’t load. <a class="btn" href="">try again</a></p>';
 export const loadData = (name, empty) => fetchData(name).then((r) => (r.ok ? r.json() : empty)).catch(() => empty);

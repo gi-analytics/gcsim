@@ -69,7 +69,13 @@ const LOGO = `<svg class="bloom" viewBox="0 0 24 24" width="26" height="26" aria
 // For pages that change without a reload (wiki.js).
 export function setPage(page, title) {
   for (const a of document.querySelectorAll(".rail a.rail-item[data-page]")) a.toggleAttribute("aria-current", false), a.dataset.page === page && a.setAttribute("aria-current", "page");
-  document.querySelector(".topbar .page").textContent = title;
+  document.querySelector(".topbar .page").textContent = document.querySelector("h1").textContent = title;
+}
+
+/** Opens or closes the phone menu. */
+export function menu(open) {
+  document.body.classList.toggle("nav-open", open);
+  document.getElementById("menu").setAttribute("aria-expanded", String(open));
 }
 
 export function shell(page, title) {
@@ -83,15 +89,16 @@ export function shell(page, title) {
       ${item("button", 'type="button" id="theme" aria-label="Switch light or dark theme"', ICONS.theme, "Light / dark")}
       ${item("a", 'href="https://discord.gg/Tsx2CYGzna" target="_blank" rel="noopener noreferrer" data-discord', ICONS.discord, "Discord")}
     </nav>
-    <div class="topbar"><button id="menu" aria-label="Menu">${ICONS.menu}</button>
-      <span class="logo">${LOGO}</span><span class="page">${title}</span></div>`);
+    <div class="topbar"><button id="menu" aria-label="Menu" aria-expanded="false">${ICONS.menu}</button>
+      <span class="logo">${LOGO}</span><span class="page">${title}</span></div><div class="scrim"></div>`);
+  if (!document.querySelector("h1")) document.querySelector(".shell-main").insertAdjacentHTML("afterbegin", `<h1 class="sr">${title}</h1>`);
   document.querySelector(".shell-main")?.insertAdjacentHTML("afterend", FOOTER);
   document.getElementById("theme").onclick = () => {
     const dark = (document.documentElement.dataset.theme ?? "dark") === "dark";
     setTheme(dark ? "light" : "dark");
   };
   document.getElementById("submitrun").onclick = async () => {
-    document.body.classList.remove("nav-open");
+    menu(false);
     (await import("./submit.js")).openSubmit();
   };
   const sw = document.getElementById("site-switch-btn"), swMenu = document.getElementById("site-switch-menu");
@@ -102,8 +109,7 @@ export function shell(page, title) {
     swMenu.style.left = `${Math.round(Math.max(8, r.left))}px`;
   });
   swMenu.addEventListener("toggle", (e) => sw.setAttribute("aria-expanded", String(e.newState === "open")));
-  document.getElementById("menu").onclick = (e) => { e.stopPropagation(); document.body.classList.toggle("nav-open"); };
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".rail")) document.body.classList.remove("nav-open");
-  });
+  document.getElementById("menu").onclick = (e) => { e.stopPropagation(); menu(!document.body.classList.contains("nav-open")); };
+  document.addEventListener("click", (e) => { if (!e.target.closest(".rail")) menu(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("nav-open")) { menu(false); document.getElementById("menu").focus(); } });
 }

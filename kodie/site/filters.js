@@ -95,9 +95,10 @@ export function filterHtml(S, { chars, charName, onTierList = false }) {
 /** Clicks and selects inside the bar. state() returns the current filters; change(clear) is called after each edit
  *  (clear: the Clear all button) and redraws the page. */
 export function wireFilters(state, change) {
+  const refocus = (at) => document.querySelector(`#filterbody ${at}`)?.focus({ preventScroll: true }); // the bar was redrawn
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button"), S = state();
-    if (!b || !b.closest(".filters.fb")) return;
+    if (!b || !(b.closest(".filters.fb") || b.dataset.clear !== undefined)) return; // "clear all" is also in the empty list
     if (b.dataset.ftoggle !== undefined) {
       const panel = b.closest(".filters"), open = panel.classList.toggle("is-open");
       panel.querySelector(".ftoggle").setAttribute("aria-expanded", String(open));
@@ -107,9 +108,10 @@ export function wireFilters(state, change) {
     if (b.dataset.r5 !== undefined) S.r5 = !S.r5;
     else if (b.dataset.seg) S[b.dataset.seg] = b.dataset.v;
     else if (b.dataset.drop) S[b.dataset.drop] = S[b.dataset.drop].filter((k) => k !== b.dataset.v);
-    else if (b.id === "clear" || b.dataset.clear !== undefined) return change(true);
+    else if (b.id === "clear" || b.dataset.clear !== undefined) { change(true); return refocus("#clear"); }
     else return;
     change(false);
+    refocus(b.dataset.r5 !== undefined ? "[data-r5]" : b.dataset.seg ? `[data-seg="${b.dataset.seg}"][data-v="${b.dataset.v}"]` : `[data-add="${b.dataset.drop}"]`);
   });
   document.addEventListener("change", (e) => {
     const el = e.target, S = state();
@@ -122,6 +124,6 @@ export function wireFilters(state, change) {
     else return;
     const again = el.dataset.sel ? `[data-sel="${el.dataset.sel}"]` : el.dataset.match !== undefined ? "[data-match]" : `[data-add="${el.dataset.add}"]`;
     change(false);
-    document.querySelector(again)?.focus();
+    refocus(again);
   });
 }

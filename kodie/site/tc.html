@@ -46,7 +46,7 @@ import { shell } from "./shell.js";
 shell("sim", "Simulator");
 </script>
 <script type="module">
-import { fetchData, loadData } from "./config.js";
+import { fetchData, LOAD_FAILED, loadData, loadTeams } from "./config.js";
 import { render } from "./render.js";
 import { runConfig, defaultWorkers } from "./run.js";
 import { actionLabel, cardMaker, cleanConfig, copy, esc, int } from "./cards.js";
@@ -56,7 +56,7 @@ import { gearOf } from "./rules.js";
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const fold = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-const [index, names, roster] = await Promise.all([loadData("summary.json", []), loadData("names.json", {}),
+const [index, names, roster] = await Promise.all([loadTeams().catch((e) => { console.error(e); $("page").innerHTML = LOAD_FAILED; return []; }), loadData("names.json", {}),
   fetch("roster.json").then((r) => r.json()).catch(() => ({ chars: {}, weapons: {}, sets: {} }))]);
 const { charName, member } = cardMaker(roster, names);
 const label = (t) => t.members.map((m) => `C${m.cons} ${charName(m.key)}`).join(" · ");
@@ -89,8 +89,10 @@ function fromResult(r) {
     dps: st.character_dps[i].mean, share: st.dps.mean ? st.character_dps[i].mean / st.dps.mean : 0,
   }));
 }
-let charts = [];
+let charts = [], painted = null;
+new MutationObserver(() => painted && paint(...painted)).observe(document.documentElement, { attributeFilter: ["data-theme"] }); // chart colours follow the theme
 function paint(r, entry = null) {
+  painted = [r, entry];
   const members = entry?.members ?? fromResult(r);
   charts.forEach((c) => c.destroy());
   charts = [];
