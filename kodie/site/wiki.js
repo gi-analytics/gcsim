@@ -4,6 +4,7 @@
 import { DATA_BASE, loadData } from "./config.js";
 import { menu, setPage } from "./shell.js";
 import { still } from "./motion.js";
+import { readAddress } from "./address.js";
 import { copy, esc, int } from "./cards.js";
 import { drawUnit, prefetch, unitHtml, unitSlices } from "./breakdown.js";
 import { consGroups, DEFAULT_PRESET, onePerTeam, passes } from "./presets.js";
@@ -218,7 +219,7 @@ async function character(c, tab) {
     optionCard("Best teammates", mates.map((o) => itemRow("characters", [o.k], o, elColor(o.k.e))))}${
     picks.length ? box("Top Weapons", `<div id="picks">${weaponRows(picks)}</div>${weapons.length > picks.length ? `<button type="button" class="btn w-all" aria-expanded="false" aria-controls="picks">show all ${weapons.length}</button>` : ""}`, "<small>vs sim build</small>") : ""}${
     optionCard("Top Artifact sets", sets.map((o) => itemRow("artifacts", parts(setsOf(o)), o, RARE[setsOf(o)[0].r], true)), "vs sim build")}${
-    subs.length ? box("Substat value", subs.map(([k, v]) => `<div class="w-item"><span>${SUBSTATS[k]}</span><b class="up">+${(v * 100).toFixed(2)}%</b></div>`).join(""), "<small>per roll</small>") : ""}</div>${lab ? "" : consCard(T, cons)}<div class="w-unit" id="unit">${unitHtml()}</div>`
+    subs.length ? box("Substat value", subs.map(([k, v]) => `<div class="w-item"><span>${SUBSTATS[k]}</span><b class="up">+${(v * 100).toFixed(2)}%</b></div>`).join(""), "<small>per roll</small>") : ""}</div>${lab ? "" : consCard(T, cons)}<div class="w-unit loading" id="unit">${unitHtml()}</div>`
     : box("Best sims", `<p class="w-text muted">No sims yet.</p>`));
   const stats = levelBox("lv", d.stats, "90/90", d.names), first = d.stats[0], top = d.stats.find(([l]) => l === "90/90");
   const panes = {
@@ -248,7 +249,7 @@ async function character(c, tab) {
       const unit = $("#unit");
       if (unit) {
         const base = runs[0], mine = turn;
-        Promise.all([prefetch(base.file), loadCharts(), document.fonts.load("600 11px Inter"), document.fonts.load('500 11px "JetBrains Mono"')]).then(([result]) => { if (mine === turn) charts = drawUnit(unit, result, base.members.findIndex(is), base.members, T.name, T.known); })
+        Promise.all([prefetch(base.file), loadCharts(), document.fonts.load("600 11px Inter"), document.fonts.load('500 11px "JetBrains Mono"')]).then(([result]) => { if (mine !== turn) return; unit.classList.remove("loading"); charts = drawUnit(unit, result, base.members.findIndex(is), base.members, T.name, T.known); })
           .catch((err) => { console.error(err); unit.remove(); });
       }
       if (now !== "talents") return;
@@ -386,11 +387,14 @@ async function route() {
   try {
     INDEX ??= await load("index.json");
     if (!by.characters) for (const [k, list] of [["characters", INDEX.chars], ["weapons", INDEX.weapons], ["artifacts", INDEX.sets], ["enemies", INDEX.enemies]]) by[k] = Object.fromEntries(list.map((e) => [e.k, e]));
-    if (isGame) page = await endgame(a, b, c);
+    const at = readAddress(INDEX, location.pathname);
+    const canon = document.querySelector('link[rel="canonical"]'); if (canon) canon.href = at.found ? `https://gi.analytics.moe${at.path}` : "";
+    if (!at.found) page = { title: "Not found", html: `<p class="w-empty">Nothing here.<a class="btn" href="${isGame ? "/endgame" : `/wiki/${section}`}">${isGame ? "endgame" : `all ${section}`}</a></p>` };
+    else if (isGame) page = await endgame(a, b, c);
     else if (b) {
       const e = by[section][b];
-      page = e ? await PAGES[section](e, c) : { title: "Not found", html: `<p class="w-empty">Nothing here.<a class="btn" href="/wiki/${section}">all ${section}</a></p>` };
-      if (page.html) page.html = `<div class="w-head">${cats(section)}${page.tools ?? ""}</div>${page.html}`;
+      page = await PAGES[section](e, c);
+      page.html = `<div class="w-head">${cats(section)}${page.tools ?? ""}</div>${page.html}`;
     }
   } catch (err) {
     console.error(err);
@@ -411,8 +415,8 @@ function put(page, section, place, address) {
     view.innerHTML = page.html;
     page.wire?.();
     for (const n of $$("nav:has(> [aria-current])")) { const a = $("[aria-current]", n); n.scrollLeft = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; } // narrow screens: keep the chosen tab in sight
-    document.title = `${page.title} · GI Analytics`;
-  } else { hub(section); document.title = `${HUBS[section].noun} · Wiki · GI Analytics`; }
+    document.title = `${page.title} — GI Analytics`;
+  } else { hub(section); document.title = `${HUBS[section].noun} — GI Analytics`; }
   if (place !== route.place) scrollTo(0, page ? 0 : spots.get(address) ?? 0);
   route.place = place; here = address;
 }

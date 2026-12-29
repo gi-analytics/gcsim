@@ -82,8 +82,9 @@ const SHOW_HELD = false;
 const COST_HELP = "Pulls: each limited 5★ character counts 1 + constellations; each limited 5★ weapon counts its refinement, a standard-banner 5★ weapon half. 4★s, the Traveler, standard-banner 5★ characters, craftable, event and battle-pass weapons count 0.";
 
 // The open part of a card: the charts, then every number behind them (render.js) folded away.
-const breakdown = (t) => `<div class="bd-fold"><div class="bd-wrap">${panelHtml(t.id, t.members.map((m) => ({ ...m, label: charName(m.key) })))}
-  <details class="bd-more"><summary>Rotation, energy and all stats</summary><div class="sheet" data-sheet></div></details></div></div>`;
+const breakdown = (t) => `<div class="bd-fold"><div class="bd-wrap loading">${panelHtml(t.id, t.members.map((m) => ({ ...m, label: charName(m.key) })))}
+  <details class="bd-more"><summary>Rotation, energy and all stats</summary><div class="sheet" data-sheet></div></details>
+  <div class="bd-end"><a class="btn" href="tc.html?result=${encodeURIComponent(t.file)}">edit in loadout lab</a><button type="button" class="btn" data-toggle="${esc(t.id)}">collapse</button></div></div></div>`;
 
 function team(t, open) {
   const chips = [
@@ -135,7 +136,7 @@ function renderList() {
   mountOpen(list);
 }
 // Opens one card and closes the last one, without redrawing the list.
-function toggle(id) {
+function toggle(id, fromEnd = false) {
   const was = [...opened][0];
   opened.clear();
   if (id !== was) opened.add(id);
@@ -145,7 +146,7 @@ function toggle(id) {
     card.classList.toggle("open", on);
     card.querySelector("[data-toggle]").setAttribute("aria-expanded", String(on));
     const old = card.querySelector(".bd-fold");
-    if (old) { old.querySelector("[data-bd]").removeAttribute("data-bd"); foldAway(old); }
+    if (old) { old.querySelector("[data-bd]").removeAttribute("data-bd"); foldAway(old).then(() => { if (fromEnd) card.scrollIntoView({ block: "nearest" }); }); }
     if (on) { card.insertAdjacentHTML("beforeend", breakdown(LIST.find((t) => t.id === x))); unfold(card.lastElementChild); }
   }
   mountOpen(LIST);
@@ -163,9 +164,11 @@ async function mountOpen(list) {
     const result = await prefetch(t.file);
     if (!root.isConnected) return;
     liveCharts = draw(root, result, t.members, charName, new Set(Object.keys(CAT.chars)));
+    root.parentElement.classList.remove("loading");
     const more = root.parentElement.querySelector(".bd-more");
     more.addEventListener("toggle", async () => (await import("./render.js")).render(result, more.querySelector("[data-sheet]"), NAMES), { once: true });
   } catch (e) {
+    root.parentElement.classList.remove("loading");
     root.innerHTML = `<p class="warntext">Could not load the breakdown (${esc(e)}).</p>`;
   }
 }
@@ -192,7 +195,9 @@ function wire() {
       return;
     }
     if (b.dataset.toggle) {
-      toggle(b.dataset.toggle);
+      const end = b.closest(".bd-end"), card = b.closest(".team");
+      toggle(b.dataset.toggle, Boolean(end));
+      if (end) card.querySelector(".score").focus({ preventScroll: true });
     } else if (b.dataset.share) {
       await copy(`${location.origin}${location.pathname}#${b.dataset.share}`, b);
     } else if (b.dataset.config) {
@@ -210,13 +215,19 @@ function wire() {
     const el = e.target;
     if (el.id === "q") { S.q = el.value; LINKED = ""; renderList(); refreshed(); }
   });
+  let escapes = 0, lastEscape = -Infinity;
   document.addEventListener("keydown", (e) => {
     const q = document.getElementById("q"), at = document.activeElement;
+    if (e.key === "Escape") { // three in a row clear everything
+      escapes = e.timeStamp - lastEscape < 500 ? escapes + 1 : 1; lastEscape = e.timeStamp;
+      if (escapes === 3) { escapes = 0; document.getElementById("clear").click(); q.blur(); return; }
+    }
     if (e.key === "Escape" && at === q) {
       if (q.value) { e.preventDefault(); q.value = ""; q.dispatchEvent(new Event("input", { bubbles: true })); } else q.blur();
     }
+    if (e.key === " " && /^(BUTTON|A|SUMMARY)$/.test(at?.tagName)) return;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(at?.tagName) || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
-    if (e.key === "/") { e.preventDefault(); q.focus(); }
+    if (e.key === "/" || e.key === " ") { e.preventDefault(); q.focus(); }
     if (e.key === "?") document.getElementById("syntax").togglePopover();
   });
   // The search bar makes room while scrolling down.
@@ -235,7 +246,7 @@ function wire() {
 export async function start() {
   const load = (f, empty) => loadData(f, empty);
   const main = document.getElementById("teams");
-  try { TEAMS = await loadTeams(); } catch (e) { console.error(e); main.innerHTML = LOAD_FAILED; return; }
+  try { TEAMS = await loadTeams(); } catch (e) { console.error(e); main.innerHTML = LOAD_FAILED; document.getElementById("filters").hidden = true; return; }
   [CAT, NAMES] = await Promise.all([ load("catalog.json", CAT), load("names.json", {})]);
   CARDS = cardMaker(CAT, NAMES);
   readURL();

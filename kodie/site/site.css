@@ -63,7 +63,7 @@ body { padding-left: var(--rail); }
   background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
 .rail-item[aria-current="page"] .rail-label { color: var(--accent); font-weight: 700; }
 .rail-item[data-discord]:is(:hover, :focus-visible) .rail-icon { color: #fff; background: #5865F2; border-color: #5865F2; }
-@media (min-width: 761px) {
+@media (min-width: 901px) {
   .rail:hover, .rail:has(:focus-visible) { width: 232px; box-shadow: 18px 0 42px rgb(0 0 0 / .45); }
   .rail:hover { transition-delay: .08s; }
   .rail:hover .rail-label, .rail:has(:focus-visible) .rail-label { opacity: 1; transform: none; }
@@ -74,8 +74,8 @@ body { padding-left: var(--rail); }
 .scrim { position: fixed; inset: 0; z-index: 18; background: rgb(0 0 0 / .55); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-@media (max-width: 760px) {
-  body { padding-left: 0; }
+@media (max-width: 900px) {
+  :root { --rail: 0px; }
   .rail { width: min(280px, 84vw); transform: translateX(-105%); transition: transform .22s ease; }
   .rail-label { opacity: 1; transform: none; }
   body.nav-open .rail { transform: none; }
@@ -86,7 +86,6 @@ body { padding-left: var(--rail); }
     border: 1px solid var(--border-main); display: grid; place-items: center; cursor: pointer; }
   .topbar .logo { font: 700 13px var(--mono); color: var(--accent); }
   .topbar .page { font-weight: 700; }
-  .shell-main { padding: 12px 16px; }
 }
 
 /* --- shared pieces --- */
@@ -130,7 +129,7 @@ body { padding-left: var(--rail); }
 @media (max-width: 1500px) { .bd-units { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1100px) { .bd-pies { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .bd-units { grid-template-columns: minmax(0, 1fr); } }
-.bd-wrap > .btn { margin-top: 4px; }
+.bd-end { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 
 /* --- cost preset row  --- */
 .presetrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex: 1; }
@@ -262,7 +261,7 @@ body:has(.searchbar) .sitefoot { padding-bottom: 84px; }
 .doc tr:first-child > * { border-top: 0; }
 .doc table:not(.grid) th { width: 150px; }
 
-/* --- team card: leaderboard and Simulator --- */
+/* --- team card: leaderboard and Loadout Lab --- */
 .team { background: var(--bg-card); border: 1px solid var(--border-main); border-radius: 8px;
   padding: 20px; margin-bottom: 20px; }
 .team.open, .team:target { border-color: var(--border-accent); }
@@ -354,7 +353,7 @@ body:has(.searchbar) .sitefoot { padding-bottom: 84px; }
 .submit .out .notes { color: var(--text-muted); font-size: 12.5px; }
 @media (max-width: 640px) { .submit .two { grid-template-columns: 1fr; } .submit { padding: 16px; } }
 
-/* --- tables under a team's charts (render.js): the open card and the Simulator --- */
+/* --- tables under a team's charts (render.js): the open card and the Loadout Lab --- */
 .sheet h2 { font-size: 16px; margin: 0 0 8px; }
 .sheet section, .sheet header { background: var(--bg-card); border: 1px solid var(--border-main); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
 .sheet .muted { color: var(--text-muted); }
@@ -396,6 +395,18 @@ body:has(.searchbar) .sitefoot { padding-bottom: 84px; }
   .sheet .tablewrap :is(th, td):first-child { position: sticky; left: 0; background: var(--bg-card); }
   .sheet .ticks span:not(:nth-child(3n + 1)) { display: none; }
 }
+
+/* --- while loading (skeleton.js) --- */
+.sk { width: 100%; pointer-events: none; opacity: 0; animation: sk-in .16s var(--ease-out) .22s forwards; }
+@keyframes sk-in { to { opacity: 1; } }
+.sk i, .bd-wrap.loading .bd-chart, .w-unit.loading .bd-chart { display: block; border-radius: 6px; background: linear-gradient(100deg, var(--bg-subcard) 30%, color-mix(in srgb, var(--bg-hover) 75%, var(--bg-subcard)) 50%, var(--bg-subcard) 70%) 0 0 / 200% 100%;
+  animation: sk-shine 1.6s ease-in-out infinite; }
+@keyframes sk-shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.sk-lines { flex: 1; display: grid; gap: 8px; align-content: center; }
+.sk .gear, .sk .stats { background: none; } .sk .mhead { min-height: 101px; }
+.sk .frow2 i { width: 100%; height: 38px; } .sk .tfoot > :last-child { justify-self: end; }
+.sk-charts { display: grid; gap: 24px; } .sk-wiki { display: grid; gap: 18px; }
+.sk-tabs { width: min(420px, 100%); height: 44px; } .sk-hero { height: clamp(240px, 28vw, 500px); } .sk .w-tile { outline: 0; }
 
 /* --- motion (timings of ZZZ Analytics; what needs script is in motion.js) --- */
 :root { --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-pop: cubic-bezier(.16, 1, .3, 1); interpolate-size: allow-keywords; }
@@ -496,6 +507,7 @@ details[open]::details-content { height: auto; opacity: 1; }
     background: var(--bg-card); font: 600 14px var(--font); cursor: pointer; }
   .fb .fapply .show { flex: 1; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 700; }
 
+  .sk .frow2 + .frow2 i { height: 17px; margin-top: 10px; } .sk .mhead { min-height: 85px; }
   .team { padding: 10px; margin-bottom: 12px; }
   .members { gap: 10px; }
   .mhead { align-items: center; padding: 10px 12px; }

@@ -492,7 +492,7 @@ function interact(chart, canvas, data, L) {
 
 export async function start() {
   const load = (f, empty) => loadData(f, empty);
-  try { TEAMS = await loadTeams(); } catch (e) { console.error(e); document.getElementById("page").innerHTML = LOAD_FAILED; return; }
+  try { TEAMS = await loadTeams(); } catch (e) { console.error(e); document.getElementById("page").innerHTML = LOAD_FAILED; document.getElementById("filters").hidden = true; return; }
   [CAT, NAMES] = await Promise.all([ load("catalog.json", CAT), load("names.json", {})]);
   S = { ...S, ...readFilters(P, CAT.chars) };
   renderFilters();

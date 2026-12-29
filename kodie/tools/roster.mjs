@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes kodie/site/roster.json: every character, weapon and set with the facts the submission rules (site/rules.js) and
-// the Simulator cards need, plus the names gcsim accepts for them. Re-run after gcsim or the conventions gain an entry.
+// the Loadout Lab cards need, plus the names gcsim accepts for them. Re-run after gcsim or the conventions gain an entry.
 // usage: node kodie/tools/roster.mjs --app <engine checkout>     (its conventions.ts lists where each weapon comes from)
 import fs from "node:fs";
 import path from "node:path";
