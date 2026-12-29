@@ -70,13 +70,16 @@ body { padding-left: var(--rail); }
 }
 @media (prefers-reduced-motion: reduce) { .rail, .rail-label, .rail-icon { transition: none; } }
 .topbar { display: none; }
-.shell-main { padding: 24px clamp(16px, 2vw, 36px); }
+.shell-main { min-height: 100vh; padding: 24px clamp(16px, 2vw, 36px); }
+.scrim { position: fixed; inset: 0; z-index: 18; background: rgb(0 0 0 / .55); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 760px) {
   body { padding-left: 0; }
   .rail { width: min(280px, 84vw); transform: translateX(-105%); transition: transform .22s ease; }
   .rail-label { opacity: 1; transform: none; }
   body.nav-open .rail { transform: none; }
+  body.nav-open .scrim { opacity: 1; pointer-events: auto; }
   .topbar { display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 15;
     background: var(--bg-nav); border-bottom: 1px solid var(--border-main); padding: 10px 16px; }
   .topbar button { width: 36px; height: 36px; border-radius: 8px; background: var(--bg-card);
@@ -263,6 +266,8 @@ body:has(.searchbar) .sitefoot { padding-bottom: 84px; }
 .team { background: var(--bg-card); border: 1px solid var(--border-main); border-radius: 8px;
   padding: 20px; margin-bottom: 20px; }
 .team.open, .team:target { border-color: var(--border-accent); }
+#teams .team { cursor: pointer; } #teams .bd-fold { cursor: auto; }
+@media (hover: hover) { #teams .team:hover { border-color: var(--border-accent); } }
 .thead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .members { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .member { background: var(--bg-card); border: 1px solid var(--border-main); border-radius: 8px; overflow: hidden;

@@ -2,7 +2,7 @@
 // Data: index.json and one JSON per entry under wiki/ on the data host (kodie/tools/build-wiki.mjs), plus the team list
 // for the best sims.
 import { DATA_BASE, loadData } from "./config.js";
-import { setPage } from "./shell.js";
+import { menu, setPage } from "./shell.js";
 import { still } from "./motion.js";
 import { copy, esc, int } from "./cards.js";
 import { drawUnit, prefetch, unitHtml, unitSlices } from "./breakdown.js";
@@ -436,7 +436,7 @@ document.addEventListener("click", (e) => {
   const u = new URL(a.href);
   if (u.origin !== location.origin || !/^\/(wiki|endgame)(\/|$)/.test(u.pathname)) return;
   e.preventDefault();
-  document.body.classList.remove("nav-open");
+  menu(false);
   go(u.pathname + u.search);
 });
 route();

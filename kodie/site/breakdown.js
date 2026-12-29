@@ -177,7 +177,7 @@ export function draw(root, result, members, charName, known) {
   const line = (label, data, color, extra = {}) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0, stepped: true, tension: 0, ...extra });
   charts.push(new Chart(q("bd-time"), {
     type: "line",
-    data: { datasets: [...perChar.map((d, i) => line(nm[i]?.label ?? `Unit ${i + 1}`, d, nm[i]?.color)), line("Total", total, "#FFFFFF", { borderDash: [5, 4] })] },
+    data: { datasets: [...perChar.map((d, i) => line(nm[i]?.label ?? `Unit ${i + 1}`, d, nm[i]?.color)), line("Total", total, t.text, { borderDash: [5, 4] })] },
     options: {
       devicePixelRatio: 2, responsive: true, maintainAspectRatio: false, interaction: { mode: "nearest", intersect: false },
       plugins: {

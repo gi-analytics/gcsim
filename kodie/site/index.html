@@ -71,7 +71,9 @@ select { background: var(--bg-subcard); border: 1px solid var(--border-main); bo
 .searchbar { position: fixed; bottom: 16px; left: calc(50% + var(--rail) / 2); transform: translateX(-50%);
   width: min(680px, calc(100% - var(--rail) - 32px)); display: flex; align-items: center; gap: 10px;
   background: var(--bg-nav); border: 1px solid var(--border-main); border-radius: 10px; padding: 9px 14px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / .35); z-index: 10; }
+  box-shadow: 0 8px 24px rgb(0 0 0 / .35); z-index: 10; transition: transform .3s var(--ease-out), opacity .24s ease, border-color .15s ease; }
+.searchbar:focus-within { border-color: var(--accent); }
+.searchbar.away { transform: translate(-50%, calc(100% + 24px)); opacity: 0; pointer-events: none; }
 .searchbar svg { width: 16px; height: 16px; color: var(--text-muted); flex: none; }
 .searchbar input { flex: 1; min-width: 0; background: none; border: 0; outline: none; font-size: 14px; }
 .searchbar kbd { font: 11px var(--mono); border: 1px solid var(--border-main); border-radius: 4px; padding: 1px 6px;
@@ -106,7 +108,7 @@ select { background: var(--bg-subcard); border: 1px solid var(--border-main); bo
   .searchbar { left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); width: calc(100% - 16px); }
   .searchbar input { font-size: 16px; text-overflow: ellipsis; }
   .fshelp { width: 32px; height: 32px; }
-  body:has(.filters.is-open) .searchbar { display: none; }
+  body:has(.filters.is-open, .team.open) .searchbar { display: none; }
   .searchbar kbd { display: none; }
 }
 </style>
@@ -126,7 +128,7 @@ select { background: var(--bg-subcard); border: 1px solid var(--border-main); bo
   </div>
   <div id="syntax" class="syntax" popover>
     <b>Shortcuts &amp; search</b>
-    <dl><dt>Search sims</dt><dd><kbd>/</kbd></dd><dt>Character</dt><dd><kbd>bennett</kbd></dd><dt>At a constellation</dt><dd><kbd>bennett c6</kbd></dd>
+    <dl><dt>Search sims</dt><dd><kbd>/</kbd></dd><dt>This list</dt><dd><kbd>?</kbd></dd><dt>Clear the search, then leave it</dt><dd><kbd>Esc</kbd></dd><dt>Character</dt><dd><kbd>bennett</kbd></dd><dt>At a constellation</dt><dd><kbd>bennett c6</kbd></dd>
       <dt>Both characters</dt><dd><kbd>yae odette</kbd></dd><dt>Either character</dt><dd><kbd>yae OR fischl</kbd></dd><dt>Without a character</dt><dd><kbd>-xingqiu</kbd></dd></dl>
   </div>
 </main>

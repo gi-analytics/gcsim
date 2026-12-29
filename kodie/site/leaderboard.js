@@ -1,6 +1,6 @@
 // Team leaderboard: reads results/summary.json, catalog.json and names.json from kodie/tools/precompute.mjs.
 // Filters live in the URL query, so "share view" is just the current address.
-import { loadData } from "./config.js";
+import { LOAD_FAILED, loadData, loadTeams } from "./config.js";
 import { actionLabel, cardMaker, cleanConfig, copy, esc, int } from "./cards.js";
 import { panelHtml, draw, prefetch } from "./breakdown.js";
 import { foldAway, refresh, rise, unfold } from "./motion.js";
@@ -92,7 +92,7 @@ function team(t, open) {
     SHOW_HELD && t.held?.length ? `<span class="chip warn" title="${esc(t.held.join(" · "))}">Held: not publishable yet</span>` : "",
     refGap(t) != null && Math.abs(refGap(t)) > REF_LIMIT ? `<span class="chip warn">${refGap(t) > 0 ? "+" : ""}${pct(refGap(t), 0)} vs outside calc</span>` : "",
   ].join("");
-  return `<section class="team${open ? " open" : ""}" id="${esc(t.id)}" aria-label="${esc(t.title)}">
+  return `<section class="team${open ? " open" : ""}" id="${esc(t.id)}" aria-label="${esc(t.members.map((m) => charName(m.key)).join(", "))}">
     ${chips ? `<div class="thead">${chips}</div>` : ""}
     <div class="members">${t.members.map(CARDS.member).join("")}</div>
     <div class="tfoot">
@@ -130,7 +130,7 @@ function renderList() {
   document.getElementById("fshow").textContent = `${list.length} sim${list.length === 1 ? "" : "s"}`;
   document.getElementById("teams").innerHTML = list.length
     ? cardsHtml(0, shown)
-    : `<p class="empty muted">No team matches these filters.</p>`;
+    : `<p class="empty muted">No team matches these filters. <button type="button" class="btn" data-clear>clear all</button></p>`;
   writeURL();
   mountOpen(list);
 }
@@ -185,7 +185,12 @@ function wire() {
   });
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
-    if (!b) return;
+    if (!b) {
+      // The whole card opens and closes, except its links, its charts and a text selection.
+      const card = e.target.closest(".team");
+      if (card && !e.target.closest("a, .bd-fold") && getSelection().isCollapsed) toggle(card.id);
+      return;
+    }
     if (b.dataset.toggle) {
       toggle(b.dataset.toggle);
     } else if (b.dataset.share) {
@@ -206,16 +211,32 @@ function wire() {
     if (el.id === "q") { S.q = el.value; LINKED = ""; renderList(); refreshed(); }
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "SELECT") {
-      e.preventDefault();
-      document.getElementById("q").focus();
+    const q = document.getElementById("q"), at = document.activeElement;
+    if (e.key === "Escape" && at === q) {
+      if (q.value) { e.preventDefault(); q.value = ""; q.dispatchEvent(new Event("input", { bubbles: true })); } else q.blur();
     }
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(at?.tagName) || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
+    if (e.key === "/") { e.preventDefault(); q.focus(); }
+    if (e.key === "?") document.getElementById("syntax").togglePopover();
   });
+  // The search bar makes room while scrolling down.
+  const bar = document.querySelector(".searchbar");
+  let y = scrollY;
+  addEventListener("scroll", () => {
+    if (Math.abs(scrollY - y) <= 6 && scrollY > 140) return;
+    bar.classList.toggle("away", scrollY > y && scrollY > 140 && !bar.contains(document.activeElement));
+    y = scrollY;
+  }, { passive: true });
+  bar.addEventListener("focusin", () => bar.classList.remove("away"));
+  // Chart colours are read when they are drawn, so a theme switch draws them again.
+  new MutationObserver(() => mountOpen(LIST)).observe(document.documentElement, { attributeFilter: ["data-theme"] });
 }
 
 export async function start() {
   const load = (f, empty) => loadData(f, empty);
-  [TEAMS, CAT, NAMES] = await Promise.all([load("summary.json", []), load("catalog.json", CAT), load("names.json", {})]);
+  const main = document.getElementById("teams");
+  try { TEAMS = await loadTeams(); } catch (e) { console.error(e); main.innerHTML = LOAD_FAILED; return; }
+  [CAT, NAMES] = await Promise.all([ load("catalog.json", CAT), load("names.json", {})]);
   CARDS = cardMaker(CAT, NAMES);
   readURL();
   document.getElementById("q").value = S.q;
