@@ -1,4 +1,4 @@
-// Turns one gcsim result JSON (from flush(), kodie/tools/sim.mjs or gcsim.app) into a TC page.
+// Turns one gcsim result JSON (from flush(), kodie/tools/sim.mjs or gcsim.app) into the tables under a team's charts.
 // Everything shown is read from the result; nothing here models damage.
 import { runErrors, runNotes } from "./rules.js";
 
@@ -19,7 +19,6 @@ const mean = (o) => o?.mean ?? 0;
 // Entries that would print as 0.0 are dropped (e.g. a reaction the team can trigger but never does).
 const sortedSources = (o) => Object.entries(o?.sources ?? {}).filter(([, v]) => mean(v) >= 0.05)
   .sort((a, b) => mean(b[1]) - mean(a[1]));
-const dot = (c) => `<span class="dot" style="background:${c.color}"></span>`;
 const table = (html) => `<div class="tablewrap"><table>${html}</table></div>`;
 
 // English display names, keyed like the result (names.json from precompute.mjs). Missing keys fall back to
@@ -42,7 +41,7 @@ function runFacts(r) {
   const st = r.statistics, s = r.simulator_settings ?? {}, targets = r.target_details ?? [];
   const enemy = targets.map((t) => `level ${t.level}, ${pct(t.resist?.pyro ?? 0, 0)} resistance`).join("; ");
   return `<p class="muted">${targets.length} ${targets.length === 1 ? "enemy" : "enemies"} (${esc(enemy)}) · ${int(st.iterations)} iterations ·
-    ${dec(st.duration.mean, 1)} s per run · swap delay ${s.delays?.swap ?? "–"} f${s.enable_hitlag ? "" : " · hitlag off"}</p>`;
+    ${dec(st.duration.mean, 1)} s per fight · swap delay ${s.delays?.swap ?? "–"} f${s.enable_hitlag ? "" : " · hitlag off"}</p>`;
 }
 
 function histogram(d) {
@@ -52,7 +51,7 @@ function histogram(d) {
   const w = 100 / h.length;
   const bars = h.map((n, i) => {
     const hgt = (n / max) * 38;
-    return `<rect x="${i * w + 0.5}" y="${40 - hgt}" width="${w - 1}" height="${hgt}"><title>${n} runs</title></rect>`;
+    return `<rect x="${i * w + 0.5}" y="${40 - hgt}" width="${w - 1}" height="${hgt}"><title>${n} iterations</title></rect>`;
   }).join("");
   return `<figure class="hist"><svg viewBox="0 0 100 40" preserveAspectRatio="none">${bars}</svg>
     <figcaption class="muted">Spread of team DPS over iterations, ${int(d.min)} to ${int(d.max)}</figcaption></figure>`;
@@ -61,7 +60,7 @@ function histogram(d) {
 function summary(r, chars) {
   const st = r.statistics;
   const d = st.dps;
-  const rows = chars.map((c) => `<tr><td>${dot(c)}${charName(c)}</td>
+  const rows = chars.map((c) => `<tr><td>${charName(c)}</td>
     <td>${int(c.dps.mean)}</td><td>${pct(c.share)}</td><td class="barcell">${bar(c.share, c.color)}</td>
     <td class="muted">± ${int(c.dps.sd)}</td></tr>`).join("");
   return section("summary", "Team DPS", `
@@ -113,9 +112,9 @@ function sources(st, chars) {
     const rows = srcs.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${int(v.mean)}</td>
       <td>${pct(v.mean / c.dps.mean)}</td><td class="barcell">${bar(v.mean / c.dps.mean, c.color)}</td>
       <td class="muted">${dec(mean(count[k]), 1)}</td></tr>`).join("");
-    return `<details ${n === 0 ? "open" : ""}><summary>${dot(c)}${charName(c)}
+    return `<details ${n === 0 ? "open" : ""}><summary>${charName(c)}
       <span class="muted">${int(c.dps.mean)} DPS from ${srcs.length} sources</span></summary>
-      ${table(`<tr><th>Source</th><th>DPS</th><th>Of char</th><th></th><th>Hits per run</th></tr>${rows}`)}</details>`;
+      ${table(`<tr><th>Source</th><th>DPS</th><th>Of char</th><th></th><th>Hits per fight</th></tr>${rows}`)}</details>`;
   }).join("");
   return section("sources", "Damage by source", blocks);
 }
@@ -126,7 +125,7 @@ function rotation(r, chars) {
     const acts = sortedSources(st.character_actions?.[c.i]).filter(([k]) => k !== "swap");
     const field = mean(st.field_time?.[c.i]);
     const reactions = sortedSources(st.source_reactions?.[c.i]);
-    return `<tr><td>${dot(c)}${charName(c)}</td>
+    return `<tr><td>${charName(c)}</td>
       <td>${dec(field, 1)} s <span class="muted">(${pct(field / st.duration.mean, 0)})</span></td>
       <td class="src">${acts.map(([k, v]) => `${esc(k)} ×${dec(v.mean, 1)}`).join(" · ")}</td>
       <td class="src">${reactions.map(([k, v]) => `${esc(k)} ×${dec(v.mean, 1)}`).join(" · ") || "–"}</td></tr>`;
@@ -134,7 +133,7 @@ function rotation(r, chars) {
   const aura = (st.target_aura_uptime ?? []).map((t, i) =>
     `Target ${i + 1}: ${sortedSources(t).map(([k, v]) => `${esc(k)} ${dec(v.mean, 0)}%`).join(" · ") || "none"}`).join("<br>");
   return section("rotation", "Rotation",
-    `${table(`<tr><th></th><th>Field time</th><th>Actions per run</th><th>Reactions triggered</th></tr>${rows}`)}
+    `${table(`<tr><th></th><th>Field time</th><th class="src">Actions per fight</th><th class="src">Reactions triggered</th></tr>${rows}`)}
      ${notes.length ? `<p class="muted">${notes.map(esc).join(". ")}.</p>` : ""}
      <p class="muted">Aura uptime on the enemy. ${aura || "–"}</p>`);
 }
@@ -147,13 +146,13 @@ function energy(r, chars) {
     const total = got.reduce((a, [, v]) => a + v.mean, 0);
     const waited = mean(st.failed_actions?.[c.i]?.insufficient_energy);
     const end = st.end_stats?.[c.i]?.ending_energy;
-    return `<tr><td>${dot(c)}${charName(c)}</td>
+    return `<tr><td>${charName(c)}</td>
       <td>${dec(total, 1)}</td><td class="src">${got.map(([k, v]) => `${esc(k)} ${dec(v.mean, 1)}`).join(" · ")}</td>
       <td>${dec(end?.mean, 1)}</td>${waits ? `<td class="${waited > 0 ? "warn" : ""}">${dec(waited, 2)} s</td>` : ""}</tr>`;
   }).join("");
   return section("energy", "Energy",
-    table(`<tr><th></th><th>Received</th><th>By source</th><th>At end</th>${waits ? "<th>Waited for burst</th>" : ""}</tr>${rows}`),
-    "Energy each character received per run, with their Energy Recharge.");
+    table(`<tr><th></th><th>Received</th><th class="src">By source</th><th>At end</th>${waits ? "<th>Waited for burst</th>" : ""}</tr>${rows}`),
+    "Energy each character received per fight, with their Energy Recharge.");
 }
 
 function stats(chars) {
@@ -162,11 +161,11 @@ function stats(chars) {
     ["EM", (s) => int(s[S.em])], ["Crit Rate", (s) => pct(s[S.cr])], ["Crit DMG", (s) => pct(s[S.cd])],
     ["ER", (s) => pct(s[S.er])], ["Elem DMG", (s, c) => pct(s[S[`${c.element}%`]] ?? 0)],
   ];
-  const rows = chars.map((c) => `<tr><td>${dot(c)}${charName(c)}</td>
+  const rows = chars.map((c) => `<tr><td>${charName(c)}</td>
     ${cols.map(([, f]) => `<td>${f(c.snapshot ?? [], c)}</td>`).join("")}</tr>`).join("");
   return section("stats", "Character stats",
     table(`<tr><th></th>${cols.map(([h]) => `<th>${h}</th>`).join("")}</tr>${rows}`),
-    "Stats at the start of a run: character, weapon, artifacts and static set or passive bonuses. Team buffs are not included.");
+    "Stats at the start of the fight: character, weapon, artifacts and static set or passive bonuses. Team buffs are not included.");
 }
 
 export function render(r, root, names = {}) {

@@ -49,10 +49,10 @@
       simulations don’t make anyone wait for energy.</p>
   </section>
   <section class="panel" id="submit">
-    <h2>Submitting a run</h2>
+    <h2>Submitting a sim</h2>
     <p>Your config has to follow the same rules. Small differences, like talent levels or random delays, are switched to ours for you.
       Everyone needs enough Energy Recharge to really have their Bursts ready. It also
-      can’t do things you couldn’t do in game, like moving the enemy or skipping cooldowns. We check every run and simulate it
+      can’t do things you couldn’t do in game, like moving the enemy or skipping cooldowns. We check every sim and run it
       ourselves before it goes on the site.</p>
   </section>
   <section class="panel" id="kqm">
@@ -61,7 +61,7 @@
       let the enemy be frozen.</p>
   </section>
 </main>
-<script type="module">
+<script type="module" blocking="render">
 import { shell } from "./shell.js";
 shell("docs", "Standards");
 </script>

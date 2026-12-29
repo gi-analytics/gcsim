@@ -1,4 +1,4 @@
-// Member cards shared by the leaderboard and Team Calc: portrait, weapon, sets, main stats and substat rolls.
+// Member cards shared by the leaderboard and Simulator: portrait, weapon, sets, main stats and substat rolls.
 import { iconUrl } from "./config.js";
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -67,7 +67,6 @@ export const cleanConfig = (text) => `${String(text ?? "").replace(/^#.*(\r?\n|$
 // Card foot buttons: words on desktop, icons on phones (as on ZZZ Analytics).
 const ic = (d) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ACTION_ICONS = { share: ic('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'),
-  calc: ic('<path d="M9 3h6M10 3v6.5L4.6 18a2 2 0 0 0 1.7 3h11.4a2 2 0 0 0 1.7-3L14 9.5V3M7.5 15h9"/>'),
   copy: ic('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>') };
 export const actionLabel = (icon, text) => `${ACTION_ICONS[icon]}<span class="lbl">${text}</span>`;
 
@@ -78,8 +77,9 @@ export async function copy(text, button) {
     if (typeof text === "string") await navigator.clipboard.writeText(text);
     else if (globalThis.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ "text/plain": text.then((t) => new Blob([t], { type: "text/plain" })) })]);
     else await navigator.clipboard.writeText(await text);
-    el.textContent = "copied";
-  } catch { el.textContent = "copy failed"; }
+    el.innerHTML = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M20 6 9 17l-5-5"/></svg>copied';
+    button.classList.add("ok");
+  } catch { el.textContent = "copy failed"; button.classList.remove("ok"); }
   button.classList.add("said");
-  setTimeout(() => { el.textContent = was; button.classList.remove("said"); }, 1200);
+  setTimeout(() => { el.textContent = was; button.classList.remove("said", "ok"); }, 1200);
 }

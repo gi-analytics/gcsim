@@ -84,10 +84,12 @@
   <section class="panel filters fb" id="filters"><div id="filterbody"></div></section>
   <div id="page"></div>
 </main>
-<script type="module">
+<script type="module" blocking="render">
 import { shell } from "./shell.js";
-import { start } from "./tierlist.js";
 shell("tier", "Tier List");
+</script>
+<script type="module">
+import { start } from "./tierlist.js";
 start();
 </script>
 </body>

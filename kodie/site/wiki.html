@@ -28,6 +28,10 @@
 </head>
 <body>
 <main class="shell-main"><div class="wiki" id="wiki" aria-live="polite"></div></main>
+<script type="module" blocking="render">
+import { shell } from "./shell.js";
+shell(location.pathname.startsWith("/endgame") ? "endgame" : "wiki", location.pathname.startsWith("/endgame") ? "Endgame" : "Wiki");
+</script>
 <script type="module" src="wiki.js"></script>
 </body>
 </html>

@@ -446,7 +446,7 @@ function tipHtml(d, pin) {
     <div class="plh">Reliance on best-team ${isDriver ? "partners" : "driver"}</div>${lines}
     ${pin
       ? `<div class="acts">${nav}<a class="btn" href="${withData(`index.html?inc=${d.key}`)}">Open in leaderboard</a>
-          <a class="btn" href="${withData(`tc.html?result=${encodeURIComponent(d.best.file)}`)}">Best team calc</a></div>`
+          <a class="btn" href="${withData(`index.html#${encodeURIComponent(d.best.id)}`)}">Open best team</a></div>`
       : `<div class="muted small foot">Click to pin</div>`}`;
 }
 
