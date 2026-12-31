@@ -3,18 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Team Calc — GI Analytics</title>
-<meta name="description" content="Damage breakdown, rotation, energy and stats for a simulated Genshin Impact team.">
+<title>Loadout Lab — GI Analytics</title>
+<meta name="description" content="Change or paste a gcsim config and simulate it in your browser: damage breakdown, rotation, energy and stats.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GI Analytics">
-<meta property="og:title" content="Team Calc — GI Analytics">
-<meta property="og:description" content="Damage breakdown, rotation, energy and stats for a simulated Genshin Impact team.">
+<meta property="og:title" content="Loadout Lab — GI Analytics">
+<meta property="og:description" content="Change or paste a gcsim config and simulate it in your browser: damage breakdown, rotation, energy and stats.">
 <meta property="og:url" content="https://gi.analytics.moe/tc">
 <meta property="og:image" content="https://gi.analytics.moe/images/og-cover.png">
 <meta property="og:image:width" content="1260">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0D1117">
+<link rel="canonical" href="https://gi.analytics.moe/tc">
+<link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/fonts.css">
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="tcpage.css">
@@ -28,9 +32,8 @@
       <input id="find" type="search" placeholder="Search a character or team" aria-label="Search a character or team" autocomplete="off" spellcheck="false">
       <div id="found" class="found" hidden></div>
     </div>
-    <button id="toggle" type="button" aria-expanded="false" aria-controls="runner">config</button>
   </div>
-  <div id="runner" hidden>
+  <div id="runner">
     <textarea id="cfg" spellcheck="false" placeholder="Paste a gcsim config" aria-label="gcsim config"></textarea>
     <div class="toolbar">
       <label>Iterations <input id="iters" type="number" min="1" placeholder="from config"></label>
@@ -40,11 +43,16 @@
     </div>
   </div>
   <div id="card"></div>
-  <div id="page"><div class="pickone">Pick a team or paste a config to start.</div></div>
+  <div id="page" class="sheet"><div class="pickone">Pick a team to change its config, or paste your own, then press run.</div></div>
 </main>
-<script type="module">
+<script type="module" blocking="render">
 import { shell } from "./shell.js";
-import { fetchData, loadData } from "./config.js";
+import { teamCards } from "./skeleton.js";
+shell("lab", "Loadout Lab");
+if (new URLSearchParams(location.search).get("result")) { document.getElementById("card").innerHTML = teamCards(1); document.getElementById("page").innerHTML = ""; }
+</script>
+<script type="module">
+import { fetchData, LOAD_FAILED, loadData, loadTeams } from "./config.js";
 import { render } from "./render.js";
 import { runConfig, defaultWorkers } from "./run.js";
 import { actionLabel, cardMaker, cleanConfig, copy, esc, int } from "./cards.js";
@@ -52,16 +60,13 @@ import { panelHtml, draw } from "./breakdown.js";
 import { gearOf } from "./rules.js";
 
 const params = new URLSearchParams(location.search);
-shell("calc", "Team Calc");
 const $ = (id) => document.getElementById(id);
 const fold = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-const [index, names, roster] = await Promise.all([loadData("summary.json", []), loadData("names.json", {}),
+const [index, names, roster] = await Promise.all([loadTeams().catch((e) => { console.error(e); $("page").innerHTML = LOAD_FAILED; return []; }), loadData("names.json", {}),
   fetch("roster.json").then((r) => r.json()).catch(() => ({ chars: {}, weapons: {}, sets: {} }))]);
 const { charName, member } = cardMaker(roster, names);
 const label = (t) => t.members.map((m) => `C${m.cons} ${charName(m.key)}`).join(" · ");
 index.sort((a, b) => b.dps.mean - a.dps.mean);
-
-const openConfig = (on) => { $("runner").hidden = !on; $("toggle").setAttribute("aria-expanded", String(on)); };
 
 // ---------- pick a team ----------
 // Every word must match a member; "c6" after a name asks for that constellation.
@@ -90,8 +95,10 @@ function fromResult(r) {
     dps: st.character_dps[i].mean, share: st.dps.mean ? st.character_dps[i].mean / st.dps.mean : 0,
   }));
 }
-let charts = [];
+let charts = [], painted = null;
+new MutationObserver(() => painted && paint(...painted)).observe(document.documentElement, { attributeFilter: ["data-theme"] }); // chart colours follow the theme
 function paint(r, entry = null) {
+  painted = [r, entry];
   const members = entry?.members ?? fromResult(r);
   charts.forEach((c) => c.destroy());
   charts = [];
@@ -142,8 +149,6 @@ document.querySelector(".finder").onkeydown = (e) => {
 document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".finder")) $("found").hidden = true; });
 
 // ---------- config: the picked team's, or a pasted one ----------
-$("toggle").onclick = () => openConfig($("runner").hidden);
-if (params.has("run") || location.hash === "#config") openConfig(true);
 $("run").onclick = async () => {
   if (!$("cfg").value.trim()) { $("status").textContent = "Paste a config first."; return; }
   const turn = ++latest;

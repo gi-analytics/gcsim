@@ -1,4 +1,4 @@
-// Wiki and endgame addresses all open one page, wiki.html, which reads the address itself.
+// Wiki and endgame addresses all open one page, wiki.html, which reads the address itself. This sets its status and head tags.
 // gi.analytics.moe/api: takes submitted configs and hands them to a reviewer. Other pages never run this code (see
 // run_worker_first in wrangler.jsonc).
 //   POST   /api/submit             {config, name?, note?, dps?}: checks the rules again, stores the submission for review
@@ -7,6 +7,7 @@
 // Nothing here publishes anything. No IP address is stored; Cloudflare's rate limiter counts it for a minute.
 import { checkConfig } from "../site/rules.js";
 import roster from "../site/roster.json";
+import { readAddress } from "../site/address.js";
 
 const MAX_BODY = 80_000;
 const KEEP_SECONDS = 365 * 24 * 3600;
@@ -69,13 +70,37 @@ async function submissions(request, env, url) {
   return json({ items: items.filter(Boolean), cursor: page.list_complete ? null : page.cursor });
 }
 
+const INDEX = "https://gi-assets.analytics.moe/wiki/index.json"; // DATA_BASE in site/config.js
+let index = null, indexAt = 0;
+async function wikiIndex() {
+  if (index && Date.now() - indexAt < 300_000) return index;
+  try {
+    const r = await fetch(INDEX, { cf: { cacheTtl: 300, cacheEverything: true }, signal: AbortSignal.timeout(2000) });
+    if (r.ok) { index = await r.json(); indexAt = Date.now(); }
+  } catch { /* the last copy, or the plain page */ }
+  return index;
+}
+async function wiki(request, env, url) {
+  // No request headers: one ETag for every address would answer "not modified" for a page with other tags.
+  const [page, list] = await Promise.all([env.ASSETS.fetch(new Request(new URL("/wiki", url), { method: request.method })), wikiIndex()]);
+  if (!list || !page.ok) return page;
+  const at = readAddress(list, url.pathname), headers = new Headers(page.headers);
+  headers.delete("etag");
+  const res = new Response(page.body, { status: at.found ? 200 : 404, headers });
+  const title = `${at.title} — GI Analytics`, here = `https://gi.analytics.moe${at.path}`, set = (name, v) => ({ element: (e) => { e.setAttribute(name, v); } });
+  const out = new HTMLRewriter().on("title", { element: (e) => { e.setInnerContent(title); } }).on('meta[property="og:title"]', set("content", title));
+  if (!at.found) return out.on('link[rel="canonical"], meta[property="og:url"]', { element: (e) => { e.remove(); } }).transform(res);
+  return out.on('meta[name="description"], meta[property="og:description"]', set("content", at.about))
+    .on('link[rel="canonical"]', set("href", here)).on('meta[property="og:url"]', set("content", here)).transform(res);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/submit") return submit(request, env);
     if (url.pathname === "/api/submissions") return submissions(request, env, url);
     if (url.pathname.startsWith("/api/")) return json({ error: "Not found." }, 404);
-    if (/^\/(wiki|endgame)(\/|$)/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL("/wiki", url), request));
+    if (/^\/(wiki|endgame)(\/|$)/.test(url.pathname)) return wiki(request, env, url);
     return env.ASSETS.fetch(request);
   },
 };

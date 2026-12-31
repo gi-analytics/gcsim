@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Runs every gcsim config in a folder and writes what kodie/site reads:
-//   <name>.json   the full gcsim result (the team calc page renders it)
+//   <name>.json   the full gcsim result (the open card and the Loadout Lab render it)
 //   index.json    one leaderboard entry per team: members, builds, DPS, cost
 //   summary.json  the small first-paint index: what the leaderboard and tier list cards read (tools/summary.mjs)
 //   catalog.json  rarity, element, weapon class and icon of every character, weapon and set in index.json

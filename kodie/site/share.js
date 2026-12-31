@@ -102,10 +102,10 @@ async function paint(d) {
   };
 
   let y = 18;
-  if (d.weapons.length) y = list(18, y, "Top Weapons", d.weapons, "vs run build");
+  if (d.weapons.length) y = list(18, y, "Top Weapons", d.weapons, "vs sim build");
   const bottom = H - 40, lines = Math.ceil(d.subs.length / 2), subsH = lines ? 44 + lines * 20 : 0;
   let sets = d.sets; while (sets.length > 2 && y + 44 + sets.reduce((n, r) => n + (tall(r) ? 38 : 31), 0) + (subsH ? 11 + subsH : 0) > bottom) sets = sets.slice(0, -1); // as many as fit above the substats
-  if (sets.length) y = list(18, y, "Top Artifact sets", sets, "vs run build");
+  if (sets.length) y = list(18, y, "Top Artifact sets", sets, "vs sim build");
   if (subsH && y + subsH <= bottom) {
     box(18, y, subsH, "Substat value", "per roll");
     d.subs.forEach(([k, v], i) => { const left = 33 + (i >= lines ? 162 : 0), at = y + 46 + (i % lines) * 20; write(k, left, at, `500 12px ${SANS}`, TEXT); write(`+${(v * 100).toFixed(2)}%`, left + 148, at, `700 12px ${MONO}`, "#4ADE80", { align: "right" }); });
@@ -122,7 +122,7 @@ async function paint(d) {
   const small = consLeft || !d.cons.length ? null : fit(false) < Math.min(3, d.runs.length);
   const runs = d.runs.slice(0, Math.max(1, Math.min(5, fit(small))));
   if (runs.length) {
-    box(842, y, 40 + runs.length * 46, "Best runs");
+    box(842, y, 40 + runs.length * 46, "Best sims");
     runs.forEach((r, i) => {
       const top = y + 38 + i * 46, mid = top + 21; if (i) rule(842, top - 1);
       write(String(i + 1), 857, mid, `700 12px ${MONO}`, r.base ? d.color : MUTED);

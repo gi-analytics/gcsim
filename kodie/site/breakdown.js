@@ -145,7 +145,7 @@ export function draw(root, result, members, charName, known) {
   charts.push(pie(q("bd-ele"), ele, ele.map(([k], i) => ELEMENT_COLORS[k.toLowerCase()] ?? SLICES[i % SLICES.length]), t, "DPS"));
   const reactions = byReaction(st.source_dps);
   if (reactions.length) charts.push(pie(q("bd-react"), reactions, reactionColors(reactions), t, "DPS"));
-  else emptyNote(q("bd-react"), "No damage in this run");
+  else emptyNote(q("bd-react"), "No damage in this sim");
 
   // 2. top-10 sources
   const rows = nm.flatMap((m, i) => Object.entries(st.source_dps[i]?.sources ?? {}).map(([n, v]) => ({ label: `${m.label} - ${n}`, who: m.label, what: n, dps: v.mean, color: m.color })))
@@ -177,7 +177,7 @@ export function draw(root, result, members, charName, known) {
   const line = (label, data, color, extra = {}) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0, stepped: true, tension: 0, ...extra });
   charts.push(new Chart(q("bd-time"), {
     type: "line",
-    data: { datasets: [...perChar.map((d, i) => line(nm[i]?.label ?? `Unit ${i + 1}`, d, nm[i]?.color)), line("Total", total, "#FFFFFF", { borderDash: [5, 4] })] },
+    data: { datasets: [...perChar.map((d, i) => line(nm[i]?.label ?? `Unit ${i + 1}`, d, nm[i]?.color)), line("Total", total, t.text, { borderDash: [5, 4] })] },
     options: {
       devicePixelRatio: 2, responsive: true, maintainAspectRatio: false, interaction: { mode: "nearest", intersect: false },
       plugins: {
@@ -206,15 +206,15 @@ export function drawUnit(root, result, i, members, charName, known) {
   Chart.defaults.font.family = "Inter";
   const round = (k, list, colors, what, none) => (list.length ? charts.push(pie(q(k), list, colors, t, what)) : emptyNote(q(k), none));
   const cat = byCategory(result, i), energy = byEnergy(st, i, charName, known), react = byReaction([st.source_dps[i]]);
-  round("cat", cat, cat.map(([, , color]) => color), "DPS", "No damage in this run");
+  round("cat", cat, cat.map(([, , color]) => color), "DPS", "No damage in this sim");
   round("en", energy, slices(energy), "energy", "No energy received");
-  round("react", react, reactionColors(react), "DPS", "No damage in this run");
+  round("react", react, reactionColors(react), "DPS", "No damage in this sim");
   const dps = members.map((_, j) => st.character_dps[j]?.mean ?? 0), total = dps.reduce((a, b) => a + b, 0) || 1;
   charts.push(bars(q("team"), members.map((m, j) => ({ axis: charName(m.key), full: charName(m.key), v: (dps[j] / total) * 100, color: MEMBER_COLORS[j % MEMBER_COLORS.length] })), t,
     { show: (v) => `${v.toFixed(1)}%`, tick: (v) => `${v}%`, max: 100, thick: 26 }));
   const src = Object.entries(st.source_dps[i]?.sources ?? {}).map(([n, v]) => [n, v.mean]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 12);
   q("src").parentElement.style.height = `${60 + Math.max(src.length, 2) * 30}px`;
   if (src.length) charts.push(bars(q("src"), src.map(([n, v]) => ({ axis: narrow() ? clip(n, 22) : n, full: n, v, color: MEMBER_COLORS[i % MEMBER_COLORS.length] })), t));
-  else emptyNote(q("src"), "No damage in this run");
+  else emptyNote(q("src"), "No damage in this sim");
   return charts;
 }

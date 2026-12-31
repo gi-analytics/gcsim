@@ -9,7 +9,7 @@
 //     supports by their best team, with reliance on that team's driver (0-100).
 // Entries with only one partner set are hidden (nothing to compare), as on ZZZ. The filter bar is the leaderboard's (filters.js).
 const P = new URLSearchParams(location.search);
-import { loadData, iconUrl } from "./config.js";
+import { LOAD_FAILED, loadData, loadTeams, iconUrl } from "./config.js";
 import { onePerTeam } from "./presets.js";
 import { PRE_BUFF } from "./cards.js";
 import { FILTER_DEFAULTS, readFilters, writeFilters, passesFilters, filterHtml, wireFilters } from "./filters.js";
@@ -137,7 +137,7 @@ function section(role, all) {
     <section class="panel chartcard">
       ${shown.length
         ? `<div class="chartwrap" style="height:${layout().height}px"><canvas id="chart-${role}" aria-label="${isDriver ? "Drivers" : "Supports"}: peak team DPS against reliance"></canvas></div>`
-        : `<div class="empty muted">No ${isDriver ? "drivers" : "supports"} match these filters.</div>`}
+        : `<div class="empty muted">No ${isDriver ? "drivers" : "supports"} match these filters. <button type="button" class="btn" data-clear>clear all</button></div>`}
     </section>
     <section class="panel legend" data-role="${role}">${legend}</section>`;
 }
@@ -446,7 +446,7 @@ function tipHtml(d, pin) {
     <div class="plh">Reliance on best-team ${isDriver ? "partners" : "driver"}</div>${lines}
     ${pin
       ? `<div class="acts">${nav}<a class="btn" href="${withData(`index.html?inc=${d.key}`)}">Open in leaderboard</a>
-          <a class="btn" href="${withData(`tc.html?result=${encodeURIComponent(d.best.file)}`)}">Best team calc</a></div>`
+          <a class="btn" href="${withData(`index.html#${encodeURIComponent(d.best.id)}`)}">Open best team</a></div>`
       : `<div class="muted small foot">Click to pin</div>`}`;
 }
 
@@ -492,7 +492,8 @@ function interact(chart, canvas, data, L) {
 
 export async function start() {
   const load = (f, empty) => loadData(f, empty);
-  [TEAMS, CAT, NAMES] = await Promise.all([load("summary.json", []), load("catalog.json", CAT), load("names.json", {})]);
+  try { TEAMS = await loadTeams(); } catch (e) { console.error(e); document.getElementById("page").innerHTML = LOAD_FAILED; document.getElementById("filters").hidden = true; return; }
+  [CAT, NAMES] = await Promise.all([ load("catalog.json", CAT), load("names.json", {})]);
   S = { ...S, ...readFilters(P, CAT.chars) };
   renderFilters();
   render();
