@@ -89,7 +89,7 @@ const breakdown = (t) => `<div class="bd-fold"><div class="bd-wrap loading">${pa
 function team(t, open) {
   const chips = [
     t.version === "beta" ? `<span class="chip beta">Beta</span>` : "",
-    t.warn ? `<span class="chip warn">Known engine issue</span>` : "",
+    ...(t.warn || []).map((w) => `<span class="chip warn">${esc(w.replace(/\.$/, ""))}</span>`),
     SHOW_HELD && t.held?.length ? `<span class="chip warn" title="${esc(t.held.join(" · "))}">Held: not publishable yet</span>` : "",
     refGap(t) != null && Math.abs(refGap(t)) > REF_LIMIT ? `<span class="chip warn">${refGap(t) > 0 ? "+" : ""}${pct(refGap(t), 0)} vs outside calc</span>` : "",
   ].join("");

@@ -10,7 +10,7 @@ export function summarize(index) {
     id: t.id, file: t.file, title: t.title, date: t.date, version: t.version, status: t.status,
     presets: t.presets, cost: t.cost, iterations: t.iterations,
     dps: { mean: Math.round(t.dps.mean * 10) / 10 },
-    held: t.held, warn: (t.warn ?? []).length, checks: (t.checks ?? []).length, refDps: t.ref?.[0]?.dps ?? null,
+    held: t.held, warn: t.warn?.length ? t.warn : 0, checks: (t.checks ?? []).length, refDps: t.ref?.[0]?.dps ?? null,
     members: t.members.map((m) => ({
       key: m.key, cons: m.cons, talents: m.talents,
       weapon: { key: m.weapon.key, refine: m.weapon.refine }, sets: m.sets, dps: Math.round(m.dps), share: +m.share.toFixed(4),
